@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0f1115">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Isekai Engine</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --fs: 17px;
+    --sl: env(safe-area-inset-left, 0px);
+    --sr: env(safe-area-inset-right, 0px);
+    --st: env(safe-area-inset-top, 0px);
+    --sb: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; }
+  html, body { overscroll-behavior: none; }
+  body { background:#0f1115; color:#e2e8f0; font-family:system-ui,-apple-system,sans-serif; margin:0; display:flex; flex-direction:column; height:100dvh; overflow:hidden; -webkit-tap-highlight-color:transparent; }
+  header { background:#181b22; padding:calc(10px + var(--st)) calc(12px + var(--sr)) 10px calc(12px + var(--sl)); display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid #2a2f3d; }
+  #title { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:15px; }
+  .hbtns { display:flex; gap:4px; flex-shrink:0; }
+  .hbtns button { padding:8px 9px; font-size:15px; }
+  button { background:#2a2f3d; color:#fff; border:none; padding:9px 12px; border-radius:6px; font-weight:bold; font-size:14px; cursor:pointer; touch-action:manipulation; }
+  button:disabled { opacity:.5; }
+  button.primary { background:#6366f1; }
+  button.danger { background:#7f1d1d; }
+  button.small { padding:6px 9px; font-size:12px; }
+  #tracker { background:#13161c; padding:8px calc(12px + var(--sr)) 8px calc(12px + var(--sl)); font-size:12px; color:#10b981; font-family:monospace; border-bottom:1px solid #2a2f3d; }
+  #chat { flex:1; overflow-y:auto; padding:12px calc(12px + var(--sr)) 12px calc(12px + var(--sl)); display:flex; flex-direction:column; gap:12px; overscroll-behavior:contain; }
+  .empty { color:#64748b; text-align:center; margin:auto; padding:20px; font-size:14px; }
+  .msg { padding:12px; border-radius:8px; line-height:1.65; font-size:var(--fs); }
+  .user { background:#6366f1; align-self:flex-end; max-width:88%; }
+  .ai { background:#181b22; border:1px solid #2a2f3d; }
+  .ai .body { font-size:var(--fs); line-height:1.65; }
+  details.logic { background:#111318; border-left:3px solid #10b981; border-radius:4px; padding:6px 8px; margin-bottom:10px; font-size:12px; color:#94a3b8; line-height:1.5; }
+  details.logic summary { cursor:pointer; font-weight:bold; color:#10b981; }
+  details.logic div { margin-top:6px; }
+  .scene-img { width:100%; border-radius:6px; margin-top:10px; display:block; }
+  .act { margin-top:8px; }
+  .muted { color:#94a3b8; font-size:12px; }
+  #bar { position:relative; background:#181b22; padding:10px calc(10px + var(--sr)) calc(10px + var(--sb)) calc(10px + var(--sl)); display:flex; gap:8px; border-top:1px solid #2a2f3d; }
+  textarea, input, select { background:#0f1115; color:#fff; border:1px solid #2a2f3d; border-radius:6px; padding:10px; font-size:16px; width:100%; font-family:inherit; }
+  #in { flex:1; resize:none; height:44px; }
+  #bar button { flex-shrink:0; }
+  .pop { display:none; position:absolute; bottom:calc(64px + var(--sb)); right:calc(10px + var(--sr)); background:#181b22; border:1px solid #2a2f3d; border-radius:10px; padding:12px; z-index:50; width:230px; box-shadow:0 8px 24px rgba(0,0,0,.5); }
+  .pop.open { display:block; }
+  .pop .row { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .pop select { width:70px; padding:6px; }
+  .dice-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .panel { display:none; position:fixed; inset:0; background:#0f1115; z-index:99; padding:calc(16px + var(--st)) calc(16px + var(--sr)) calc(16px + var(--sb)) calc(16px + var(--sl)); overflow-y:auto; flex-direction:column; gap:12px; overscroll-behavior:contain; }
+  .panel.open { display:flex; }
+  .ph { display:flex; justify-content:space-between; align-items:center; }
+  label { font-size:12px; color:#94a3b8; font-weight:bold; }
+  .card { background:#181b22; border:1px solid #2a2f3d; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+  .card b { font-size:15px; }
+  .row2 { display:flex; gap:6px; flex-wrap:wrap; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .attr { display:flex; flex-direction:column; gap:4px; align-items:stretch; text-align:center; }
+  .attr input { text-align:center; padding:8px 4px; }
+  .mod { color:#10b981; font-family:monospace; font-weight:bold; font-size:14px; }
+  .badge { background:#10b981; color:#052e1f; border-radius:4px; padding:2px 6px; font-size:11px; font-weight:bold; }
+  .fsrow { display:flex; align-items:center; gap:8px; }
+  .status { font-size:13px; min-height:18px; line-height:1.4; }
+  .status.ok { color:#10b981; }
+  .status.err { color:#f87171; }
+  .status.wait { color:#fbbf24; }
+  .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:300; align-items:center; justify-content:center; padding:16px; }
+  .overlay.open { display:flex; }
+  .dlg { background:#181b22; border:1px solid #2a2f3d; border-radius:12px; padding:16px; width:100%; max-width:420px; display:flex; flex-direction:column; gap:12px; max-height:90dvh; overflow-y:auto; }
+  #m-title { font-size:16px; }
+  #m-msg { white-space:pre-wrap; line-height:1.5; font-size:15px; }
+  .dlg .row2 { justify-content:flex-end; }
+  #toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(84px + var(--sb)); background:#10b981; color:#052e1f; padding:10px 14px; border-radius:8px; font-size:14px; font-weight:bold; z-index:400; max-width:90%; text-align:center; opacity:0; pointer-events:none; transition:opacity .2s; }
+  #toast.show { opacity:1; }
+  #toast.show.err { background:#dc2626; color:#fff; }
+</style>
+</head>
+<body>
+<header>
+  <b id="title">⚔️ Isekai Engine</b>
+  <div class="hbtns">
+    <button onclick="openPanel('p-stories')" title="Histórias">📚</button>
+    <button onclick="openPanel('p-studio')" title="Nova História">✨</button>
+    <button onclick="openPanel('p-sheet')" title="Ficha">🛡️</button>
+    <button onclick="openPanel('p-npc')" title="NPCs">👥</button>
+    <button onclick="openPanel('p-api')" title="Configurações">⚙️</button>
+  </div>
+</header>
+
+<div id="tracker">[Configure sua API em ⚙️]</div>
+<div id="chat"></div>
+
+<div id="bar">
+  <div id="dice" class="pop">
+    <div class="row"><label for="d-qty">Quantidade</label>
+      <select id="d-qty"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+    </div>
+    <div class="dice-grid">
+      <button onclick="roll(20)">d20</button>
+      <button onclick="roll(12)">d12</button>
+      <button onclick="roll(10)">d10</button>
+      <button onclick="roll(8)">d8</button>
+      <button onclick="roll(6)">d6</button>
+      <button onclick="roll(4)">d4</button>
+    </div>
+    <div class="muted" style="margin-top:8px">O resultado é anexado à sua ação.</div>
+  </div>
+  <textarea id="in" placeholder="Sua ação..."></textarea>
+  <button onclick="toggleDice()" title="Rolar dados">🎲</button>
+  <button id="btn" class="primary" onclick="send()">Enviar</button>
+</div>
+
+<!-- HISTÓRIAS -->
+<div id="p-stories" class="panel">
+  <div class="ph"><b>📚 Histórias</b><button onclick="closePanel()">✕ Fechar</button></div>
+  <div class="row2">
+    <button class="primary" onclick="openPanel('p-studio')">✨ Nova História</button>
+    <button onclick="copyStory()">💾 Salvar cópia do estado atual</button>
+  </div>
+  <div id="stories-list" style="display:flex;flex-direction:column;gap:10px"></div>
+</div>
+
+<!-- ESTÚDIO -->
+<div id="p-studio" class="panel">
+  <div class="ph"><b>✨ Nova História</b><button onclick="closePanel()">✕ Fechar</button></div>
+  <label for="ns-name">Nome da história (opcional)</label>
+  <input id="ns-name" placeholder="Ex: A Floresta de Ferro-Frio">
+  <label for="ns-mode">Modo de jogo</label>
+  <select id="ns-mode">
+    <option value="free">Narrativo Livre (sem dados/atributos)</option>
+    <option value="d20">RPG Tático (D20 / D&amp;D Lite)</option>
+  </select>
+  <label for="ns-genre">Temática / Gênero</label>
+  <select id="ns-genre" onchange="genreChange()"></select>
+  <input id="ns-genre2" placeholder="Descreva a temática livremente" style="display:none">
+  <label for="ns-dir">Direção do enredo (curto)</label>
+  <input id="ns-dir" placeholder="Ex: sobrevivência, mistério político, vingança...">
+  <button id="ns-sug" onclick="suggestIdeas()">🎲 Sugerir Ideias com IA</button>
+  <div id="ns-ideas" style="display:flex;flex-direction:column;gap:10px"></div>
+  <label for="ns-lore">Cenário / Premissa</label>
+  <textarea id="ns-lore" rows="3"></textarea>
+  <label for="ns-conf">Conflito inicial</label>
+  <textarea id="ns-conf" rows="2"></textarea>
+  <label for="ns-hook">Gancho de abertura (vira a primeira cena)</label>
+  <textarea id="ns-hook" rows="3"></textarea>
+  <button class="primary" onclick="startStory()">▶ Começar História</button>
+</div>
+
+<!-- FICHA -->
+<div id="p-sheet" class="panel">
+  <div class="ph"><b>🛡️ Ficha</b><button onclick="closePanel()">✕ Fechar</button></div>
+  <label for="sh-mode">Modo de jogo</label>
+  <select id="sh-mode" onchange="sheetMode()">
+    <option value="free">Narrativo Livre</option>
+    <option value="d20">RPG Tático (D20 / D&amp;D Lite)</option>
+  </select>
+  <div class="card">
+    <label for="sh-concept">Conceito do personagem (para a IA preencher)</label>
+    <input id="sh-concept" placeholder="Ex: Mago engenheiro focado em física e termodinâmica">
+    <button class="primary" id="sh-ai" onclick="aiSheet()">✨ Gerar/Preencher Ficha com IA</button>
+  </div>
+  <label for="sh-nome">Nome</label>
+  <input id="sh-nome">
+  <label for="sh-visual">Descrição visual (em inglês, usada nas ilustrações)</label>
+  <textarea id="sh-visual" rows="2"></textarea>
+  <div class="grid2">
+    <div><label for="sh-nivel">Nível</label><input id="sh-nivel" type="number" min="1"></div>
+    <div><label for="sh-xp">XP</label><input id="sh-xp" type="number" min="0"></div>
+  </div>
+  <div class="grid2">
+    <div><label for="sh-hp">HP (atual/máx)</label><input id="sh-hp"></div>
+    <div><label for="sh-mp">Foco/MP (atual/máx)</label><input id="sh-mp"></div>
+  </div>
+  <label for="sh-local">Local atual</label>
+  <input id="sh-local">
+  <div id="sh-d20" style="display:none;flex-direction:column;gap:8px">
+    <label for="sh-ca">CA (Classe de Armadura)</label>
+    <input id="sh-ca" type="number">
+    <label>Atributos (modificador calculado automaticamente)</label>
+    <div id="sh-attrs" class="grid3"></div>
+  </div>
+  <label for="sh-hab">Habilidades (uma por linha)</label>
+  <textarea id="sh-hab" rows="4"></textarea>
+  <label for="sh-itens">Equipamentos / Itens (um por linha)</label>
+  <textarea id="sh-itens" rows="4"></textarea>
+  <button onclick="toggleFirm()">📜 Regras (Firmware)</button>
+  <div id="sh-firm-wrap" style="display:none;flex-direction:column;gap:8px">
+    <textarea id="sh-firm" rows="6"></textarea>
+    <button onclick="resetFirm()">Restaurar regras padrão</button>
+  </div>
+  <button class="primary" onclick="saveSheet()">Salvar Ficha</button>
+</div>
+
+<!-- NPCs -->
+<div id="p-npc" class="panel">
+  <div class="ph"><b>👥 NPCs</b><button onclick="closePanel()">✕ Fechar</button></div>
+  <div class="card">
+    <b id="npc-form-title">Novo NPC</b>
+    <label for="np-nome">Nome</label>
+    <input id="np-nome" placeholder="Ex: Kael">
+    <label for="np-ideia">Ideia curta (para a IA)</label>
+    <input id="np-ideia" placeholder="Ex: ferreiro desconfiado que esconde um passado militar">
+    <button id="np-ai" onclick="npcAI()">✨ Completar NPC com IA</button>
+    <label for="np-pers">Personalidade</label>
+    <textarea id="np-pers" rows="2"></textarea>
+    <label for="np-obj">Objetivo</label>
+    <textarea id="np-obj" rows="2"></textarea>
+    <label for="np-vis">Descrição visual (em inglês)</label>
+    <textarea id="np-vis" rows="2"></textarea>
+    <div class="row2">
+      <button class="primary" onclick="npcSave()">💾 Salvar NPC</button>
+      <button onclick="npcClear()">Limpar formulário</button>
+    </div>
+  </div>
+  <div id="npc-list" style="display:flex;flex-direction:column;gap:10px"></div>
+</div>
+
+<!-- CONFIGURAÇÕES -->
+<div id="p-api" class="panel">
+  <div class="ph"><b>⚙️ Configurações</b><button onclick="closePanel()">✕ Fechar</button></div>
+  <label for="k-gem">Chave Google Gemini (Obrigatória):</label>
+  <input type="text" id="k-gem" placeholder="Cole sua chave AIzaSy... ou AQ.... aqui" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label for="k-model">Modelo do Gemini:</label>
+  <input type="text" id="k-model" list="models" placeholder="gemini-3.5-flash-lite" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <datalist id="models">
+    <option value="gemini-3.5-flash-lite"></option>
+    <option value="gemini-2.5-flash"></option>
+  </datalist>
+  <button id="btn-test" onclick="testConn()">🔌 Testar conexão</button>
+  <div id="test-res" class="status"></div>
+  <label for="k-ext">Chave Groq ou OpenRouter (Opcional):</label>
+  <input type="text" id="k-ext" placeholder="gsk_... ou sk-or-..." autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label for="prov">Narrador:</label>
+  <select id="prov">
+    <option value="gemini">Google Gemini</option>
+    <option value="groq">Groq (Llama 3.3 70B)</option>
+    <option value="openrouter">OpenRouter (Free)</option>
+  </select>
+  <button class="primary" onclick="saveCfg()">Salvar configurações</button>
+  <label>Tamanho do texto da narração</label>
+  <div class="fsrow">
+    <button onclick="setFs(-1)">A-</button>
+    <b id="fs-val">17px</b>
+    <button onclick="setFs(1)">A+</button>
+  </div>
+  <label>Backup de todas as histórias</label>
+  <div class="row2">
+    <button onclick="exportAll()">📤 Exportar tudo (.json)</button>
+    <button onclick="$('imp-file').click()">📥 Importar arquivo</button>
+    <button onclick="importPaste()">📋 Importar colando</button>
+  </div>
+  <input type="file" id="imp-file" accept=".json,application/json,text/plain" hidden onchange="importFile(this)">
+  <div class="muted">O backup não inclui suas chaves de API.</div>
+  <button onclick="exportTxt()">📤 Compartilhar história atual (.txt)</button>
+  <button class="danger" onclick="clearChat()">🗑️ Limpar Chat da História Atual</button>
+</div>
+
+<!-- MODAL -->
+<div id="modal" class="overlay">
+  <div class="dlg" role="dialog" aria-modal="true">
+    <b id="m-title"></b>
+    <div id="m-msg"></div>
+    <input id="m-input" style="display:none" autocomplete="off">
+    <textarea id="m-text" rows="7" style="display:none"></textarea>
+    <div class="row2">
+      <button id="m-cancel">Cancelar</button>
+      <button id="m-ok" class="primary">OK</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const DEFAULT_MODEL = "gemini-3.5-flash-lite"; // alternativa: "gemini-2.5-flash"
+const PAGE = 20; // mensagens exibidas por vez
+
+const ATTRS = ["FOR","DES","CON","INT","SAB","CAR"];
+const GENRES = ["Isekai Realista","Fantasia Sombria","Cyberpunk","Sci-Fi","Pós-apocalíptico","Terror Gótico","Outro (livre)"];
+const DEFAULT_FIRM = 'Português-BR natural. Use "..." para fala, «...» para telepatia e **...** para ênfase. Respeite física realista. O jogador tem agência total: nunca aja, fale ou decida pelo protagonista.';
+
+const $ = id => document.getElementById(id);
+
+/* ---------- Utilidades ---------- */
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function fmt(t){
+  return esc(t).replace(/\*\*(.*?)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>");
+}
+function uid(){ return "h" + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function lines(v){ return String(v || "").split("\n").map(x => x.trim()).filter(Boolean); }
+function modOf(v){ return Math.floor((Number(v) - 10) / 2); }
+function modTxt(v){ const m = modOf(v); return (m >= 0 ? "+" : "") + m; }
+
+function parseJsonLoose(s){
+  s = String(s).replace(/```json|```/g,"").trim();
+  try { return JSON.parse(s); }
+  catch(e){
+    const a = s.indexOf("{"), b = s.lastIndexOf("}");
+    if(a >= 0 && b > a) return JSON.parse(s.slice(a, b + 1));
+    throw e;
+  }
+}
+
+/* ---------- Camadas (botão voltar do Android) ---------- */
+const layers = [];
+let skipPop = 0;
+function pushLayer(id, close){
+  if(!layers.length) history.pushState({ik:1}, "");
+  layers.push({id, close});
+}
+function removeLayer(id){
+  const i = layers.findIndex(l => l.id === id);
+  if(i < 0) return;
+  layers.splice(i, 1);
+  if(!layers.length){ skipPop++; history.back(); }
+}
+window.addEventListener("popstate", () => {
+  if(skipPop > 0){ skipPop--; return; }
+  if(layers.length){
+    const l = layers.pop();
+    try { l.close(true); } catch(e){}
+    if(layers.length) history.pushState({ik:1}, "");
+  }
+});
+
+/* ---------- Toast e modais próprios ---------- */
+let toastT = null;
+function toast(msg, err){
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = "show" + (err ? " err" : "");
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { t.className = ""; }, 2800);
+}
+
+let modalChain = Promise.resolve();
+function modal(o){
+  const p = modalChain.then(() => showModal(o));
+  modalChain = p.catch(() => {});
+  return p;
+}
+function showModal(o){
+  return new Promise(resolve => {
+    const kind = o.kind || "alert";
+    const title = $("m-title"), inp = $("m-input"), ta = $("m-text");
+    const cancel = $("m-cancel"), ok = $("m-ok"), box = $("modal");
+    title.textContent = o.title || "";
+    title.style.display = o.title ? "block" : "none";
+    $("m-msg").textContent = o.msg || "";
+    inp.style.display = "none"; ta.style.display = "none";
+    ta.readOnly = false;
+    let field = null;
+    if(kind === "prompt"){
+      field = o.multiline ? ta : inp;
+      field.value = o.def || "";
+      field.style.display = "block";
+    }
+    if(o.text != null){
+      ta.value = o.text; ta.readOnly = true; ta.style.display = "block";
+    }
+    cancel.style.display = kind === "alert" ? "none" : "inline-block";
+    cancel.textContent = o.cancelText || "Cancelar";
+    ok.textContent = o.okText || "OK";
+    ok.className = o.danger ? "danger" : "primary";
+    const cancelVal = kind === "confirm" ? false : (kind === "prompt" ? null : true);
+    const okVal = () => kind === "prompt" ? field.value : true;
+    let done = false;
+    const onKey = e => {
+      if(e.key === "Escape") finish(cancelVal, false);
+      else if(e.key === "Enter" && kind === "prompt" && !o.multiline){ e.preventDefault(); finish(okVal(), false); }
+    };
+    function finish(val, fromBack){
+      if(done) return; done = true;
+      box.classList.remove("open");
+      ok.onclick = null; cancel.onclick = null; box.onclick = null;
+      document.removeEventListener("keydown", onKey);
+      if(!fromBack) removeLayer("modal");
+      resolve(val);
+    }
+    ok.onclick = () => finish(okVal(), false);
+    cancel.onclick = () => finish(cancelVal, false);
+    box.onclick = e => { if(e.target === box) finish(cancelVal, false); };
+    document.addEventListener("keydown", onKey);
+    pushLayer("modal", () => finish(cancelVal, true));
+    box.classList.add("open");
+    if(field) setTimeout(() => { field.focus(); if(field.select) field.select(); }, 60);
+  });
+}
+const uiAlert = (msg, o) => modal(Object.assign({kind:"alert", msg}, o || {}));
+const uiConfirm = (msg, o) => modal(Object.assign({kind:"confirm", msg}, o || {}));
+const uiPrompt = (msg, def, o) => modal(Object.assign({kind:"prompt", msg, def}, o || {}));
+
+/* ---------- Modelos de dados ---------- */
+function newChar(){
+  return {
+    nome:"Protagonista", visual:"", nivel:1, xp:0, hp:"20/20", mp:"10/10", ca:10,
+    local:"Início", attr:{FOR:10,DES:10,CON:10,INT:10,SAB:10,CAR:10},
+    habilidades:[], itens:[]
+  };
+}
+function normChar(c){
+  const base = newChar();
+  c = c && typeof c === "object" ? c : {};
+  const o = Object.assign(base, c);
+  o.attr = Object.assign({FOR:10,DES:10,CON:10,INT:10,SAB:10,CAR:10}, c.attr || {});
+  o.habilidades = Array.isArray(o.habilidades) ? o.habilidades.map(String) : [];
+  o.itens = Array.isArray(o.itens) ? o.itens.map(String) : [];
+  return o;
+}
+function newStory(o){
+  return Object.assign({
+    id:uid(), name:"Nova História", mode:"free", genre:"", direction:"",
+    lore:"Fantasia sombria realista.", firm:DEFAULT_FIRM,
+    char:newChar(), npcs:[], hist:[], updated:Date.now()
+  }, o || {});
+}
+function normStory(x){
+  const s = Object.assign(newStory(), x && typeof x === "object" ? x : {});
+  s.char = normChar(s.char);
+  s.npcs = Array.isArray(s.npcs) ? s.npcs : [];
+  s.hist = Array.isArray(s.hist) ? s.hist : [];
+  if(!s.id) s.id = uid();
+  if(s.mode !== "d20") s.mode = "free";
+  return s;
+}
+
+/* ---------- Estado ---------- */
+let st;
+function loadState(){
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem("ik_v3")); } catch(e){}
+  if(!s || !Array.isArray(s.stories) || !s.stories.length){
+    s = {gem:"", ext:"", prov:"gemini", fs:17, model:DEFAULT_MODEL, stories:[], cur:null};
+    try {
+      const o = JSON.parse(localStorage.getItem("ik_v2"));
+      if(o){
+        s.gem = o.gem || ""; s.ext = o.ext || ""; s.prov = o.prov || "gemini";
+        s.stories.push(newStory({
+          name:"História importada",
+          lore:o.lore || "Fantasia sombria realista.",
+          firm:o.firm || DEFAULT_FIRM,
+          char:normChar(o.char),
+          hist:(o.hist || []).map(m => ({r:m.r, t:m.t, l:m.l || "", v:m.v || "", img:m.img || null, pres:[]}))
+        }));
+      }
+    } catch(e){}
+    if(!s.stories.length) s.stories.push(newStory({name:"Minha primeira história"}));
+    s.cur = s.stories[0].id;
+  }
+  s.gem = s.gem || ""; s.ext = s.ext || ""; s.prov = s.prov || "gemini";
+  s.model = (s.model && String(s.model).trim()) || DEFAULT_MODEL;
+  s.fs = Math.min(26, Math.max(13, Number(s.fs) || 17));
+  s.stories = s.stories.map(normStory);
+  if(!s.stories.find(x => x.id === s.cur)) s.cur = s.stories[0].id;
+  return s;
+}
+function S(){ return st.stories.find(x => x.id === st.cur); }
+function save(){
+  try {
+    const s = S(); if(s) s.updated = Date.now();
+    localStorage.setItem("ik_v3", JSON.stringify(st));
+  } catch(e){ console.warn("Falha ao salvar:", e); }
+}
+
+/* ---------- Painéis ---------- */
+function hidePanels(){
+  document.querySelectorAll(".panel.open").forEach(p => p.classList.remove("open"));
+}
+function openPanel(id){
+  if($("dice").classList.contains("open")) closeDice();
+  hidePanels();
+  if(id === "p-stories") renderStories();
+  if(id === "p-studio") resetStudio();
+  if(id === "p-sheet") renderSheet();
+  if(id === "p-npc") renderNpcs();
+  if(id === "p-api") loadCfg();
+  $(id).classList.add("open");
+  if(!layers.some(l => l.id === "panel")) pushLayer("panel", hidePanels);
+}
+function closePanel(){
+  hidePanels();
+  removeLayer("panel");
+}
+
+function updateHeader(){ $("title").textContent = "⚔️ " + S().name; }
+function updateTracker(){
+  const s = S(), c = s.char;
+  let t = `[${c.local || "?"} | Nv ${c.nivel ?? "?"} | HP ${c.hp ?? "?"} | MP ${c.mp ?? "?"}`;
+  if(s.mode === "d20") t += ` | CA ${c.ca ?? "?"}`;
+  $("tracker").textContent = t + "]";
+}
+
+/* ---------- Configurações ---------- */
+function loadCfg(){
+  $("k-gem").value = st.gem;
+  $("k-model").value = st.model;
+  $("k-ext").value = st.ext;
+  $("prov").value = st.prov;
+  $("fs-val").textContent = st.fs + "px";
+  setStatus("", "");
+}
+function saveCfg(){
+  st.gem = $("k-gem").value.trim();
+  st.model = $("k-model").value.trim() || DEFAULT_MODEL;
+  st.ext = $("k-ext").value.trim();
+  st.prov = $("prov").value;
+  save(); closePanel();
+  toast("Configurações salvas.");
+}
+function setStatus(cls, msg){
+  const el = $("test-res");
+  el.className = "status" + (cls ? " " + cls : "");
+  el.textContent = msg;
+}
+async function testConn(){
+  const key = $("k-gem").value.trim();
+  const model = $("k-model").value.trim() || DEFAULT_MODEL;
+  if(!key){ setStatus("err", "❌ Cole a chave do Gemini primeiro."); return; }
+  const b = $("btn-test");
+  b.disabled = true; b.textContent = "Testando...";
+  setStatus("wait", "⏳ Conectando ao modelo " + model + "...");
+  const t0 = Date.now();
+  try {
+    const r = await gemini("Responda apenas com a palavra OK.", false, key, model);
+    setStatus("ok", "✅ Conexão OK em " + (Date.now() - t0) + " ms. O modelo respondeu: " + String(r).trim().slice(0, 40));
+  } catch(e){
+    setStatus("err", "❌ " + e.message);
+  } finally {
+    b.disabled = false; b.textContent = "🔌 Testar conexão";
+  }
+}
+function applyFs(){
+  document.documentElement.style.setProperty("--fs", st.fs + "px");
+  $("fs-val").textContent = st.fs + "px";
+}
+function setFs(d){
+  st.fs = Math.min(26, Math.max(13, st.fs + d));
+  applyFs(); save();
+}
+async function clearChat(){
+  if(!await uiConfirm("Apagar todas as mensagens desta história? Isso não pode ser desfeito.", {okText:"Apagar", danger:true})) return;
+  S().hist = []; viewCount = PAGE; save(); render();
+  toast("Chat limpo.");
+}
+
+/* ---------- Compartilhar / copiar / backup ---------- */
+async function copyText(t){
+  try {
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(t);
+      return true;
+    }
+  } catch(e){}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch(e){ return false; }
+}
+async function shareOrCopy(text, filename, title){
+  try {
+    if(typeof File === "function" && navigator.canShare){
+      const f = new File([text], filename, {type:"text/plain"});
+      if(navigator.canShare({files:[f]})){
+        await navigator.share({files:[f], title});
+        return;
+      }
+    }
+  } catch(e){ if(e && e.name === "AbortError") return; }
+  try {
+    if(navigator.share){
+      await navigator.share({title, text});
+      return;
+    }
+  } catch(e){ if(e && e.name === "AbortError") return; }
+  if(await copyText(text)){
+    toast("Compartilhamento indisponível. Texto copiado!");
+    return;
+  }
+  await uiAlert("Não foi possível compartilhar nem copiar automaticamente. Selecione e copie o texto abaixo.", {title, text});
+}
+function safeName(n){ return (String(n).replace(/[^\w\-]+/g, "_").replace(/^_+|_+$/g, "") || "historia"); }
+async function exportTxt(){
+  const s = S();
+  if(!s.hist.length){ toast("Esta história ainda não tem mensagens.", true); return; }
+  const body = "# " + s.name + "\n\n" + s.hist.map(m => `[${m.r === "u" ? "JOGADOR" : "NARRADOR"}]\n${m.t}`).join("\n\n");
+  await shareOrCopy(body, safeName(s.name) + ".txt", s.name);
+}
+async function exportAll(){
+  const payload = {app:"isekai-engine", version:"3.1", exported:new Date().toISOString(), stories:st.stories};
+  await shareOrCopy(JSON.stringify(payload), "isekai-backup-" + new Date().toISOString().slice(0, 10) + ".json", "Backup Isekai Engine");
+}
+async function applyImport(text){
+  let j;
+  try { j = JSON.parse(text); }
+  catch(e){ await uiAlert("O conteúdo não é um JSON válido."); return; }
+  const arr = Array.isArray(j) ? j : (j && Array.isArray(j.stories) ? j.stories : null);
+  if(!arr || !arr.length){ await uiAlert("Nenhuma história encontrada neste backup."); return; }
+  if(!await uiConfirm("Importar " + arr.length + " história(s)? Elas serão adicionadas às atuais e nada será apagado.", {okText:"Importar"})) return;
+  const ids = new Set(st.stories.map(x => x.id));
+  arr.forEach(x => {
+    const s = normStory(x);
+    if(ids.has(s.id)){ s.id = uid(); s.name += " (importada)"; }
+    ids.add(s.id);
+    st.stories.push(s);
+  });
+  save();
+  toast(arr.length + " história(s) importada(s). Veja em 📚.");
+}
+async function importFile(input){
+  const f = input.files && input.files[0];
+  input.value = "";
+  if(!f) return;
+  try {
+    const text = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result));
+      r.onerror = () => rej(new Error("Não foi possível ler o arquivo."));
+      r.readAsText(f);
+    });
+    await applyImport(text);
+  } catch(e){ await uiAlert("Erro: " + e.message); }
+}
+async function importPaste(){
+  const t = await uiPrompt("Cole aqui o conteúdo do backup (.json):", "", {multiline:true, okText:"Importar", title:"Importar backup"});
+  if(t && t.trim()) await applyImport(t.trim());
+}
+
+/* ---------- Chat ---------- */
+let viewCount = PAGE;
+function imgBlock(i, url){
+  return `<img class="scene-img" src="${esc(url)}" alt="Cena ilustrada" onerror="imgFail(this)"><button class="small" style="margin-top:6px" onclick="shareImg(${i})">💾 Salvar/Compartilhar imagem</button>`;
+}
+function imgFail(el){
+  el.outerHTML = '<div class="muted">Falha ao carregar a imagem. Toque em 🎨 Ilustrar para tentar de novo.</div>';
+}
+function render(keep){
+  const s = S(), c = $("chat");
+  if(!s.hist.length){
+    c.innerHTML = '<div class="empty">Nenhuma mensagem ainda.<br>Descreva sua primeira ação abaixo ou crie uma história em ✨.</div>';
+    return;
+  }
+  const start = Math.max(0, s.hist.length - viewCount);
+  const prevTop = c.scrollTop, prevH = c.scrollHeight;
+  let html = start > 0 ? `<button class="small" style="align-self:center;flex-shrink:0" onclick="loadMore()">⬆ Carregar mensagens anteriores (${start})</button>` : "";
+  html += s.hist.slice(start).map((m, k) => {
+    const i = start + k;
+    return m.r === "u"
+      ? `<div class="msg user">${fmt(m.t)}</div>`
+      : `<div class="msg ai">${m.l ? `<details class="logic"><summary>🧠 Raciocínio do Juiz (Toque para expandir)</summary><div>${esc(m.l)}</div></details>` : ""}<div class="body">${fmt(m.t)}</div><div id="img-${i}">${m.img ? imgBlock(i, m.img) : ""}</div><div class="act"><button class="small" onclick="genImg(${i})">🎨 Ilustrar</button></div></div>`;
+  }).join("");
+  c.innerHTML = html;
+  c.scrollTop = keep ? prevTop + (c.scrollHeight - prevH) : c.scrollHeight;
+}
+function loadMore(){
+  viewCount += PAGE;
+  render(true);
+}
+
+/* ---------- Dados ---------- */
+function closeDice(){
+  $("dice").classList.remove("open");
+  removeLayer("dice");
+}
+function toggleDice(){
+  const d = $("dice");
+  if(d.classList.contains("open")) closeDice();
+  else {
+    d.classList.add("open");
+    pushLayer("dice", () => d.classList.remove("open"));
+  }
+}
+function roll(n){
+  const qty = Number($("d-qty").value) || 1;
+  const rs = [];
+  for(let i = 0; i < qty; i++) rs.push(Math.floor(Math.random() * n) + 1);
+  const sum = rs.reduce((a, b) => a + b, 0);
+  const txt = `[Rolagem: ${qty}d${n} = ${sum}${qty > 1 ? " (" + rs.join("+") + ")" : ""}]`;
+  const inp = $("in");
+  inp.value = inp.value.trim() ? inp.value.trim() + " " + txt : txt;
+  closeDice();
+  inp.focus();
+}
+
+/* ---------- IA: chamadas ---------- */
+function requireKey(){
+  if(!st.gem){
+    toast("Cole sua chave Gemini em ⚙️ Configurações.", true);
+    openPanel("p-api");
+    return false;
+  }
+  return true;
+}
+
+async function fetchJson(url, opts, ms){
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms || 90000);
+  try {
+    const res = await fetch(url, Object.assign({}, opts, {signal:ctl.signal}));
+    const raw = await res.text();
+    let d = null;
+    try { d = JSON.parse(raw); } catch(e){}
+    return {res, d, raw};
+  } catch(e){
+    if(e && e.name === "AbortError") throw new Error("Tempo esgotado: o servidor demorou demais para responder.");
+    throw new Error("Falha de rede ou bloqueio do navegador. Verifique sua conexão com a internet.");
+  } finally { clearTimeout(t); }
+}
+function explain(status, d, raw){
+  let msg = d && d.error ? (d.error.message || JSON.stringify(d.error)) : ("Erro HTTP " + status + (raw ? ": " + String(raw).slice(0, 120) : ""));
+  const low = msg.toLowerCase();
+  if(status === 404 || low.includes("not found")) msg += " (Verifique o nome do modelo em ⚙️ Configurações.)";
+  else if(status === 429 || low.includes("quota")) msg += " (Limite de uso atingido: aguarde um pouco ou troque o modelo.)";
+  else if(status === 401 || status === 403 || low.includes("api key")) msg += " (Verifique a chave de API.)";
+  return msg;
+}
+
+async function gemini(prompt, isJson, key, model){
+  key = key || st.gem;
+  model = String(model || st.model || DEFAULT_MODEL).trim().replace(/^models\//, "");
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
+  const {res, d, raw} = await fetchJson(url, {
+    method:"POST",
+    headers:{"Content-Type":"application/json", "x-goog-api-key":key},
+    body: JSON.stringify({ contents:[{parts:[{text:prompt}]}], generationConfig: isJson ? {responseMimeType:"application/json"} : {temperature:0.85} })
+  });
+  if(!res.ok) throw new Error(explain(res.status, d, raw));
+  const part = d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts;
+  if(!part || !part[0] || !part[0].text){
+    throw new Error("Resposta vazia ou bloqueada pelo Gemini" + (d && d.promptFeedback && d.promptFeedback.blockReason ? " (" + d.promptFeedback.blockReason + ")" : ""));
+  }
+  return part[0].text;
+}
+
+async function oai(url, model, key, prompt){
+  const {res, d, raw} = await fetchJson(url, {
+    method:"POST", headers:{"Content-Type":"application/json","Authorization":`Bearer ${key}`},
+    body: JSON.stringify({ model, messages:[{role:"user",content:prompt}], temperature:0.85 })
+  });
+  if(!res.ok) throw new Error(explain(res.status, d, raw));
+  const txt = d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+  if(!txt) throw new Error("Resposta vazia do narrador secundário.");
+  return txt;
+}
+
+async function withBtn(id, label, fn){
+  const b = $(id), old = b.textContent;
+  b.disabled = true; b.textContent = label;
+  try { await fn(); }
+  catch(e){ uiAlert("Erro: " + e.message); }
+  finally { b.disabled = false; b.textContent = old; }
+}
+
+/* ---------- Contexto de prompts ---------- */
+function charForAI(s){
+  const c = JSON.parse(JSON.stringify(s.char));
+  if(s.mode !== "d20"){ delete c.attr; delete c.ca; }
+  return c;
+}
+function worldCtx(s){
+  const npcs = s.npcs.map(n => `- ${n.nome}: ${n.personalidade || ""} | Objetivo: ${n.objetivo || ""}`).join("\n") || "(nenhum)";
+  return `Mundo: ${s.lore}\nTemática: ${s.genre || "livre"}\nFicha do protagonista: ${JSON.stringify(charForAI(s))}\nNPCs conhecidos:\n${npcs}`;
+}
+function mergeChar(c, f, full){
+  if(!f || typeof f !== "object") return c;
+  const o = Object.assign({}, c);
+  o.attr = Object.assign({}, c.attr);
+  if(full){
+    ["nome","visual"].forEach(k => { if(typeof f[k] === "string" && f[k].trim()) o[k] = f[k].trim(); });
+  }
+  if(typeof f.local === "string" && f.local.trim()) o.local = f.local.trim();
+  ["hp","mp"].forEach(k => { if(f[k] != null && String(f[k]).trim()) o[k] = String(f[k]); });
+  ["nivel","xp","ca"].forEach(k => { if(f[k] != null && f[k] !== "" && !isNaN(Number(f[k]))) o[k] = Number(f[k]); });
+  if(f.attr && typeof f.attr === "object"){
+    ATTRS.forEach(a => { if(f.attr[a] != null && !isNaN(Number(f.attr[a]))) o.attr[a] = Number(f.attr[a]); });
+  }
+  ["habilidades","itens"].forEach(k => { if(Array.isArray(f[k])) o[k] = f[k].map(String); });
+  return o;
+}
+
+/* ---------- Envio ---------- */
+let busy = false;
+async function send(){
+  if(busy) return;
+  const s = S();
+  const inp = $("in");
+  const txt = inp.value.trim();
+  if(!txt) return;
+  if(!requireKey()) return;
+
+  busy = true;
+  const btn = $("btn");
+  btn.disabled = true; btn.textContent = "...";
+  const snapshot = JSON.stringify(s.char);
+  inp.value = "";
+  s.hist.push({r:"u", t:txt}); render();
+
+  try {
+    const d = s.mode === "d20";
+    const ctx = s.hist.slice(-7, -1).map(x => `${x.r === "u" ? "JOGADOR" : "NARRADOR"}: ${x.t}`).join("\n") || "(início da história)";
+
+    const modeTxt = d
+      ? 'MODO RPG TÁTICO D20 (D&D Lite). Modificador de atributo = floor((valor-10)/2). Se a ação contiver "[Rolagem: ...]", some o modificador do atributo mais adequado ao total, compare com a Dificuldade (CD) que você definir (5 trivial, 10 fácil, 15 média, 20 difícil, 25 muito difícil) e declare sucesso ou falha (20 natural = sucesso crítico, 1 natural = falha crítica). Se a ação exigir um teste mas não houver rolagem, defina a CD e o atributo, diga no resumo que o jogador deve rolar o dado e NÃO resolva o resultado incerto. Aplique dano, cura e consumo de MP na ficha (hp e mp no formato "atual/máximo"). Ataques são rolados contra a CA do alvo.'
+      : 'MODO NARRATIVO LIVRE: sem dados nem atributos; julgue apenas por lógica, física e coerência.';
+
+    const p1 = `Juiz de física e lógica de RPG. ${modeTxt}\n${worldCtx(s)}\nHistórico recente:\n${ctx}\nAção do jogador: "${txt}"\nResponda APENAS JSON válido: {"resumo":"consequência lógica e mecânica","visual":"prompt em inglês, detalhado, da cena para ilustração anime dark fantasy, sem texto","presentes":["nomes dos NPCs presentes na cena"],"ficha":{ficha atualizada do protagonista, mesmos campos, sem alterar nome nem visual}}`;
+
+    const r1 = await gemini(p1, true);
+    const j1 = parseJsonLoose(r1);
+    s.char = mergeChar(s.char, j1.ficha, false);
+    updateTracker();
+
+    const p2 = `Narrador de RPG. Regras: ${s.firm}\n${worldCtx(s)}\nHistórico recente:\n${ctx}\nConsequência lógica definida pelo juiz: ${j1.resumo}\nAção do jogador: "${txt}"\nEscreva a cena em 3 a 4 parágrafos.${d ? " Se houve teste, abra com uma linha curta entre colchetes com rolagem, modificador, CD e resultado." : ""}`;
+
+    let nar = "";
+    if(st.prov === "groq" && st.ext) nar = await oai("https://api.groq.com/openai/v1/chat/completions", "llama-3.3-70b-versatile", st.ext, p2);
+    else if(st.prov === "openrouter" && st.ext) nar = await oai("https://openrouter.ai/api/v1/chat/completions", "openrouter/free", st.ext, p2);
+    else nar = await gemini(p2, false);
+
+    s.hist.push({r:"a", t:nar, l:String(j1.resumo || ""), v:String(j1.visual || ""), pres:Array.isArray(j1.presentes) ? j1.presentes.map(String) : [], img:null});
+  } catch(e){
+    if(s.hist.length && s.hist[s.hist.length - 1].r === "u") s.hist.pop();
+    s.char = normChar(JSON.parse(snapshot));
+    inp.value = txt;
+    uiAlert("Erro: " + e.message);
+  } finally {
+    busy = false;
+    btn.disabled = false; btn.textContent = "Enviar";
+    save(); render(); updateTracker();
+  }
+}
+
+/* ---------- Ilustração ---------- */
+function presentNpcs(m){
+  const names = (m.pres || []).map(x => String(x).toLowerCase());
+  const txt = (m.t || "").toLowerCase();
+  return S().npcs.filter(n => {
+    const k = String(n.nome || "").toLowerCase();
+    return k && (names.includes(k) || txt.includes(k));
+  });
+}
+function genImg(i){
+  const s = S(), m = s.hist[i];
+  if(!m) return;
+  const parts = [];
+  if(s.char.visual) parts.push("Protagonist: " + s.char.visual.slice(0, 250));
+  presentNpcs(m).forEach(n => { if(n.visual) parts.push(n.nome + ": " + n.visual.slice(0, 250)); });
+  parts.push("Scene: " + (m.v || "dark fantasy scene").slice(0, 400));
+  const prompt = parts.join(". ") + ", anime dark fantasy art, no text";
+  const seed = Math.floor(Math.random() * 99999);
+  m.img = "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) + "?width=768&height=512&seed=" + seed + "&nologo=true";
+  save();
+  const box = $("img-" + i);
+  if(box) box.innerHTML = imgBlock(i, m.img);
+}
+async function shareImg(i){
+  const m = S().hist[i];
+  if(!m || !m.img) return;
+  const title = S().name + " — ilustração";
+  try {
+    const r = await fetch(m.img);
+    if(!r.ok) throw new Error("http");
+    const b = await r.blob();
+    const ext = (b.type && b.type.split("/")[1] || "jpeg").replace("jpeg", "jpg");
+    const f = new File([b], "ilustracao-" + Date.now() + "." + ext, {type:b.type || "image/jpeg"});
+    if(navigator.canShare && navigator.canShare({files:[f]})){
+      await navigator.share({files:[f], title});
+      return;
+    }
+    const u = URL.createObjectURL(b);
+    const a = document.createElement("a");
+    a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 10000);
+    toast("Imagem enviada para download.");
+    return;
+  } catch(e){ if(e && e.name === "AbortError") return; }
+  try {
+    if(navigator.share){
+      await navigator.share({title, url:m.img});
+      return;
+    }
+  } catch(e){ if(e && e.name === "AbortError") return; }
+  if(await copyText(m.img)) toast("Link da imagem copiado. Cole no navegador para salvar.");
+  else await uiAlert("Copie o link da imagem abaixo e abra no navegador para salvar.", {title:"Link da imagem", text:m.img});
+}
+
+/* ---------- Gerenciador de histórias ---------- */
+function renderStories(){
+  const box = $("stories-list");
+  box.innerHTML = st.stories.slice().sort((a, b) => b.updated - a.updated).map(s => {
+    const cur = s.id === st.cur;
+    const dt = new Date(s.updated).toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"});
+    return `<div class="card"><b>${esc(s.name)} ${cur ? '<span class="badge">ATUAL</span>' : ""}</b>
+      <span class="muted">${s.mode === "d20" ? "RPG Tático D20" : "Narrativo Livre"} • ${s.hist.length} msgs • ${esc(dt)}</span>
+      <div class="row2">
+        ${cur ? "" : `<button class="primary small" onclick="loadStory('${s.id}')">▶ Carregar</button>`}
+        <button class="small" onclick="renameStory('${s.id}')">✏️ Renomear</button>
+        <button class="small danger" onclick="deleteStory('${s.id}')">🗑️ Excluir</button>
+      </div></div>`;
+  }).join("");
+}
+function loadStory(id){
+  if(!st.stories.find(x => x.id === id)) return;
+  st.cur = id; viewCount = PAGE; save();
+  updateHeader(); updateTracker(); render();
+  closePanel();
+}
+async function renameStory(id){
+  const s = st.stories.find(x => x.id === id); if(!s) return;
+  const n = await uiPrompt("Novo nome da história:", s.name, {title:"Renomear", okText:"Salvar"});
+  if(n && n.trim()){ s.name = n.trim(); save(); renderStories(); updateHeader(); }
+}
+async function deleteStory(id){
+  const s = st.stories.find(x => x.id === id); if(!s) return;
+  if(!await uiConfirm('Excluir a história "' + s.name + '"? Isso não pode ser desfeito.', {okText:"Excluir", danger:true})) return;
+  st.stories = st.stories.filter(x => x.id !== id);
+  if(!st.stories.length) st.stories.push(newStory({name:"Minha primeira história"}));
+  if(st.cur === id){ st.cur = st.stories[0].id; viewCount = PAGE; }
+  save(); renderStories(); updateHeader(); updateTracker(); render();
+}
+function copyStory(){
+  const c = JSON.parse(JSON.stringify(S()));
+  c.id = uid(); c.name = c.name + " (cópia)"; c.updated = Date.now();
+  st.stories.push(c); save(); renderStories();
+  toast("Cópia salva.");
+}
+
+/* ---------- Estúdio de criação ---------- */
+let ideas = [];
+let ideaTitle = "";
+function resetStudio(){
+  $("ns-genre").innerHTML = GENRES.map(g => `<option>${esc(g)}</option>`).join("");
+  $("ns-name").value = ""; $("ns-mode").value = "free";
+  $("ns-genre").value = GENRES[0]; $("ns-genre2").value = ""; $("ns-genre2").style.display = "none";
+  $("ns-dir").value = ""; $("ns-lore").value = ""; $("ns-conf").value = ""; $("ns-hook").value = "";
+  $("ns-ideas").innerHTML = ""; ideas = []; ideaTitle = "";
+}
+function genreChange(){
+  $("ns-genre2").style.display = $("ns-genre").value === "Outro (livre)" ? "block" : "none";
+}
+function studioGenre(){
+  return $("ns-genre").value === "Outro (livre)" ? $("ns-genre2").value.trim() : $("ns-genre").value;
+}
+async function suggestIdeas(){
+  if(!requireKey()) return;
+  await withBtn("ns-sug", "Gerando ideias...", async () => {
+    const modo = $("ns-mode").value === "d20" ? "RPG tático com dados D20" : "narrativo livre";
+    const p = `Designer de histórias de RPG. Gere 3 sugestões distintas de início de história em Português-BR. Temática: ${studioGenre() || "livre"}. Modo: ${modo}. Direção do enredo: ${$("ns-dir").value.trim() || "livre"}. Responda APENAS JSON válido: {"ideias":[{"titulo":"nome curto","cenario":"2 a 3 frases descrevendo o mundo e a situação","conflito":"1 a 2 frases com o conflito inicial","gancho":"um parágrafo de cena de abertura, imersivo, sem decidir ações do protagonista"}]}`;
+    const j = parseJsonLoose(await gemini(p, true));
+    const arr = Array.isArray(j) ? j : (j.ideias || j.ideas || []);
+    ideas = arr.slice(0, 3);
+    if(!ideas.length) throw new Error("A IA não retornou ideias. Tente de novo.");
+    $("ns-ideas").innerHTML = ideas.map((x, k) => `<div class="card"><b>${esc(x.titulo || "Ideia " + (k + 1))}</b>
+      <div style="font-size:14px"><b>Cenário:</b> ${esc(x.cenario)}</div>
+      <div style="font-size:14px"><b>Conflito:</b> ${esc(x.conflito)}</div>
+      <div style="font-size:14px"><b>Gancho:</b> ${esc(x.gancho)}</div>
+      <button class="primary small" onclick="useIdea(${k})">Usar esta ideia</button></div>`).join("");
+  });
+}
+function useIdea(k){
+  const x = ideas[k]; if(!x) return;
+  $("ns-lore").value = x.cenario || "";
+  $("ns-conf").value = x.conflito || "";
+  $("ns-hook").value = x.gancho || "";
+  ideaTitle = x.titulo || "";
+  if(!$("ns-name").value.trim() && ideaTitle) $("ns-name").value = ideaTitle;
+  toast("Ideia aplicada aos campos abaixo.");
+}
+function startStory(){
+  const mode = $("ns-mode").value;
+  const genre = studioGenre();
+  const dir = $("ns-dir").value.trim();
+  const cen = $("ns-lore").value.trim();
+  const conf = $("ns-conf").value.trim();
+  const hook = $("ns-hook").value.trim();
+  let lore = [cen, conf ? "Conflito inicial: " + conf : "", dir ? "Direção do enredo: " + dir : ""].filter(Boolean).join(" ");
+  if(!lore) lore = genre ? "Mundo de " + genre + "." : "Fantasia sombria realista.";
+  const name = $("ns-name").value.trim() || ideaTitle || genre || "Nova História";
+  const s = newStory({
+    name, mode, genre, direction:dir, lore,
+    hist: hook ? [{r:"a", t:hook, l:"", v:"", pres:[], img:null}] : []
+  });
+  st.stories.push(s); st.cur = s.id; viewCount = PAGE; save();
+  updateHeader(); updateTracker(); render();
+  if(mode === "d20") openPanel("p-sheet");
+  else closePanel();
+}
+
+/* ---------- Ficha ---------- */
+function renderSheet(){
+  const s = S(), c = s.char, d = s.mode === "d20";
+  $("sh-mode").value = s.mode;
+  $("sh-nome").value = c.nome; $("sh-visual").value = c.visual;
+  $("sh-nivel").value = c.nivel; $("sh-xp").value = c.xp;
+  $("sh-hp").value = c.hp; $("sh-mp").value = c.mp; $("sh-local").value = c.local;
+  $("sh-ca").value = c.ca;
+  $("sh-attrs").innerHTML = ATTRS.map(a => `<div class="attr"><label for="a-${a}">${a}</label><input type="number" id="a-${a}" value="${esc(c.attr[a])}" oninput="updMods()"><span class="mod" id="m-${a}">${modTxt(c.attr[a])}</span></div>`).join("");
+  $("sh-hab").value = c.habilidades.join("\n");
+  $("sh-itens").value = c.itens.join("\n");
+  $("sh-firm").value = s.firm;
+  $("sh-d20").style.display = d ? "flex" : "none";
+}
+function updMods(){
+  ATTRS.forEach(a => { $("m-" + a).textContent = modTxt($("a-" + a).value); });
+}
+function sheetMode(){
+  const s = S();
+  s.mode = $("sh-mode").value;
+  $("sh-d20").style.display = s.mode === "d20" ? "flex" : "none";
+  save(); updateTracker();
+}
+function toggleFirm(){
+  const w = $("sh-firm-wrap");
+  w.style.display = w.style.display === "none" ? "flex" : "none";
+}
+function resetFirm(){ $("sh-firm").value = DEFAULT_FIRM; }
+function readSheet(){
+  const s = S(), c = s.char;
+  c.nome = $("sh-nome").value.trim() || "Protagonista";
+  c.visual = $("sh-visual").value.trim();
+  c.nivel = Number($("sh-nivel").value) || 1;
+  c.xp = Number($("sh-xp").value) || 0;
+  c.hp = $("sh-hp").value.trim(); c.mp = $("sh-mp").value.trim();
+  c.local = $("sh-local").value.trim();
+  c.ca = Number($("sh-ca").value) || 10;
+  ATTRS.forEach(a => { const el = $("a-" + a); if(el) c.attr[a] = Number(el.value) || 10; });
+  c.habilidades = lines($("sh-hab").value);
+  c.itens = lines($("sh-itens").value);
+  s.firm = $("sh-firm").value.trim() || DEFAULT_FIRM;
+}
+function saveSheet(){
+  readSheet(); save(); updateTracker(); closePanel();
+  toast("Ficha salva.");
+}
+async function aiSheet(){
+  const concept = $("sh-concept").value.trim();
+  if(!concept){ await uiAlert("Digite um conceito curto do personagem."); return; }
+  if(!requireKey()) return;
+  readSheet();
+  await withBtn("sh-ai", "Gerando ficha...", async () => {
+    const s = S(), d = s.mode === "d20";
+    const p = `Criador de fichas de RPG. Mundo: ${s.lore}. Temática: ${s.genre || "livre"}. Conceito do personagem: "${concept}". ${d ? "Use o sistema D&D Lite: atributos FOR, DES, CON, INT, SAB, CAR entre 8 e 17 (coerentes com o conceito), CA entre 10 e 18, HP e MP no formato atual/máximo coerentes com o nível 1. Em habilidades, liste 3 a 5 habilidades ou perícias com um breve efeito cada. " : "Modo sem atributos numéricos: mantenha attr e ca com valores neutros (10). Em habilidades, liste 3 a 5 talentos do personagem. "}Em itens, liste 3 a 6 itens iniciais. O campo visual deve ser uma descrição física detalhada em INGLÊS (cabelo, rosto, roupa, equipamentos visíveis) para ilustrações consistentes. Responda APENAS JSON válido: {"nome":"","visual":"","nivel":1,"xp":0,"hp":"20/20","mp":"10/10","ca":10,"attr":{"FOR":10,"DES":10,"CON":10,"INT":10,"SAB":10,"CAR":10},"habilidades":["..."],"itens":["..."]}`;
+    const j = parseJsonLoose(await gemini(p, true));
+    s.char = mergeChar(s.char, j, true);
+    save(); renderSheet(); updateTracker();
+    toast("Ficha preenchida pela IA.");
+  });
+}
+
+/* ---------- NPCs ---------- */
+let npcEditing = -1;
+function renderNpcs(){
+  const s = S();
+  $("npc-list").innerHTML = s.npcs.length
+    ? s.npcs.map((n, i) => `<div class="card"><b>${esc(n.nome)}</b>
+        <div style="font-size:14px"><b>Personalidade:</b> ${esc(n.personalidade)}</div>
+        <div style="font-size:14px"><b>Objetivo:</b> ${esc(n.objetivo)}</div>
+        <div class="muted">Visual: ${esc(n.visual)}</div>
+        <div class="row2"><button class="small" onclick="npcEdit(${i})">✏️ Editar</button><button class="small danger" onclick="npcDel(${i})">🗑️ Remover</button></div></div>`).join("")
+    : '<div class="muted">Nenhum NPC nesta história ainda.</div>';
+}
+function npcClear(){
+  npcEditing = -1;
+  ["np-nome","np-ideia","np-pers","np-obj","np-vis"].forEach(id => { $(id).value = ""; });
+  $("npc-form-title").textContent = "Novo NPC";
+}
+function npcEdit(i){
+  const n = S().npcs[i]; if(!n) return;
+  npcEditing = i;
+  $("np-nome").value = n.nome; $("np-ideia").value = "";
+  $("np-pers").value = n.personalidade || ""; $("np-obj").value = n.objetivo || ""; $("np-vis").value = n.visual || "";
+  $("npc-form-title").textContent = "Editando: " + n.nome;
+  $("p-npc").scrollTop = 0;
+}
+async function npcDel(i){
+  const s = S(), n = s.npcs[i]; if(!n) return;
+  if(!await uiConfirm("Remover " + n.nome + "?", {okText:"Remover", danger:true})) return;
+  s.npcs.splice(i, 1);
+  if(npcEditing === i) npcClear();
+  else if(npcEditing > i) npcEditing--;
+  save(); renderNpcs();
+}
+async function npcSave(){
+  const nome = $("np-nome").value.trim();
+  if(!nome){ await uiAlert("Digite o nome do NPC."); return; }
+  const s = S();
+  const n = {nome, personalidade:$("np-pers").value.trim(), objetivo:$("np-obj").value.trim(), visual:$("np-vis").value.trim()};
+  if(npcEditing >= 0 && s.npcs[npcEditing]) s.npcs[npcEditing] = n; else s.npcs.push(n);
+  save(); npcClear(); renderNpcs();
+  toast("NPC salvo.");
+}
+async function npcAI(){
+  const nome = $("np-nome").value.trim();
+  const ideia = $("np-ideia").value.trim();
+  if(!nome){ await uiAlert("Digite pelo menos o nome do NPC."); return; }
+  if(!requireKey()) return;
+  await withBtn("np-ai", "Completando...", async () => {
+    const s = S();
+    const p = `Criador de NPCs de RPG. Mundo: ${s.lore}. Temática: ${s.genre || "livre"}. NPC: "${nome}". Ideia: "${ideia || "livre"}". Escreva em Português-BR a personalidade (1 a 2 frases) e o objetivo (1 frase). Escreva a descrição visual em INGLÊS (aparência física, roupa, traços marcantes) para manter consistência nas ilustrações. Responda APENAS JSON válido: {"personalidade":"","objetivo":"","visual":""}`;
+    const j = parseJsonLoose(await gemini(p, true));
+    $("np-pers").value = j.personalidade || "";
+    $("np-obj").value = j.objetivo || "";
+    $("np-vis").value = j.visual || "";
+  });
+}
+
+/* ---------- Teclado virtual e inicialização ---------- */
+if(window.visualViewport){
+  window.visualViewport.addEventListener("resize", () => {
+    const h = Math.round(window.visualViewport.height);
+    document.body.style.height = Math.abs(h - window.innerHeight) > 80 ? h + "px" : "";
+  });
+}
+$("in").addEventListener("focus", () => {
+  setTimeout(() => { const c = $("chat"); c.scrollTop = c.scrollHeight; }, 300);
+});
+
+st = loadState();
+applyFs(); updateHeader(); updateTracker(); render();
+
+if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
