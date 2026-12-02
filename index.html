@@ -90,6 +90,11 @@ figure img{width:100%;border-radius:.7rem;display:block;background:#000}
 .mbtn button{padding:.55rem 1rem;border-radius:.6rem;border:1px solid var(--line);background:var(--panel2)}
 .mbtn .pri{background:var(--acc);color:#0c0e16;font-weight:700;border-color:var(--acc)}
 .step[hidden]{display:none}
+.tprog{margin-top:.6rem}.tprog[hidden]{display:none}
+.tbar{height:.65rem;border-radius:1rem;background:#0c0e16;border:1px solid var(--line);overflow:hidden}
+.tbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .45s ease,background .2s}
+.tbar i.ok{background:var(--ok)}.tbar i.err{background:var(--bad)}
+.tst{font-size:.85rem;margin-top:.35rem;line-height:1.45;overflow-wrap:anywhere}
 #sh-set{z-index:60}
 .warn{background:#3a2a12;border:1px solid #ffb84d;color:#ffe3b3;border-radius:.8rem;padding:.7rem .8rem;margin-bottom:.9rem;font-size:.92rem;line-height:1.45}
 .warn[hidden]{display:none}
@@ -197,8 +202,9 @@ figure img{width:100%;border-radius:.7rem;display:block;background:#000}
   <div class="sb">
     <details open><summary>Google Gemini (Cérebro, Coração, Diretor de Arte)</summary>
       <label>Chave de API</label><input type="password" data-cfg="gKey" autocomplete="off" placeholder="AIza…">
-      <label>Modelo</label><input data-cfg="gModel" placeholder="gemini-2.5-flash">
-      <div class="row"><button class="btn sm" data-act="testconn">Testar Conexão</button><span id="conres" class="hint"></span></div>
+      <label>Modelo</label><input data-cfg="gModel" placeholder="gemini-3.5-flash-lite" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="row"><button class="btn sm" data-act="testconn">Testar Conexão</button></div>
+      <div class="tprog" hidden><div class="tbar"><i></i></div><div class="tst"></div></div>
     </details>
     <details><summary>Narrador</summary>
       <label>Provedor do Narrador</label>
@@ -237,7 +243,8 @@ figure img{width:100%;border-radius:.7rem;display:block;background:#000}
       <p>Aqui você vive histórias narradas por IA. Vamos preparar tudo em 3 passos rápidos.</p>
       <label>1/3 · Chave do Google Gemini (gratuita no Google AI Studio)</label>
       <input type="password" data-cfg="gKey" autocomplete="off" placeholder="AIza…">
-      <div class="row"><button class="btn sm" data-act="testconn">Testar Conexão</button><span class="hint conres"></span></div>
+      <div class="row"><button class="btn sm" data-act="testconn">Testar Conexão</button></div>
+      <div class="tprog" hidden><div class="tbar"><i></i></div><div class="tst"></div></div>
     </div>
     <div class="step" data-step="2" hidden>
       <label>2/3 · Ajuste de Realidade</label>
@@ -290,6 +297,7 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const clip=(s,n)=>{s=String(s||'');return s.length>n?'…'+s.slice(-n):s};
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
 const sameName=(a,b)=>{a=norm(a);b=norm(b);return !!a&&!!b&&(a===b||(a.length>=3&&b.length>=3&&(a.includes(b)||b.includes(a))))};
+const cleanKey=s=>String(s==null?'':s).trim().replace(/[\s\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g,''); // tira espaços e caracteres invisíveis do teclado
 const clean=t=>String(t||'').replace(/\*\*([\s\S]+?)\*\*/g,'$1').replace(/\*([^*\n]+?)\*/g,'$1');
 function fmt(t){
   let s=esc(t);
@@ -322,7 +330,7 @@ const uiPrompt=(m,d)=>uiModal({msg:m,input:true,def:d||''});
 
 /* ================= ESTADO ================= */
 const LS_G='isekai_engine_v32_game',LS_C='isekai_engine_v32_cfg';
-const DEF_CFG={gKey:'',gModel:'gemini-2.5-flash',narr:'gemini',grKey:'',grModel:'llama-3.3-70b-versatile',orKey:'',orModel:'meta-llama/llama-3.3-70b-instruct:free',autoRev:true,audit:true,fs:17};
+const DEF_CFG={gKey:'',gModel:'gemini-3.5-flash-lite',narr:'gemini',grKey:'',grModel:'llama-3.3-70b-versatile',orKey:'',orModel:'meta-llama/llama-3.3-70b-instruct:free',autoRev:true,audit:true,fs:17};
 const newChar=()=>({nome:'',visual:'',itens:[],atr:{FOR:10,DES:10,CON:10,INT:10,SAB:10,CAR:10},hp:30,hp_max:30,mp:10,mp_max:10,xp:0,nivel:1});
 const newGame=()=>({v:'3.2',studio:{reality:'hibrido',mode:'livre',agency:'estrito',lore:'',plot:'',premise:'',scene1:''},char:newChar(),npcs:[],msgs:[],local:'',pending:null,sceneDir:''});
 function migrate(j){
@@ -338,7 +346,16 @@ function migrate(j){
   return g;
 }
 function loadGame(){try{const j=JSON.parse(localStorage.getItem(LS_G)||'null');if(j&&typeof j==='object')return migrate(j)}catch(e){}return newGame()}
-function loadCfg(){try{return Object.assign({},DEF_CFG,JSON.parse(localStorage.getItem(LS_C)||'{}'))}catch(e){return Object.assign({},DEF_CFG)}}
+function loadCfg(){
+  try{
+    const s=JSON.parse(localStorage.getItem(LS_C)||'{}'),c=Object.assign({},DEF_CFG,s);
+    if(!s.mig32b){ // migração única: quem ainda usava o antigo padrão passa ao novo
+      if(!String(c.gModel||'').trim()||c.gModel==='gemini-2.5-flash')c.gModel=DEF_CFG.gModel;
+      c.mig32b=1;
+    }
+    return c;
+  }catch(e){return Object.assign({},DEF_CFG)}
+}
 const HAS_SAVE=!!localStorage.getItem(LS_G);
 let C=loadCfg(),G=loadGame();
 const UI={edit:null,err:null,run:false,tut:1,stOpen:false};
@@ -377,9 +394,9 @@ const histBlock=(arr,n=10)=>arr.slice(-n).map(m=>`${m.role==='user'?'JOGADOR':'N
 
 /* ================= GEMINI ================= */
 async function gemini({parts,system,json=false,temp=0.8,think,model}){
-  const key=(C.gKey||'').trim();
+  const key=cleanKey(C.gKey);
   if(!key)throw new Error('Configure sua chave do Google Gemini em ⚙️ Configurações.');
-  const mdl=(model||C.gModel||'gemini-2.5-flash').trim();
+  const mdl=(cleanKey(model||C.gModel)||DEF_CFG.gModel).replace(/^models\//,'');
   const gc={temperature:temp};
   if(json)gc.responseMimeType='application/json';
   if(think!==undefined&&/gemini-2\.5-flash/.test(mdl))gc.thinkingConfig={thinkingBudget:think};
@@ -847,7 +864,7 @@ function openSheet(id){
   if(id==='tut'){fillStudio();fillCfg();tutGo(1);checkKey()}
   $('#sh-'+id).classList.add('open');
 }
-function hasKey(){try{return !!String((JSON.parse(localStorage.getItem(LS_C)||'{}')).gKey||'').trim()}catch(e){return !!(C.gKey||'').trim()}}
+function hasKey(){try{return !!cleanKey((JSON.parse(localStorage.getItem(LS_C)||'{}')).gKey)}catch(e){return !!cleanKey(C.gKey)}}
 function checkKey(){const w=$('#keywarn');if(w)w.hidden=hasKey()}
 function closeSheet(id){$('#sh-'+id).classList.remove('open');if(id==='set')checkKey()}
 function applyFs(){document.documentElement.style.fontSize=C.fs+'px'}
@@ -887,6 +904,56 @@ function doImport(txt){
     if(o.config&&typeof o.config==='object')['gModel','narr','grModel','orModel','autoRev','audit','fs'].forEach(k=>{if(o.config[k]!==undefined)C[k]=o.config[k]});
     saveCfg();applyFs();save(true);renderAll();toast('Backup importado');
   });
+}
+
+/* ===== Teste de Conexão (timeout 20s, progresso e finally garantido) ===== */
+let testing=false;
+async function testConnection(){
+  if(testing)return;testing=true;
+  const btns=$$('[data-act="testconn"]'),boxes=$$('.tprog');
+  const prog=(pct,txt,cls)=>boxes.forEach(bx=>{
+    bx.hidden=false;const i=bx.querySelector('i'),t=bx.querySelector('.tst');
+    i.style.width=pct+'%';i.className=cls||'';t.textContent=txt;
+    t.style.color=cls==='err'?'var(--bad)':cls==='ok'?'var(--ok)':'var(--txt)';
+  });
+  btns.forEach(b=>{b.dataset.lbl=b.textContent;b.disabled=true;b.textContent='Testando…'});
+  const ac=new AbortController();let timedOut=false,tmo,t85;
+  const t0=performance.now();
+  try{
+    prog(20,'Validando formato da chave...');
+    const key=cleanKey(String(C.gKey||'').trim());
+    const mdl=(cleanKey(String(C.gModel||'').trim())||DEF_CFG.gModel).replace(/^models\//,'');
+    C.gKey=key;C.gModel=mdl;saveCfg();fillCfg();checkKey(); // grava já sem espaços invisíveis
+    await sleep(400);
+    if(!key)throw new Error('Nenhuma chave informada. Cole a chave do Google AI Studio.');
+    if(/[^\x21-\x7E]/.test(key))throw new Error('A chave contém caracteres inválidos (espaço, quebra de linha ou acento). Copie de novo só a chave.');
+    if(key.length<20)throw new Error('A chave parece curta demais ('+key.length+' caracteres). Confira se foi copiada inteira.');
+    if(!/^[A-Za-z0-9._-]+$/.test(mdl))throw new Error('Nome do modelo inválido: "'+mdl+'".');
+    prog(50,'Conectando ao servidor Google AI...');
+    const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(mdl)+':generateContent';
+    tmo=setTimeout(()=>{timedOut=true;ac.abort()},20000);
+    t85=setTimeout(()=>prog(85,'Aguardando resposta do modelo...'),700);
+    let status,txt;
+    try{
+      const r=await fetch(url,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:[{text:'Responda apenas: OK'}]}],generationConfig:{temperature:0}})});
+      status=r.status;txt=await r.text();
+    }catch(e){
+      if(timedOut)throw new Error('Tempo esgotado: o servidor não respondeu em 20 segundos. Verifique sua internet e tente de novo.');
+      throw new Error('Falha de rede: não foi possível alcançar o servidor Google AI ('+((e&&e.message)||e)+').');
+    }
+    if(status<200||status>=300){
+      let msg=txt;try{msg=JSON.parse(txt).error.message||txt}catch(_){}
+      const hint=status===404?` — modelo "${mdl}" não encontrado; confira o nome em Configurações.`:status===403?' — chave sem permissão para esta API.':status===429?' — limite de uso atingido; aguarde um pouco.':(status===400&&/api key/i.test(msg))?' — chave inválida.':'';
+      throw new Error(`Gemini ${status}: ${String(msg).slice(0,300)}${hint}`);
+    }
+    prog(100,`✅ Conectado com sucesso! (${Math.round(performance.now()-t0)} ms · ${mdl})`,'ok');
+  }catch(e){
+    prog(100,'❌ Erro detalhado: '+((e&&e.message)||e),'err');
+  }finally{
+    clearTimeout(tmo);clearTimeout(t85);
+    btns.forEach(b=>{b.disabled=false;b.textContent=b.dataset.lbl||'Testar Conexão'});
+    testing=false;
+  }
 }
 
 /* ===== dados ===== */
@@ -932,11 +999,7 @@ const A={
   tutnext:()=>{if(UI.tut<3)tutGo(UI.tut+1);else tutFinish()},
   tutprev:()=>tutGo(Math.max(1,UI.tut-1)),
   tutskip:()=>{save(true);closeSheet('tut');openSheet('studio')},
-  testconn:b=>withBtn(b,async()=>{
-    const out=$$('#conres,.conres');out.forEach(e=>e.textContent='Testando…');
-    try{const t=await gemini({parts:[{text:'Responda apenas: OK'}],temp:0,think:0});out.forEach(e=>{e.style.color='var(--ok)';e.textContent='✅ Conectado ('+(C.gModel||'gemini-2.5-flash')+')'})}
-    catch(e){out.forEach(x=>{x.style.color='var(--bad)';x.textContent='❌ '+e.message})}
-  }),
+  testconn:()=>testConnection(),
   export:()=>{
     const blob=new Blob([JSON.stringify(exportObj(),null,1)],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`isekai-engine-backup-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();toast('Backup exportado');
@@ -960,7 +1023,7 @@ $('#inp').addEventListener('input',autoSize);
 
 /* ================= BOOT ================= */
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-applyFs();fillCfg();fillStudio();renderAll();autoSize();
+saveCfg();applyFs();fillCfg();fillStudio();renderAll();autoSize();
 if(!HAS_SAVE)openSheet('tut');
 </script>
 </body>
