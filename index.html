@@ -90,6 +90,10 @@ figure img{width:100%;border-radius:.7rem;display:block;background:#000}
 .mbtn button{padding:.55rem 1rem;border-radius:.6rem;border:1px solid var(--line);background:var(--panel2)}
 .mbtn .pri{background:var(--acc);color:#0c0e16;font-weight:700;border-color:var(--acc)}
 .step[hidden]{display:none}
+#sh-set{z-index:60}
+.warn{background:#3a2a12;border:1px solid #ffb84d;color:#ffe3b3;border-radius:.8rem;padding:.7rem .8rem;margin-bottom:.9rem;font-size:.92rem;line-height:1.45}
+.warn[hidden]{display:none}
+.warn .btn{width:100%}
 </style>
 </head>
 <body>
@@ -226,8 +230,9 @@ figure img{width:100%;border-radius:.7rem;display:block;background:#000}
 
 <!-- TUTORIAL -->
 <div class="sheet" id="sh-tut">
-  <div class="sh"><h2>✨ Bem-vindo à Isekai Engine</h2><button class="btn sm" data-act="tutskip">Pular Tutorial</button></div>
+  <div class="sh"><h2>✨ Bem-vindo</h2><button class="ib" data-act="openSheet" data-sh="set" title="Configurações" aria-label="Configurações">⚙️</button><button class="btn sm" data-act="tutskip">⏭️ Pular Tutorial</button></div>
   <div class="sb">
+    <div id="keywarn" class="warn" hidden><b>⚠️ Chave de API do Gemini não encontrada.</b><br>Sem ela a IA não funciona. Configure agora, antes de começar as 3 perguntas.<div class="row"><button class="btn pri" data-act="openSheet" data-sh="set">🔑 Configurar Chave API Agora</button></div></div>
     <div class="step" data-step="1">
       <p>Aqui você vive histórias narradas por IA. Vamos preparar tudo em 3 passos rápidos.</p>
       <label>1/3 · Chave do Google Gemini (gratuita no Google AI Studio)</label>
@@ -831,7 +836,7 @@ document.addEventListener('input',e=>{
     if(/^studio\.(mode|reality|agency)$/.test(p)||p.startsWith('char.')){renderStatus();renderDice()}
     save();
   }else if(el.dataset&&el.dataset.cfg){
-    const k=el.dataset.cfg;C[k]=el.type==='checkbox'?el.checked:el.value;saveCfg();
+    const k=el.dataset.cfg;C[k]=el.type==='checkbox'?el.checked:el.value;saveCfg();if(k==='gKey')checkKey();
   }
 });
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.cfg&&el.type==='checkbox'){C[el.dataset.cfg]=el.checked;saveCfg()}});
@@ -839,10 +844,12 @@ function openSheet(id){
   if(id==='studio')fillStudio();
   if(id==='set')fillCfg();
   if(id==='char')renderChar();
-  if(id==='tut'){fillStudio();fillCfg();tutGo(1)}
+  if(id==='tut'){fillStudio();fillCfg();tutGo(1);checkKey()}
   $('#sh-'+id).classList.add('open');
 }
-const closeSheet=id=>$('#sh-'+id).classList.remove('open');
+function hasKey(){try{return !!String((JSON.parse(localStorage.getItem(LS_C)||'{}')).gKey||'').trim()}catch(e){return !!(C.gKey||'').trim()}}
+function checkKey(){const w=$('#keywarn');if(w)w.hidden=hasKey()}
+function closeSheet(id){$('#sh-'+id).classList.remove('open');if(id==='set')checkKey()}
 function applyFs(){document.documentElement.style.fontSize=C.fs+'px'}
 async function withBtn(btn,fn){
   if(!btn){return fn()}
