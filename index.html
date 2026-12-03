@@ -1344,7 +1344,9 @@ function exportObj(){
 function addStoryFrom(h,kind){
   const g=migrate(h.jogo,'story'),id=uid();
   try{localStorage.setItem(LS_S+id,JSON.stringify(g))}catch(e){throw new Error('Sem espaço no aparelho para importar.')}
-  IDX.order.push(id);IDX.meta[id]={title:String(h.titulo||h.title||'História importada').slice(0,60),upd:Date.now()};
+  const auto=[g.char.nome,g.local].filter(Boolean).join(' — ');
+  const t=String(h.titulo||h.title||'');
+  IDX.order.push(id);IDX.meta[id]={title:((/^História importada/.test(t)||!t)&&auto?auto:(t||'História importada')).slice(0,60),upd:Date.now()};
   return id;
 }
 let impMode='full';
@@ -1361,8 +1363,13 @@ async function doImport(txt){
     const list=singles.length?singles:o.historias.filter(h=>h&&h.jogo&&h.id!==GUIDE_ID&&(h.jogo.kind!=='guide'));
     if(!list.length)return uiAlert('Nenhuma história encontrada nesse arquivo.');
     if(list.length>1&&!(await uiConfirm(`Esse arquivo tem ${list.length} histórias. Adicionar todas como novos slots (nada será sobrescrito)?`,'Adicionar')))return;
-    try{list.forEach(h=>addStoryFrom(h))}catch(e){return uiAlert(e.message)}
-    persistIdx();renderList();toast(list.length>1?`${list.length} histórias adicionadas`:'História adicionada como novo slot');return;
+    const ids=[];
+    try{list.forEach(h=>ids.push(addStoryFrom(h)))}catch(e){return uiAlert(e.message)}
+    persistIdx();
+    closeSheet('set');
+    if(ids.length===1){IDX.active=ids[0];G=loadStoryData(ids[0]);persistIdx();closeSheet('list');afterSwitch();toast('História importada — pronta para continuar!')}
+    else{renderList();openSheet('list');toast(`${ids.length} histórias adicionadas`)}
+    return;
   }
   if(!(await uiConfirm('Importar o backup completo substitui TODAS as histórias deste aparelho (inclusive o Guia). Para só adicionar, use "Importar História Única". Continuar?','Substituir tudo')))return;
   clearTimeout(saveT);
@@ -1382,7 +1389,7 @@ async function doImport(txt){
   idx.active=(o.ativa&&(o.ativa===GUIDE_ID||idx.order.includes(o.ativa)))?o.ativa:GUIDE_ID;
   IDX=idx;G=loadStoryData(IDX.active);
   if(o.config&&typeof o.config==='object')CFG_EXPORT.forEach(k=>{if(o.config[k]!==undefined)C[k]=o.config[k]});
-  saveCfg();applyFs();persistIdx();afterSwitch();renderList();toast('Backup importado');
+  saveCfg();applyFs();persistIdx();closeSheet('set');closeSheet('list');afterSwitch();toast('Backup importado');
 }
 
 /* ===== dados ===== */
