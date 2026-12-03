@@ -3,29 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c0e16">
+<meta name="theme-color" content="#0f1115">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Isekai Engine V3.2</title>
+<title>Isekai Engine V3.3</title>
 <style>
-:root{--bg:#0c0e16;--panel:#141824;--panel2:#1b2030;--line:#2a3147;--txt:#e7e9f2;--mut:#9aa3bd;--acc:#8b7cff;--acc2:#5ee0c1;--bad:#ff6b7a;--ok:#5ee0a0}
+:root{--bg:#0f1115;--panel:#161a22;--panel2:#1e232e;--line:#2b3244;--txt:#e7e9f2;--mut:#9aa3bd;--acc:#8b7cff;--acc2:#5ee0c1;--bad:#ff6b7a;--ok:#5ee0a0}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{font-size:17px}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
 body{font-size:1rem}
 #app{display:flex;flex-direction:column;height:100dvh;padding-top:env(safe-area-inset-top)}
 button{font:inherit;color:var(--txt);cursor:pointer}
-.hdr{display:flex;align-items:center;gap:.35rem;padding:.45rem .55rem;border-bottom:1px solid var(--line);background:var(--panel)}
-.hdr h1{font-size:1rem;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top{background:var(--panel);border-bottom:1px solid var(--line)}
+.hdr{display:flex;align-items:center;gap:.4rem;padding:.4rem .6rem .1rem}
+.ht{flex:1;min-width:0}
+.hdr h1{font-size:1rem;margin:0;white-space:nowrap}
 .hdr h1 small{color:var(--acc);font-weight:700}
-.ib{background:var(--panel2);border:1px solid var(--line);border-radius:.6rem;min-width:2.3rem;height:2.3rem;font-size:.9rem;padding:0 .4rem}
+.sub{font-size:.74rem;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{background:var(--panel2);border:1px solid var(--line);border-radius:.6rem;min-width:2.2rem;height:2.1rem;font-size:.85rem;padding:0 .35rem}
+.nav{display:grid;grid-template-columns:repeat(4,1fr);gap:.35rem;padding:.3rem .6rem .45rem}
+.nb{height:2.1rem;font-size:.78rem;border-radius:.6rem;background:var(--panel2);border:1px solid var(--line);white-space:nowrap;padding:0 .2rem}
 #status{padding:.4rem .7rem;background:var(--panel);border-bottom:1px solid var(--line);font-size:.85rem}
 #status .stl{display:flex;justify-content:space-between;gap:.5rem}
 .bars{display:grid;gap:.25rem;margin:.3rem 0}
-.bar{position:relative;height:1.05rem;background:#0c0e16;border-radius:.5rem;overflow:hidden;border:1px solid var(--line)}
+.bar{position:relative;height:1.05rem;background:#0b0d11;border-radius:.5rem;overflow:hidden;border:1px solid var(--line)}
 .bar i{position:absolute;inset:0 auto 0 0;display:block}
 .bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.7rem;text-shadow:0 0 3px #000}
 .bar.hp i{background:#c0405a}.bar.mp i{background:#3f6fd0}.bar.xp i{background:#8b7cff}
@@ -41,13 +46,17 @@ summary{cursor:pointer;color:var(--mut);font-size:.85rem;padding:.2rem 0}
 .cp{background:var(--panel2);border:1px solid var(--line);border-radius:.5rem;font-size:.72rem;padding:.2rem .55rem}
 .mb{line-height:1.6;overflow-wrap:anywhere}
 .lit{font-family:Georgia,"Times New Roman",serif}
-.fala{color:#ffe9a8}.tele{color:#9fd8ff;font-style:italic}
+.ob{font-weight:800;color:#fff}
+.oi{font-style:italic;color:var(--acc2)}
+.of{color:#ffe9a8}
+.ot{color:#9fd8ff;text-shadow:0 0 6px #4aa8ff55}
 .row{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
 .btn{background:var(--panel2);border:1px solid var(--line);border-radius:.6rem;padding:.5rem .8rem;font-size:.85rem}
 .btn.sm{padding:.3rem .6rem;font-size:.78rem}
 .btn.pri{background:var(--acc);color:#0c0e16;font-weight:700;border-color:var(--acc)}
 .btn:disabled{opacity:.5}
-.heart,.dbg{background:#10131d;border:1px solid var(--line);border-radius:.6rem;padding:.2rem .6rem;font-size:.85rem}
+.more{align-self:center}
+.heart,.dbg{background:#12151c;border:1px solid var(--line);border-radius:.6rem;padding:.2rem .6rem;font-size:.85rem}
 .heart p{margin:.3rem 0}
 figure{margin:.6rem 0 0}
 figure img{width:100%;border-radius:.7rem;display:block;background:#000}
@@ -58,61 +67,79 @@ figure img{width:100%;border-radius:.7rem;display:block;background:#000}
 #dice .row{margin:0;align-items:center}
 #pend{font-size:.85rem;color:#ffd27a;margin-bottom:.4rem}
 #dmod{width:3.4rem;font-size:16px;padding:.3rem;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:.5rem}
-#comp{display:flex;gap:.5rem;align-items:flex-end;padding:.5rem .6rem calc(.5rem + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--panel)}
+#guidebar{padding:.4rem .6rem 0;background:var(--panel);border-top:1px solid var(--line)}
+#guidebar .btn{width:100%}
+#compwrap{border-top:1px solid var(--line);background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
+#ops{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;padding:.4rem .6rem 0}
+.op{display:flex;flex-direction:column;align-items:center;justify-content:center;height:2.5rem;border-radius:.6rem;background:var(--panel2);border:1px solid var(--line);line-height:1.1;padding:0}
+.op b{font-size:.95rem;letter-spacing:.04em}
+.op small{font-size:.6rem;color:var(--mut)}
+#comp{display:flex;gap:.5rem;align-items:flex-end;padding:.4rem .6rem .5rem}
 #inp{flex:1;font-size:16px;line-height:1.35;height:56px;min-height:56px;max-height:35dvh;overflow-y:auto;resize:none;padding:.9rem .75rem;border-radius:.8rem;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-family:inherit}
 #send{height:56px;min-width:3.6rem;border-radius:.8rem;border:0;background:var(--acc);color:#0c0e16;font-weight:800;font-size:1.1rem}
 #send:disabled{opacity:.5}
 .sheet{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;flex-direction:column;transform:translateY(100%);visibility:hidden;transition:transform .2s,visibility .2s;padding-top:env(safe-area-inset-top)}
 .sheet.open{transform:none;visibility:visible}
+#sh-set{z-index:60}
 .sh{display:flex;align-items:center;gap:.5rem;padding:.6rem .8rem;border-bottom:1px solid var(--line);background:var(--panel)}
 .sh h2{flex:1;margin:0;font-size:1.05rem}
 .sb{flex:1;overflow-y:auto;padding:.8rem .8rem calc(2.5rem + env(safe-area-inset-bottom))}
 .sb label{display:block;margin:.8rem 0 .25rem;font-size:.85rem;color:var(--mut)}
 .sb input,.sb select,.sb textarea,.edta{width:100%;font-size:16px;padding:.6rem;border-radius:.6rem;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-family:inherit}
+.sb input[type=checkbox]{width:auto}
 .sb textarea{min-height:5.5rem;resize:vertical}
+.sb textarea.big{min-height:9rem}
 .edta{min-height:7rem;margin-top:.2rem}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
 .grid label{margin:.4rem 0 .15rem}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:.8rem;padding:.7rem;margin-bottom:.6rem;font-size:.92rem;line-height:1.5}
-.aff{height:.5rem;background:#0c0e16;border-radius:1rem;overflow:hidden;margin:.3rem 0}
+.card.act{border-color:var(--acc)}
+.card.pinned{background:#1a1f33}
+.lh{font-size:.9rem;color:var(--mut);margin:1rem 0 .4rem}
+.aff{height:.5rem;background:#0b0d11;border-radius:1rem;overflow:hidden;margin:.3rem 0}
 .aff i{display:block;height:100%;background:linear-gradient(90deg,#c0405a,#8b7cff,#5ee0a0)}
 .tag{font-size:.7rem;background:var(--acc);color:#0c0e16;border-radius:.4rem;padding:.05rem .35rem;font-weight:700}
 .mut{color:var(--mut)}
 .hint{font-size:.8rem;color:var(--mut);margin:.3rem 0}
-#busybar{position:fixed;left:.6rem;right:.6rem;top:calc(.6rem + env(safe-area-inset-top));z-index:80;background:#241f4a;border:1px solid var(--acc);border-radius:.7rem;padding:.55rem .8rem;font-size:.88rem;text-align:center;box-shadow:0 4px 18px #000a}
-#toast{position:fixed;left:50%;bottom:calc(5.5rem + env(safe-area-inset-bottom));transform:translateX(-50%);background:#232a40;border:1px solid var(--line);border-radius:.7rem;padding:.5rem .9rem;font-size:.85rem;z-index:120;max-width:90vw}
-.modal{position:fixed;inset:0;z-index:100;background:#000b;display:flex;align-items:center;justify-content:center;padding:1rem}
-.modal[hidden],#busybar[hidden],#toast[hidden],#status[hidden],#dice[hidden],#min[hidden],#mno[hidden],#pend[hidden]{display:none}
-.mbox{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:1rem;width:100%;max-width:26rem}
-#mmsg{white-space:pre-wrap;line-height:1.5}
-#min{width:100%;margin-top:.7rem;font-size:16px;min-height:5rem;padding:.6rem;border-radius:.6rem;border:1px solid var(--line);background:var(--panel2);color:var(--txt)}
-.mbtn{display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem}
-.mbtn button{padding:.55rem 1rem;border-radius:.6rem;border:1px solid var(--line);background:var(--panel2)}
-.mbtn .pri{background:var(--acc);color:#0c0e16;font-weight:700;border-color:var(--acc)}
-.step[hidden]{display:none}
+.warn{background:#3a2a12;border:1px solid #ffb84d;color:#ffe3b3;border-radius:.8rem;padding:.6rem .8rem;margin:.5rem .6rem 0;font-size:.9rem;line-height:1.45}
+.warn[hidden]{display:none}
+.warn .btn{width:100%}
 .tprog{margin-top:.6rem}.tprog[hidden]{display:none}
-.tbar{height:.65rem;border-radius:1rem;background:#0c0e16;border:1px solid var(--line);overflow:hidden}
+.tbar{height:.65rem;border-radius:1rem;background:#0b0d11;border:1px solid var(--line);overflow:hidden}
 .tbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .45s ease,background .2s}
 .tbar i.ok{background:var(--ok)}.tbar i.err{background:var(--bad)}
 .tst{font-size:.85rem;margin-top:.35rem;line-height:1.45;overflow-wrap:anywhere}
-#sh-set{z-index:60}
-.warn{background:#3a2a12;border:1px solid #ffb84d;color:#ffe3b3;border-radius:.8rem;padding:.7rem .8rem;margin-bottom:.9rem;font-size:.92rem;line-height:1.45}
-.warn[hidden]{display:none}
-.warn .btn{width:100%}
+#busybar{position:fixed;left:.6rem;right:.6rem;top:calc(.6rem + env(safe-area-inset-top));z-index:80;background:#241f4a;border:1px solid var(--acc);border-radius:.7rem;padding:.55rem .8rem;font-size:.88rem;text-align:center;box-shadow:0 4px 18px #000a}
+#toast{position:fixed;left:50%;bottom:calc(8rem + env(safe-area-inset-bottom));transform:translateX(-50%);background:#232a40;border:1px solid var(--line);border-radius:.7rem;padding:.5rem .9rem;font-size:.85rem;z-index:120;max-width:90vw}
+.modal{position:fixed;inset:0;z-index:100;background:#000b;display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal[hidden],#busybar[hidden],#toast[hidden],#status[hidden],#dice[hidden],#min[hidden],#pend[hidden],#guidebar[hidden]{display:none}
+.mbox{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:1rem;width:100%;max-width:26rem}
+#mmsg{white-space:pre-wrap;line-height:1.5}
+#min{width:100%;margin-top:.7rem;font-size:16px;min-height:5rem;padding:.6rem;border-radius:.6rem;border:1px solid var(--line);background:var(--panel2);color:var(--txt)}
+.mbtn{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end;margin-top:1rem}
+.mbtn button{padding:.55rem 1rem;border-radius:.6rem;border:1px solid var(--line);background:var(--panel2)}
+.mbtn .pri{background:var(--acc);color:#0c0e16;font-weight:700;border-color:var(--acc)}
 </style>
 </head>
 <body>
 <div id="app">
-  <div class="hdr">
-    <h1>Isekai Engine <small>V3.2</small></h1>
-    <button class="ib" data-act="openSheet" data-sh="studio" title="Estúdio">📖</button>
-    <button class="ib" data-act="openSheet" data-sh="char" title="Ficha e NPCs">👥</button>
-    <button class="ib" data-act="openSheet" data-sh="set" title="Configurações">⚙️</button>
-    <button class="ib" data-act="fs" data-d="-1">A−</button>
-    <button class="ib" data-act="fs" data-d="1">A+</button>
+  <div class="top">
+    <div class="hdr">
+      <div class="ht"><h1>Isekai Engine <small>V3.3</small></h1><div class="sub" id="sub"></div></div>
+      <button class="ib" data-act="fs" data-d="-1" aria-label="Diminuir fonte">A−</button>
+      <button class="ib" data-act="fs" data-d="1" aria-label="Aumentar fonte">A+</button>
+    </div>
+    <div class="nav">
+      <button class="nb" data-act="openSheet" data-sh="list">📚 Histórias</button>
+      <button class="nb" data-act="openStudio">📖 Estúdio</button>
+      <button class="nb" data-act="openSheet" data-sh="char">👥 Ficha</button>
+      <button class="nb" data-act="openSheet" data-sh="set">⚙️ Config</button>
+    </div>
   </div>
+  <div id="keywarn" class="warn" hidden><b>⚠️ Chave de API do Gemini não encontrada.</b> Sem ela a IA não responde.<div class="row"><button class="btn pri" data-act="openSheet" data-sh="set">🔑 Configurar Chave API Agora</button></div></div>
   <div id="status" hidden></div>
   <div id="chat"></div>
+  <div id="guidebar" hidden><button class="btn pri" data-act="newStory">➕ Criar Minha História no Estúdio</button></div>
   <div id="dice" hidden>
     <div id="pend" hidden></div>
     <div class="row">
@@ -125,17 +152,31 @@ figure img{width:100%;border-radius:.7rem;display:block;background:#000}
       <span class="mut" style="font-size:.8rem">Mod</span><input id="dmod" type="number" value="0" inputmode="numeric">
     </div>
   </div>
-  <div id="comp">
-    <textarea id="inp" placeholder="O que você faz ou diz?" rows="1"></textarea>
-    <button id="send" data-act="send" aria-label="Enviar">➤</button>
+  <div id="compwrap">
+    <div id="ops">
+      <button type="button" class="op" tabindex="-1" data-o="&quot;" data-c="&quot;" title="Fala audível"><b>" "</b><small>Fala</small></button>
+      <button type="button" class="op" tabindex="-1" data-o="«" data-c="»" title="Pensamento / Telepatia"><b>« »</b><small>Telepatia</small></button>
+      <button type="button" class="op" tabindex="-1" data-o="**" data-c="**" title="Foco prioritário"><b>** **</b><small>Foco</small></button>
+      <button type="button" class="op" tabindex="-1" data-o="*" data-c="*" title="Comando direto"><b>* *</b><small>Comando</small></button>
+    </div>
+    <div id="comp">
+      <textarea id="inp" placeholder="O que você faz ou diz?" rows="1"></textarea>
+      <button id="send" data-act="send" aria-label="Enviar">➤</button>
+    </div>
   </div>
+</div>
+
+<!-- HISTÓRIAS -->
+<div class="sheet" id="sh-list">
+  <div class="sh"><h2>📚 Histórias</h2><button class="ib" data-act="closeSheet" data-sh="list">✕</button></div>
+  <div class="sb" id="listbody"></div>
 </div>
 
 <!-- ESTÚDIO -->
 <div class="sheet" id="sh-studio">
   <div class="sh"><h2>📖 Estúdio</h2><button class="ib" data-act="closeSheet" data-sh="studio">✕</button></div>
   <div class="sb">
-    <label>Ajuste de Realidade</label>
+    <label>Ajuste na Realidade</label>
     <select data-bind="studio.reality">
       <option value="fantasia">Fantasia Livre / Sobrenatural</option>
       <option value="hibrido">Híbrido / Isekai &amp; Sci-Fi</option>
@@ -148,18 +189,15 @@ figure img{width:100%;border-radius:.7rem;display:block;background:#000}
       <option value="rpg">2 · Narração com Sistema de RPG</option>
       <option value="dnd">3 · RPG Dirigido Estilo D&amp;D</option>
     </select>
-    <label>Agência do Jogador</label>
+    <label>Agência do Protagonista</label>
     <select data-bind="studio.agency">
-      <option value="estrito">Controle Estrito</option>
-      <option value="cinema">Expansão Cinematográfica</option>
+      <option value="estrito">Controle Estrito (Padrão)</option>
+      <option value="cinema">Expansão Guiada</option>
     </select>
 
     <label>Nome do Personagem</label>
-    <input data-bind="char.nome" placeholder="Deixe vazio para a IA sugerir">
-    <div class="row">
-      <button class="btn sm" data-act="willthiza">Willthiza</button>
-      <button class="btn sm" data-act="aichar">✨ Criar Personagem com IA</button>
-    </div>
+    <input data-bind="char.nome" placeholder="Digite o nome do seu personagem..." autocomplete="off">
+    <div class="row"><button class="btn sm" data-act="aichar">✨ Criar Personagem com IA</button></div>
     <label>Ficha Visual Fixa (inglês)</label>
     <textarea data-bind="char.visual" placeholder="Cabelo, olhos, roupa, equipamentos, cores…"></textarea>
     <label>Itens (um por linha)</label>
@@ -176,7 +214,7 @@ figure img{width:100%;border-radius:.7rem;display:block;background:#000}
       <div><label>CAR</label><input type="number" inputmode="numeric" data-num data-bind="char.atr.CAR"></div>
     </div>
 
-    <label>Ambientação &amp; Lore</label>
+    <label>Ambientação &amp; Lore do Mundo</label>
     <textarea data-bind="studio.lore" placeholder="Mundo, época, regras, facções, tom…"></textarea>
     <div class="row"><button class="btn sm" data-act="suglore">✨ Sugerir com IA</button></div>
     <label>Enredo</label>
@@ -186,14 +224,40 @@ figure img{width:100%;border-radius:.7rem;display:block;background:#000}
     <label>Cena 1</label>
     <textarea data-bind="studio.scene1" placeholder="Como a primeira cena deve começar (a IA expande)"></textarea>
     <div class="row"><button class="btn pri" data-act="genpub" style="width:100%">Gerar Estrutura &amp; Publicar Cena 1</button></div>
-    <p class="hint">Campos vazios são completados pela IA. Publicar inicia uma nova aventura.</p>
+    <p class="hint">Campos vazios são completados pela IA. Publicar recomeça esta história do zero.</p>
   </div>
 </div>
 
-<!-- FICHA -->
+<!-- FICHA / MEMÓRIA -->
 <div class="sheet" id="sh-char">
-  <div class="sh"><h2>👥 Ficha &amp; NPCs</h2><button class="ib" data-act="closeSheet" data-sh="char">✕</button></div>
-  <div class="sb" id="charbody"></div>
+  <div class="sh"><h2>👥 Ficha, NPCs &amp; Memória</h2><button class="ib" data-act="closeSheet" data-sh="char">✕</button></div>
+  <div class="sb">
+    <div id="charbody"></div>
+    <div id="membody">
+      <label>🧠 Crônica Cumulativa (resumo automático — editável)</label>
+      <textarea class="big" data-bind="summary" placeholder="A IA condensa aqui as mensagens antigas para não esquecer a história."></textarea>
+      <label>📌 Diário de Fatos Críticos (um por linha — editável)</label>
+      <textarea class="big" data-bind="facts" placeholder="Tudo que você marca com **negrito** entra aqui automaticamente."></textarea>
+      <div class="row"><button class="btn" data-act="novel" data-id="">📖 Exportar Novel desta história</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORTADOR -->
+<div class="sheet" id="sh-imp">
+  <div class="sh"><h2>📥 Importar de Outro App</h2><button class="ib" data-act="closeSheet" data-sh="imp">✕</button></div>
+  <div class="sb">
+    <p class="hint">Traga uma história de outra plataforma. A IA lê o material e monta uma campanha pronta para continuar (título, realidade, lore, resumo, ficha, NPCs e cena de retomada).</p>
+    <label>1) Cole o resumo, a ficha ou os capítulos</label>
+    <textarea class="big" id="imptxt" placeholder="Cole aqui o texto da história…"></textarea>
+    <div class="row"><button class="btn sm" data-act="impfile">📄 Carregar arquivo .txt / .md</button></div>
+    <input type="file" id="impfileinp" accept=".txt,.md,text/plain,text/markdown" hidden>
+    <label>2) Ou informe o link (http:// ou https://) de uma página pública</label>
+    <input id="implink" type="url" placeholder="https://…" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="row"><button class="btn sm" data-act="impfetch">🔗 Buscar texto do link</button></div>
+    <div class="hint" id="impst"></div>
+    <div class="row"><button class="btn pri" data-act="impgo" style="width:100%">✨ Estruturar com IA e Criar Campanha</button></div>
+  </div>
 </div>
 
 <!-- CONFIG -->
@@ -201,88 +265,50 @@ figure img{width:100%;border-radius:.7rem;display:block;background:#000}
   <div class="sh"><h2>⚙️ Configurações</h2><button class="ib" data-act="closeSheet" data-sh="set">✕</button></div>
   <div class="sb">
     <details open><summary>Google Gemini (Cérebro, Coração, Diretor de Arte)</summary>
-      <label>Chave de API</label><input type="password" data-cfg="gKey" autocomplete="off" placeholder="AIza…">
-      <label>Modelo</label><input data-cfg="gModel" placeholder="gemini-3.5-flash-lite" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label>Chave de API (enviada só pelo cabeçalho x-goog-api-key)</label><input type="password" data-cfg="gKey" autocomplete="off" placeholder="AIza…">
+      <label>Modelo</label><input data-cfg="gModel" list="mdls" placeholder="gemini-3.5-flash-lite" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <datalist id="mdls"><option value="gemini-3.5-flash-lite"><option value="gemini-2.5-flash"></datalist>
       <div class="row"><button class="btn sm" data-act="testconn">Testar Conexão</button></div>
       <div class="tprog" hidden><div class="tbar"><i></i></div><div class="tst"></div></div>
     </details>
-    <details><summary>Narrador</summary>
+    <details><summary>Narrador e Coração (provedores)</summary>
       <label>Provedor do Narrador</label>
       <select data-cfg="narr"><option value="gemini">Google Gemini</option><option value="groq">Groq</option><option value="openrouter">OpenRouter</option></select>
+      <label>Provedor do Coração</label>
+      <select data-cfg="heart"><option value="gemini">Google Gemini</option><option value="groq">Groq</option></select>
       <label>Groq — chave</label><input type="password" data-cfg="grKey" autocomplete="off">
-      <label>Groq — modelo</label><input data-cfg="grModel">
+      <label>Groq — modelo</label><input data-cfg="grModel" autocapitalize="off" spellcheck="false">
       <label>OpenRouter — chave</label><input type="password" data-cfg="orKey" autocomplete="off">
-      <label>OpenRouter — modelo</label><input data-cfg="orModel">
-      <p class="hint">Se o narrador alternativo falhar, o Gemini assume automaticamente.</p>
+      <label>OpenRouter — modelo</label><input data-cfg="orModel" autocapitalize="off" spellcheck="false">
+      <p class="hint">Se o provedor alternativo falhar, o Gemini assume automaticamente.</p>
     </details>
     <details open><summary>Preferências</summary>
-      <label><input type="checkbox" data-cfg="autoRev" style="width:auto"> Auto-revisão do texto do jogador (ortografia, "falas" e «pensamentos»)</label>
-      <label><input type="checkbox" data-cfg="audit" style="width:auto"> Auditoria Vision das ilustrações (nota 0–10)</label>
+      <label><input type="checkbox" data-cfg="autoRev"> Auto-revisão do texto do jogador (ortografia e operadores)</label>
+      <label><input type="checkbox" data-cfg="audit"> Auditoria Vision das ilustrações (nota 0–10)</label>
     </details>
     <details open><summary>Backup (sem chaves de API)</summary>
       <div class="row">
-        <button class="btn" data-act="export">Exportar .JSON</button>
-        <button class="btn" data-act="import">Importar .JSON</button>
+        <button class="btn" data-act="export">Exportar Backup Completo</button>
         <button class="btn" data-act="copyjson">Copiar JSON</button>
       </div>
+      <div class="row">
+        <button class="btn" data-act="importfull">Importar Backup Completo</button>
+        <button class="btn" data-act="importone">Importar História Única</button>
+      </div>
       <input type="file" id="impfile" accept=".json,application/json" hidden>
+      <p class="hint">Importar história única adiciona um novo slot sem sobrescrever nada. A exportação de uma só história fica na lista 📚.</p>
     </details>
     <details><summary>Zona de perigo</summary>
-      <div class="row"><button class="btn" data-act="wipe" style="border-color:var(--bad);color:var(--bad)">Apagar todos os dados do jogo</button></div>
+      <div class="row"><button class="btn" data-act="wipe" style="border-color:var(--bad);color:var(--bad)">Apagar todas as histórias deste aparelho</button></div>
     </details>
-    <p class="hint">As chaves ficam apenas neste aparelho (localStorage) e nunca entram no backup.</p>
-  </div>
-</div>
-
-<!-- TUTORIAL -->
-<div class="sheet" id="sh-tut">
-  <div class="sh"><h2>✨ Bem-vindo</h2><button class="ib" data-act="openSheet" data-sh="set" title="Configurações" aria-label="Configurações">⚙️</button><button class="btn sm" data-act="tutskip">⏭️ Pular Tutorial</button></div>
-  <div class="sb">
-    <div id="keywarn" class="warn" hidden><b>⚠️ Chave de API do Gemini não encontrada.</b><br>Sem ela a IA não funciona. Configure agora, antes de começar as 3 perguntas.<div class="row"><button class="btn pri" data-act="openSheet" data-sh="set">🔑 Configurar Chave API Agora</button></div></div>
-    <div class="step" data-step="1">
-      <p>Aqui você vive histórias narradas por IA. Vamos preparar tudo em 3 passos rápidos.</p>
-      <label>1/3 · Chave do Google Gemini (gratuita no Google AI Studio)</label>
-      <input type="password" data-cfg="gKey" autocomplete="off" placeholder="AIza…">
-      <div class="row"><button class="btn sm" data-act="testconn">Testar Conexão</button></div>
-      <div class="tprog" hidden><div class="tbar"><i></i></div><div class="tst"></div></div>
-    </div>
-    <div class="step" data-step="2" hidden>
-      <label>2/3 · Ajuste de Realidade</label>
-      <select data-bind="studio.reality">
-        <option value="fantasia">Fantasia Livre / Sobrenatural</option>
-        <option value="hibrido">Híbrido / Isekai &amp; Sci-Fi</option>
-        <option value="realismo">Realismo Estrito</option>
-        <option value="historico">Simulação Histórica Fiel</option>
-      </select>
-      <label>Modo de Jogo</label>
-      <select data-bind="studio.mode">
-        <option value="livre">1 · Narração Livre</option>
-        <option value="rpg">2 · Narração com Sistema de RPG</option>
-        <option value="dnd">3 · RPG Dirigido Estilo D&amp;D</option>
-      </select>
-    </div>
-    <div class="step" data-step="3" hidden>
-      <label>3/3 · Três perguntas rápidas</label>
-      <label>Em que mundo ou época a aventura acontece?</label>
-      <textarea id="tq1" placeholder="Ex.: um reino de fantasia sombria onde demônios governam…"></textarea>
-      <label>Quem é o seu personagem? (nome e um traço marcante)</label>
-      <textarea id="tq2" placeholder="Ex.: Willthiza, uma apóstola fria e leal ao Rei Demônio"></textarea>
-      <label>Como a história começa? O que está acontecendo?</label>
-      <textarea id="tq3" placeholder="Ex.: acordo no meio de um campo de batalha, sem lembrar de nada"></textarea>
-    </div>
-    <div class="row" style="margin-top:1.2rem">
-      <button class="btn" data-act="tutprev" id="tprev">Voltar</button>
-      <button class="btn pri" data-act="tutnext" id="tnext">Avançar</button>
-    </div>
+    <p class="hint">As chaves ficam apenas neste aparelho (localStorage) e nunca entram nos backups.</p>
   </div>
 </div>
 
 <div id="busybar" hidden></div>
 <div id="toast" hidden></div>
 <div class="modal" id="modal" hidden>
-  <div class="mbox"><div id="mmsg"></div><textarea id="min" hidden></textarea>
-    <div class="mbtn"><button id="mno">Cancelar</button><button id="myes" class="pri">OK</button></div>
-  </div>
+  <div class="mbox"><div id="mmsg"></div><textarea id="min" hidden></textarea><div class="mbtn" id="mbtn"></div></div>
 </div>
 
 <script>
@@ -295,46 +321,99 @@ const clone=o=>o===undefined?undefined:JSON.parse(JSON.stringify(o));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const clip=(s,n)=>{s=String(s||'');return s.length>n?'…'+s.slice(-n):s};
-const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
 const sameName=(a,b)=>{a=norm(a);b=norm(b);return !!a&&!!b&&(a===b||(a.length>=3&&b.length>=3&&(a.includes(b)||b.includes(a))))};
-const cleanKey=s=>String(s==null?'':s).trim().replace(/[\s\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g,''); // tira espaços e caracteres invisíveis do teclado
-const clean=t=>String(t||'').replace(/\*\*([\s\S]+?)\*\*/g,'$1').replace(/\*([^*\n]+?)\*/g,'$1');
-function fmt(t){
-  let s=esc(t);
-  s=s.replace(/\*\*([^*][\s\S]*?)\*\*/g,'<strong>$1</strong>');
-  s=s.replace(/(^|[^*\w])\*([^*\n]+?)\*(?![*\w])/g,'$1<em>$2</em>');
-  s=s.replace(/«([^»]*)»/g,'<span class="tele">«$1»</span>');
-  s=s.replace(/&quot;([\s\S]*?)&quot;/g,'<span class="fala">"$1"</span>');
-  return s.replace(/\n/g,'<br>');
-}
+/* tira espaços e caracteres invisíveis colados pelo teclado do celular */
+const cleanKey=s=>String(s==null?'':s).trim().replace(/[\s​-‏‪-‮⁠﻿]/g,'');
+const clean=t=>String(t||'').replace(/\*\*([\s\S]+?)\*\*/g,'$1').replace(/\*([^*\n]+?)\*/g,'$1').replace(/\*/g,'');
 let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2600)}
 function setBusy(t){const b=$('#busybar');b.hidden=!t;b.textContent=t||''}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();return ok}}
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Falha ao carregar '+src));document.head.appendChild(s)})}
+const withTimeoutP=(p,ms,msg)=>{let t;return Promise.race([p,new Promise((_,rej)=>{t=setTimeout(()=>rej(new Error(msg||'timeout')),ms)})]).finally(()=>clearTimeout(t))};
+
+/* ===== FORMATADOR: esc() primeiro, depois operadores, sem asteriscos crus ===== */
+function formatarTextoNarrativo(t){return esc(t).split('\n').map(fmtLinha).join('<br>')}
+function fmtLinha(line){
+  const parts=line.split(/(\*\*|\*|&quot;|«|»)/),cnt={},last={};
+  parts.forEach((p,i)=>{if(p==='**'||p==='*'||p==='&quot;'){cnt[p]=(cnt[p]||0)+1;last[p]=i}});
+  let b=0,it=0,f=0,tl=0,out='';
+  const emit=x=>{if(!x)return;const c=[];if(b)c.push('ob');if(it)c.push('oi');if(f)c.push('of');if(tl)c.push('ot');out+=c.length?`<span class="${c.join(' ')}">${x}</span>`:x};
+  parts.forEach((p,i)=>{
+    if(p==='**'||p==='*'){if(cnt[p]%2&&i===last[p])return;if(p==='**')b^=1;else it^=1;return}   /* marcador sem par: some */
+    if(p==='&quot;'){if(cnt[p]%2&&i===last[p]){emit(p);return}if(!f){f=1;emit(p)}else{emit(p);f=0}return}
+    if(p==='«'){tl=1;emit(p);return}
+    if(p==='»'){emit(p);tl=0;return}
+    emit(p);
+  });
+  return out;
+}
+const fmt=formatarTextoNarrativo;
+
+/* ===== pilha de overlays + botão Voltar do Android (history.pushState / popstate) ===== */
+const OV=[];let SKIP=0;
+function ovOpen(id){OV.push(id);try{history.pushState({ov:id},'')}catch(e){}}
+function ovClose(id,viaUser){const i=OV.lastIndexOf(id);if(i>=0)OV.splice(i,1);if(viaUser){try{if(history.state&&history.state.ov===id){SKIP++;history.back()}}catch(e){}}}
+window.addEventListener('popstate',()=>{
+  if(SKIP>0){SKIP--;return}
+  const id=OV.pop();if(!id)return;
+  if(id==='modal'){if(modalRes)modalRes.cancel()}
+  else{const e=$('#sh-'+id);if(e)e.classList.remove('open');if(id==='set')checkKey()}
+});
 
 /* ===== modais customizados (substituem alert/confirm/prompt) ===== */
-function uiModal({msg,input=false,def='',ok='OK',cancel='Cancelar',noCancel=false}){
+let modalRes=null;
+function uiModal({msg,input=false,def='',buttons}){
   return new Promise(res=>{
-    const M=$('#modal'),ti=$('#min');
-    $('#mmsg').textContent=msg;ti.hidden=!input;ti.value=def;
-    $('#mno').hidden=noCancel;$('#mno').textContent=cancel;$('#myes').textContent=ok;M.hidden=false;
-    const done=v=>{M.hidden=true;$('#myes').onclick=null;$('#mno').onclick=null;res(v)};
-    $('#myes').onclick=()=>done(input?ti.value:true);
-    $('#mno').onclick=()=>done(input?null:false);
+    const M=$('#modal'),ti=$('#min'),bx=$('#mbtn');
+    $('#mmsg').textContent=msg;ti.hidden=!input;ti.value=def;bx.innerHTML='';
+    const cancelV=(buttons.find(b=>b.cancel)||{v:false}).v;
+    const done=v=>{if(!modalRes)return;modalRes=null;M.hidden=true;ovClose('modal',true);res(v)};
+    buttons.forEach(b=>{const e=document.createElement('button');e.textContent=b.t;if(b.pri)e.className='pri';e.onclick=()=>done(input&&b.v===true?ti.value:b.v);bx.appendChild(e)});
+    modalRes={cancel:()=>{if(!modalRes)return;modalRes=null;M.hidden=true;res(cancelV)}};
+    M.hidden=false;ovOpen('modal');
     if(input)setTimeout(()=>ti.focus(),60);
   });
 }
-const uiAlert=m=>uiModal({msg:m,noCancel:true});
-const uiConfirm=m=>uiModal({msg:m,ok:'Continuar'});
-const uiPrompt=(m,d)=>uiModal({msg:m,input:true,def:d||''});
+const uiAlert=m=>uiModal({msg:m,buttons:[{t:'OK',v:true,pri:1,cancel:1}]});
+const uiConfirm=(m,ok)=>uiModal({msg:m,buttons:[{t:'Cancelar',v:false,cancel:1},{t:ok||'Continuar',v:true,pri:1}]});
+const uiPrompt=(m,d)=>uiModal({msg:m,input:true,def:d||'',buttons:[{t:'Cancelar',v:null,cancel:1},{t:'OK',v:true,pri:1}]});
+const uiChoice=(m,labels)=>uiModal({msg:m,buttons:labels.map((t,i)=>({t,v:i,pri:i===labels.length-2,cancel:i===labels.length-1}))});
 
 /* ================= ESTADO ================= */
-const LS_G='isekai_engine_v32_game',LS_C='isekai_engine_v32_cfg';
-const DEF_CFG={gKey:'',gModel:'gemini-3.5-flash-lite',narr:'gemini',grKey:'',grModel:'llama-3.3-70b-versatile',orKey:'',orModel:'meta-llama/llama-3.3-70b-instruct:free',autoRev:true,audit:true,fs:17};
+const LS_IDX='isekai_engine_v33_idx',LS_S='isekai_engine_v33_s_',LS_C='isekai_engine_v33_cfg';
+const LS_C32='isekai_engine_v32_cfg',LS_G32='isekai_engine_v32_game',LS_IK='ik_v3';
+const GUIDE_ID='guide',GUIDE_TITLE='📘 Guia & Mentor do Isekai Engine';
+const DEF_CFG={gKey:'',gModel:'gemini-3.5-flash-lite',narr:'gemini',heart:'gemini',grKey:'',grModel:'llama-3.3-70b-versatile',orKey:'',orModel:'openrouter/free',autoRev:true,audit:true,fs:17};
 const newChar=()=>({nome:'',visual:'',itens:[],atr:{FOR:10,DES:10,CON:10,INT:10,SAB:10,CAR:10},hp:30,hp_max:30,mp:10,mp_max:10,xp:0,nivel:1});
-const newGame=()=>({v:'3.2',studio:{reality:'hibrido',mode:'livre',agency:'estrito',lore:'',plot:'',premise:'',scene1:''},char:newChar(),npcs:[],msgs:[],local:'',pending:null,sceneDir:''});
-function migrate(j){
-  const g=newGame();
+
+const GUIDE_WELCOME=`**🧭 Bem-vindo à Isekai Engine!**
+
+Eu sou o seu Guia & Mentor. Aqui você tem um **simulador narrativo e RPG ilimitado**: o único limite é a sua imaginação. Dá para criar ou recriar qualquer história — um isekai, uma saga medieval, uma corrida espacial, um mistério numa cidade real ou a sua série favorita — e viver cada cena em segunda pessoa, com a IA calculando as consequências e narrando tudo.
+
+**Passo zero:** toque em ⚙️ Config e cole a sua chave gratuita do Google Gemini (Google AI Studio). Depois toque em Testar Conexão.
+
+**Manual rápido dos 4 Operadores**
+• "Fala" — o que vai entre aspas duplas é dito em voz alta no ambiente.
+• «Telepatia» — pensamentos silenciosos e comunicação mental vão entre aspas angulares.
+• **Foco** — o que vai em negrito (dois asteriscos) é item, habilidade, ferimento ou condição vital: a IA dá atenção máxima e guarda na memória.
+• *Comando* — o que vai em itálico (um asterisco) é uma ordem direta: a IA executa exatamente aquilo, naquele turno, sem contestar.
+Os 4 botões acima da caixa de texto inserem esses símbolos para você; selecione um trecho e toque para envolvê-lo.
+
+**Mini-simulação:** veja uma mensagem sua usando tudo isso.
+Você empurra a porta rangente e diz "Tem alguém aí?". «Algo está errado.» Na cintura, sua **espada enferrujada**. *Acenda a tocha agora.*
+
+Quando quiser a campanha oficial, use ➕ Criar Minha História no Estúdio. Eu continuo aqui para qualquer dúvida e para ajudar a montar sua história.
+
+Vamos fazer um teste rápido antes de você criar sua campanha oficial: **você acorda dentro do seu mundo ou história favoritos — onde você está e o que faz primeiro?**`;
+const welcomeMsg=()=>({id:uid(),role:'ai',text:GUIDE_WELCOME,guideWelcome:true,presentes:[]});
+const newGame=(kind='story')=>{
+  const g={v:'3.3',kind,studio:{reality:'hibrido',mode:'livre',agency:'estrito',lore:'',plot:'',premise:'',scene1:''},char:newChar(),npcs:[],msgs:[],local:'',pending:null,sceneDir:'',summary:'',sumN:0,facts:[]};
+  if(kind==='guide')g.msgs=[welcomeMsg()];
+  return g;
+};
+function migrate(j,kind){
+  const g=newGame(kind);j=j||{};
   Object.assign(g.studio,j.studio||{});
   Object.assign(g.char,j.char||{});
   g.char.atr=Object.assign(newChar().atr,(j.char&&j.char.atr)||{});
@@ -343,33 +422,122 @@ function migrate(j){
   g.msgs=Array.isArray(j.msgs)?j.msgs:[];
   g.msgs.forEach(m=>{m.illustrating=false});
   g.local=j.local||'';g.pending=j.pending||null;g.sceneDir=j.sceneDir||'';
+  g.summary=String(j.summary||'');g.sumN=parseInt(j.sumN)||0;
+  g.facts=Array.isArray(j.facts)?j.facts.map(String).filter(Boolean).slice(-30):(Array.isArray(j.focus)?j.focus.map(String).slice(-30):[]);
+  g.kind=kind;
+  if(kind==='guide'&&!g.msgs.length)g.msgs=[welcomeMsg()];
   return g;
 }
-function loadGame(){try{const j=JSON.parse(localStorage.getItem(LS_G)||'null');if(j&&typeof j==='object')return migrate(j)}catch(e){}return newGame()}
-function loadCfg(){
+/* ---- configuração (migra V3.2 e ik_v3 sem apagar nada) ---- */
+function ikCfg(c){
   try{
-    const s=JSON.parse(localStorage.getItem(LS_C)||'{}'),c=Object.assign({},DEF_CFG,s);
-    if(!s.mig32b){ // migração única: quem ainda usava o antigo padrão passa ao novo
-      if(!String(c.gModel||'').trim()||c.gModel==='gemini-2.5-flash')c.gModel=DEF_CFG.gModel;
-      c.mig32b=1;
-    }
-    return c;
-  }catch(e){return Object.assign({},DEF_CFG)}
+    const o=JSON.parse(localStorage.getItem(LS_IK)||'null');if(!o||typeof o!=='object')return false;
+    let m=false;
+    if(typeof o.gem==='string'&&cleanKey(o.gem))c.gKey=cleanKey(o.gem);
+    if(typeof o.model==='string'&&cleanKey(o.model)){c.gModel=cleanKey(o.model);m=true}
+    const p=String(o.prov||'').toLowerCase();
+    if(/groq/.test(p))c.narr='groq';else if(/open/.test(p))c.narr='openrouter';else if(/gem|google/.test(p))c.narr='gemini';
+    if(typeof o.ext==='string'&&cleanKey(o.ext)){if(c.narr==='openrouter')c.orKey=cleanKey(o.ext);else c.grKey=cleanKey(o.ext)}
+    return m;
+  }catch(e){return false}
 }
-const HAS_SAVE=!!localStorage.getItem(LS_G);
-let C=loadCfg(),G=loadGame();
-const UI={edit:null,err:null,run:false,tut:1,stOpen:false};
+function loadCfg(){
+  let s=null;
+  for(const k of [LS_C,LS_C32]){try{const j=JSON.parse(localStorage.getItem(k)||'null');if(j&&typeof j==='object'){s=j;break}}catch(e){}}
+  const fresh=!s;s=s||{};
+  const c=Object.assign({},DEF_CFG,s);
+  let keepModel=false;
+  if(fresh)keepModel=ikCfg(c);
+  if(!s.mig32b){
+    if(!keepModel&&(!String(c.gModel||'').trim()||c.gModel==='gemini-2.5-flash'))c.gModel=DEF_CFG.gModel;
+    c.mig32b=1;
+  }
+  if(!s.mig33){if(c.orModel==='meta-llama/llama-3.3-70b-instruct:free'||!String(c.orModel||'').trim())c.orModel=DEF_CFG.orModel;c.mig33=1}
+  return c;
+}
+/* ---- biblioteca de histórias ---- */
+function loadStoryData(id){
+  const kind=id===GUIDE_ID?'guide':'story';
+  try{const j=JSON.parse(localStorage.getItem(LS_S+id)||'null');if(j&&typeof j==='object')return migrate(j,kind)}catch(e){}
+  return newGame(kind);
+}
+function ikStories(idx){
+  try{
+    const o=JSON.parse(localStorage.getItem(LS_IK)||'null');if(!o||typeof o!=='object')return;
+    const arr=[o.stories,o.histories,o.hist,o.list].find(Array.isArray)||[];
+    arr.forEach(st=>{
+      if(!st||typeof st!=='object')return;
+      const ms=[st.msgs,st.messages,st.history,st.chat].find(Array.isArray);if(!ms||!ms.length)return;
+      const g=newGame('story');
+      g.msgs=ms.map(m=>{const role=/^(user|u|player|jogador)$/i.test(String(m&&(m.role||m.r)||''))?'user':'ai';const text=String((m&&(m.text??m.content??m.t))??'');return role==='user'?{id:uid(),role,text,orig:text}:{id:uid(),role,text,presentes:[]}}).filter(m=>m.text);
+      if(!g.msgs.length)return;
+      g.studio.lore=String(st.lore||st.world||'');g.summary=String(st.summary||'');
+      if(Array.isArray(st.facts))g.facts=st.facts.map(String).filter(Boolean).slice(-30);
+      const id=uid();
+      try{localStorage.setItem(LS_S+id,JSON.stringify(g))}catch(e){return}
+      idx.order.push(id);idx.meta[id]={title:String(st.title||st.name||'História antiga (ik_v3)').slice(0,60),upd:Date.now()};
+    });
+  }catch(e){}
+}
+function loadIdx(){
+  try{
+    const j=JSON.parse(localStorage.getItem(LS_IDX)||'null');
+    if(j&&typeof j==='object'&&Array.isArray(j.order)){
+      const meta=(j.meta&&typeof j.meta==='object')?j.meta:{};
+      const order=j.order.filter(id=>typeof id==='string'&&id&&id!==GUIDE_ID);
+      order.forEach(id=>{if(!meta[id])meta[id]={title:'História',upd:0}});
+      meta[GUIDE_ID]=Object.assign({},meta[GUIDE_ID],{title:GUIDE_TITLE});
+      return {active:(j.active===GUIDE_ID||order.includes(j.active))?j.active:GUIDE_ID,order,meta};
+    }
+  }catch(e){}
+  const idx={active:GUIDE_ID,order:[],meta:{[GUIDE_ID]:{title:GUIDE_TITLE,upd:0}}};
+  try{
+    const old=localStorage.getItem(LS_G32);
+    if(old){const j=JSON.parse(old);if(j&&typeof j==='object'){const id=uid();localStorage.setItem(LS_S+id,JSON.stringify(migrate(j,'story')));idx.order.push(id);idx.meta[id]={title:'Aventura (V3.2)',upd:Date.now()};idx.active=id}}
+  }catch(e){}
+  ikStories(idx);
+  try{localStorage.setItem(LS_IDX,JSON.stringify(idx))}catch(e){}
+  return idx;
+}
+let C=loadCfg(),IDX=loadIdx(),G=loadStoryData(IDX.active);
+const UI={edit:null,err:null,run:false,stOpen:false,show:20};
 const blobCache={};
 let quotaWarned=false,saveT;
+const persistIdx=()=>{try{localStorage.setItem(LS_IDX,JSON.stringify(IDX))}catch(e){}};
 function save(now){
   clearTimeout(saveT);
-  const f=()=>{try{localStorage.setItem(LS_G,JSON.stringify(G))}catch(e){if(!quotaWarned){quotaWarned=true;uiAlert('O armazenamento do aparelho encheu (provavelmente por causa das imagens). Exporte um backup em ⚙️ Configurações e considere iniciar uma nova aventura.')}}};
+  const f=()=>{
+    try{
+      localStorage.setItem(LS_S+IDX.active,JSON.stringify(G));
+      if(IDX.meta[IDX.active])IDX.meta[IDX.active].upd=Date.now();
+      localStorage.setItem(LS_IDX,JSON.stringify(IDX));
+    }catch(e){if(!quotaWarned){quotaWarned=true;uiAlert('O armazenamento do aparelho encheu (provavelmente por causa das imagens). Exporte um backup em ⚙️ Config e considere excluir histórias antigas.')}}
+  };
   now?f():saveT=setTimeout(f,250);
 }
 const saveCfg=()=>{try{localStorage.setItem(LS_C,JSON.stringify(C))}catch(e){}};
 const byId=id=>G.msgs.find(m=>m.id===id);
-const snap=()=>({char:clone(G.char),npcs:clone(G.npcs),local:G.local,pending:clone(G.pending||null)});
-function restore(s){if(!s)return;G.char=clone(s.char);G.npcs=clone(s.npcs);G.local=s.local;G.pending=clone(s.pending||null)}
+const snap=()=>({char:clone(G.char),npcs:clone(G.npcs),local:G.local,pending:clone(G.pending||null),facts:clone(G.facts)});
+function restore(s){if(!s)return;G.char=clone(s.char);G.npcs=clone(s.npcs);G.local=s.local;G.pending=clone(s.pending||null);if(s.facts)G.facts=clone(s.facts)}
+
+/* ================= OS 4 OPERADORES (REGRA SOBERANA) ================= */
+const OPERADORES=`OS 4 OPERADORES OFICIAIS DE HISTÓRIA (REGRA SOBERANA — valem em toda mensagem do jogador e em toda narração, acima de qualquer outra convenção):
+1. Aspas duplas "..." = FALA AUDÍVEL. Tudo entre aspas duplas é pronunciado em voz alta no ambiente e pode ser ouvido por quem estiver perto. NUNCA converta em pensamento, telepatia ou reticências.
+2. Aspas angulares «...» = PENSAMENTO / TELEPATIA. Exclusivo para monólogo interno silencioso ou comunicação mental. Ninguém ouve, exceto o alvo de uma telepatia.
+3. Asteriscos duplos **...** (negrito) = FOCO PRIORITÁRIO / INFORMAÇÃO CRÍTICA. Sinaliza itens, habilidades, ferimentos ou condições vitais: dê atenção máxima e mantenha na memória ativa (Diário de Fatos Críticos).
+4. Asterisco único *...* (itálico) = COMANDO DIRETO DE EXECUÇÃO OBRIGATÓRIA. Ordem imperativa do jogador: execute exatamente o que foi pedido neste turno, sem contestar, sem desviar e sem adiar (as consequências no mundo continuam sendo calculadas normalmente).`;
+function extractOps(t){
+  const s=String(t||'');
+  const focos=[...s.matchAll(/\*\*([^*\n]+?)\*\*/g)].map(m=>m[1].trim()).filter(Boolean);
+  const comandos=[...s.replace(/\*\*[^*\n]+?\*\*/g,' ').matchAll(/\*([^*\n]+?)\*/g)].map(m=>m[1].trim()).filter(Boolean);
+  return {focos,comandos};
+}
+const sigOps=t=>{const o=extractOps(t);return {q:(String(t).match(/"/g)||[]).length,t:(String(t).match(/«/g)||[]).length,f:o.focos.length,c:o.comandos.length}};
+const revisionOk=(orig,rev)=>{const a=sigOps(orig),b=sigOps(rev);return b.f===a.f&&b.c===a.c&&b.t>=a.t&&b.q>=a.q};
+function opsBlock(text){
+  const o=extractOps(text);
+  return `OPERADORES DETECTADOS NA AÇÃO DO JOGADOR:\n- COMANDOS DIRETOS *...* (EXECUÇÃO OBRIGATÓRIA, sem contestar nem desviar): ${o.comandos.length?o.comandos.map(x=>'«'+x+'»').join(' | '):'nenhum'}\n- FOCO PRIORITÁRIO **...**: ${o.focos.length?o.focos.join(' | '):'nenhum'}`;
+}
 
 /* ================= REGRAS DE MUNDO ================= */
 const REAL={
@@ -381,21 +549,22 @@ const REAL={
 const MODES={
   livre:'NARRAÇÃO LIVRE: apenas narrativa; sem dados e sem sistema de status (HP/MP/XP ficam zerados nos deltas).',
   rpg:'NARRAÇÃO COM SISTEMA DE RPG: use atributos, HP/MP e XP/Nível automáticos; aplique custos, danos e recompensas coerentes.',
-  dnd:'RPG DIRIGIDO ESTILO D&D: você atua como MESTRE. Quando a ação tiver risco ou incerteza, NÃO decida o desfecho: preencha "pedir_teste" (habilidade, cd, dado) e descreva em "resultado" só a situação até o teste. Se a mensagem do jogador trouxer o resultado de um dado (🎲) para o teste pendente, resolva: sucesso se total >= CD (20 natural = sucesso crítico; 1 natural = falha crítica) e aplique as consequências. Gerencie turnos: inimigos e NPCs agem depois do jogador. Use HP/MP/XP como no modo RPG.'
+  dnd:'RPG DIRIGIDO ESTILO D&D: você atua como MESTRE e gerencia turnos (inimigos e NPCs agem depois do jogador). Quando a ação tiver risco ou incerteza, NÃO decida o desfecho: preencha "pedir_teste" (habilidade, cd entre 5 e 25, dado) e descreva em "resultado" só a situação até o teste. Se a mensagem do jogador trouxer o resultado de um dado (🎲) para o teste pendente, resolva: sucesso se total >= CD (20 natural = sucesso crítico; 1 natural = falha crítica) e aplique as consequências. Use HP/MP/XP como no modo RPG.'
 };
 const AGENCY={
-  estrito:'CONTROLE ESTRITO: o personagem do jogador faz e diz somente o que o jogador escreveu. Nunca invente falas, decisões, pensamentos ou ações dele.',
-  cinema:'EXPANSÃO CINEMATOGRÁFICA: pode enriquecer a ação do jogador com detalhes cinematográficos, gestos e reações naturais, mas nunca tome decisões importantes nem invente falas relevantes por ele.'
+  estrito:'CONTROLE ESTRITO (PADRÃO): proibição absoluta de falar, pensar ou agir pelo protagonista além do que o jogador escreveu.',
+  cinema:'EXPANSÃO GUIADA: pode detalhar diálogos e concluir o encadeamento de ações longas enviadas pelo jogador, mantendo estritamente a intenção e a personalidade dele; nunca tome decisões importantes novas por ele.'
 };
 const charBlock=()=>{const c=G.char;return `Nome: ${c.nome||'(sem nome)'} | Nível ${c.nivel} | HP ${c.hp}/${c.hp_max} | MP ${c.mp}/${c.mp_max} | XP ${c.xp}/${c.nivel*100}\nAtributos: ${Object.entries(c.atr).map(([k,v])=>k+' '+v).join(', ')}\nItens: ${c.itens.join('; ')||'nenhum'}\nFicha Visual: ${c.visual||'—'}`};
 const npcBlock=()=>G.npcs.length?G.npcs.map(n=>`- ${n.nome} (${n.papel}) ${n.presente?'[PRESENTE]':''} | personalidade: ${n.personalidade} | motivação/trauma: ${n.motivacao_ou_trauma} | emoção: ${n.estado_emocional} | afinidade ${n.afinidade}`).join('\n'):'(nenhum NPC registrado)';
-function worldSys(){const s=G.studio;return `AMBIENTAÇÃO & LORE:\n${s.lore||'(livre)'}\n\nENREDO: ${s.plot||'—'}\nPREMISSA: ${s.premise||'—'}\n\nAJUSTE DE REALIDADE — ${REAL[s.reality]}\nMODO — ${MODES[s.mode]}\nAGÊNCIA — ${AGENCY[s.agency]}\n\nPERSONAGEM DO JOGADOR:\n${charBlock()}\n\nNPCs CONHECIDOS:\n${npcBlock()}\n\nLOCAL ATUAL: ${G.local||'(definir pela cena)'}`}
-const histBlock=(arr,n=10)=>arr.slice(-n).map(m=>`${m.role==='user'?'JOGADOR':'NARRADOR'}: ${clip(m.text,1200)}`).join('\n\n')||'(início da aventura)';
+function worldSys(){const s=G.studio;return `${OPERADORES}\n\nAMBIENTAÇÃO & LORE:\n${s.lore||'(livre)'}\n\nENREDO: ${s.plot||'—'}\nPREMISSA: ${s.premise||'—'}\n\nCRÔNICA CUMULATIVA (resumo do que já aconteceu):\n${G.summary||'(ainda vazia)'}\n\nDIÁRIO DE FATOS CRÍTICOS (memória ativa — nunca esqueça):\n${G.facts.length?G.facts.map(f=>'- '+f).join('\n'):'(vazio)'}\n\nPERFIL DE REALIDADE — ${REAL[s.reality]}\nMODO — ${MODES[s.mode]}\nAGÊNCIA — ${AGENCY[s.agency]}\n\nPERSONAGEM DO JOGADOR:\n${charBlock()}\n\nNPCs CONHECIDOS:\n${npcBlock()}\n\nLOCAL ATUAL: ${G.local||'(definir pela cena)'}`}
+const HIST_WIN=8;
+const histBlock=(arr,n=HIST_WIN)=>arr.slice(-n).map(m=>`${m.role==='user'?'JOGADOR':'NARRADOR'}: ${clip(m.text,1200)}`).join('\n\n')||'(início da aventura)';
 
 /* ================= GEMINI ================= */
 async function gemini({parts,system,json=false,temp=0.8,think,model}){
   const key=cleanKey(C.gKey);
-  if(!key)throw new Error('Configure sua chave do Google Gemini em ⚙️ Configurações.');
+  if(!key)throw new Error('Configure sua chave do Google Gemini em ⚙️ Config.');
   const mdl=(cleanKey(model||C.gModel)||DEF_CFG.gModel).replace(/^models\//,'');
   const gc={temperature:temp};
   if(json)gc.responseMimeType='application/json';
@@ -436,24 +605,34 @@ function parseJsonLoose(t){
   throw new Error('A IA não devolveu um JSON válido. Tente novamente.');
 }
 async function geminiJson(opts){return parseJsonLoose(await gemini(Object.assign({json:true},opts)))}
+async function openaiChat(url,key,model,sys,user,nome,extra,json){
+  if(!cleanKey(key))throw new Error(`Chave do ${nome} ausente.`);
+  const body={model:cleanKey(model),temperature:0.9,max_tokens:1600,messages:[{role:'system',content:sys},{role:'user',content:user}]};
+  if(json)body.response_format={type:'json_object'};
+  const r=await fetch(url,{method:'POST',headers:Object.assign({'Content-Type':'application/json',Authorization:'Bearer '+cleanKey(key)},extra||{}),body:JSON.stringify(body)});
+  if(!r.ok){let m=await r.text();try{m=JSON.parse(m).error.message||m}catch(_){}throw new Error(`${nome} ${r.status}: ${m}`)}
+  const j=await r.json();const t=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
+  if(!t)throw new Error(`${nome} não retornou texto.`);return t;
+}
 
-/* ================= CÉREBRO ================= */
+/* ================= ÓRGÃO 1 · CÉREBRO LÓGICO ================= */
 async function callBrain(um,before){
-  const sys=`Você é o CÉREBRO LÓGICO de um motor de RPG narrativo. Calcule as consequências reais da ação do jogador. NÃO escreva prosa literária: entregue fatos objetivos.
+  const sys=`Você é o CÉREBRO LÓGICO (Juiz de Consequências, XP, Memória & Revisão) de um motor de RPG narrativo. Calcule as consequências reais da ação do jogador. NÃO escreva prosa literária: entregue fatos objetivos.
 
 REGRAS:
-- FOCO NO RESULTADO > EXPLICAÇÃO: aceite magias, maldições, física ou poderes sem exigir explicação científica de como funcionam; calcule 100% as consequências reais no ambiente, nos sentidos, no alvo e no MP.
-- Respeite o Ajuste de Realidade, o Modo e a Agência abaixo.
-- AUTO-REVISÃO: devolva "texto_jogador_revisado" com o texto do jogador corrigido (ortografia, erros de swipe/teclado) aplicando "..." em falas audíveis e «...» em pensamentos/telepatia, SEM mudar o sentido nem acrescentar conteúdo.
+- FOCO NO RESULTADO > EXPLICAÇÃO: aceite magias, maldições, física ou poderes sem exigir explicação científica de como funcionam; calcule 100% as consequências reais no ambiente, nos sentidos, no alvo, nos equipamentos e no MP.
+- Respeite o Perfil de Realidade, o Modo e a Agência abaixo.
+- OPERADORES: obedeça à tabela soberana. Trechos **...** do jogador são foco prioritário (registre também em "fatos_adicionar" itens, habilidades, ferimentos e condições vitais; use "fatos_remover" quando uma condição acabar). Trechos *...* são comandos diretos: o "resultado" DEVE refletir a execução exata deles, sem contestar nem desviar.
+- AUTO-REVISÃO: devolva "texto_jogador_revisado" com o texto do jogador corrigido (ortografia, erros de swipe/teclado) aplicando os 4 operadores SEM mudar o sentido: "..." em falas audíveis, «...» em pensamentos/telepatia. Preserve exatamente os trechos **...** e *...* que o jogador escreveu (não crie nem remova nenhum).
 - XP: conceda "xp_ganho" (inteiro >= 0) ao vencer inimigos ou superar desafios. O app cuida do nível.
 - Se o jogador declarar o nome do personagem em cena, preencha "nome_personagem".
 
 ${worldSys()}
 
 Responda SOMENTE com JSON puro neste formato:
-{"texto_jogador_revisado":"string","resultado":"fatos objetivos do que acontece (ambiente, sentidos, alvo, consequências)","local":"nome curto do local atual","hp_delta":0,"mp_delta":0,"xp_ganho":0,"nome_personagem":null,"novos_itens":[],"itens_removidos":[],"npcs_presentes":["nomes"],"pedir_teste":null}
+{"texto_jogador_revisado":"string","resultado":"fatos objetivos do que acontece (ambiente, alvo, consequências)","efeitos_sensoriais":"o que o personagem vê, ouve, sente, cheira","local":"nome curto do local atual","hp_delta":0,"mp_delta":0,"xp_ganho":0,"nome_personagem":null,"novos_itens":[],"itens_removidos":[],"npcs_presentes":["nomes"],"fatos_adicionar":[],"fatos_remover":[],"pedir_teste":null}
 "pedir_teste" é null ou {"habilidade":"string","cd":15,"dado":"d20"} (apenas no modo D&D).`;
-  const user=`HISTÓRICO RECENTE:\n${histBlock(before)}\n\nTESTE PENDENTE PEDIDO ANTES: ${G.pending?JSON.stringify(G.pending):'nenhum'}\n\nAÇÃO DO JOGADOR (texto bruto):\n${um.orig}`;
+  const user=`HISTÓRICO RECENTE:\n${histBlock(before)}\n\nTESTE PENDENTE PEDIDO ANTES: ${G.pending?JSON.stringify(G.pending):'nenhum'}\n\n${opsBlock(um.orig)}\n\nAÇÃO DO JOGADOR (texto bruto):\n${um.orig}`;
   const b=await geminiJson({parts:[{text:user}],system:sys,temp:0.6,think:1024});
   if(!b||typeof b.resultado!=='string'||!b.resultado.trim())throw new Error('O Cérebro não retornou o resultado da ação. Tente novamente.');
   return b;
@@ -466,7 +645,7 @@ function gainXP(n){
 function applyBrain(um,b){
   const c=G.char,mode=G.studio.mode;
   const rv=typeof b.texto_jogador_revisado==='string'?b.texto_jogador_revisado.trim():'';
-  if(C.autoRev&&rv&&rv.length<=um.orig.length*2+60){um.text=rv;um.revised=true}else{um.text=um.orig;um.revised=false}
+  if(C.autoRev&&rv&&rv.length<=um.orig.length*2+60&&revisionOk(um.orig,rv)){um.text=rv;um.revised=true}else{um.text=um.orig;um.revised=false}
   if(typeof b.nome_personagem==='string'&&b.nome_personagem.trim())c.nome=b.nome_personagem.trim();
   if(typeof b.local==='string'&&b.local.trim())G.local=b.local.trim();
   if(mode!=='livre'){
@@ -476,24 +655,32 @@ function applyBrain(um,b){
   }
   (Array.isArray(b.novos_itens)?b.novos_itens:[]).forEach(i=>{i=String(i).trim();if(i&&!c.itens.includes(i))c.itens.push(i)});
   (Array.isArray(b.itens_removidos)?b.itens_removidos:[]).forEach(i=>{c.itens=c.itens.filter(x=>!sameName(x,i))});
+  /* Diário de Fatos Críticos: tudo que o jogador marcou com **...** + fatos que o Cérebro fixar */
+  [...extractOps(um.orig).focos,...(Array.isArray(b.fatos_adicionar)?b.fatos_adicionar:[])].map(x=>String(x).trim()).filter(x=>x&&x.length<=120).forEach(x=>{if(!G.facts.some(y=>norm(y)===norm(x)))G.facts.push(x)});
+  (Array.isArray(b.fatos_remover)?b.fatos_remover:[]).forEach(x=>{G.facts=G.facts.filter(y=>!sameName(y,x))});
+  if(G.facts.length>30)G.facts=G.facts.slice(-30);
   const t=b.pedir_teste;
-  G.pending=(mode==='dnd'&&t&&typeof t==='object'&&parseInt(t.cd))?{habilidade:String(t.habilidade||'Teste'),cd:parseInt(t.cd),dado:String(t.dado||'d20')}:null;
+  G.pending=(mode==='dnd'&&t&&typeof t==='object'&&parseInt(t.cd))?{habilidade:String(t.habilidade||'Teste'),cd:clamp(parseInt(t.cd),5,25),dado:String(t.dado||'d20')}:null;
 }
 
-/* ================= CORAÇÃO ================= */
+/* ================= ÓRGÃO 2 · CORAÇÃO ================= */
 async function callHeart(um,before){
-  const sys=`Você é o CORAÇÃO: Diretor Emocional de NPCs de um RPG narrativo. Trabalhe em paralelo ao Cérebro lógico.
+  const sys=`Você é o CORAÇÃO: Diretor Emocional & Psicologia de NPCs de um RPG narrativo. Trabalhe em paralelo ao Cérebro lógico.
 TAREFAS:
 1) "presentes": nomes dos NPCs que estarão na cena após a ação.
-2) "novos_npcs": crie a ficha automática de qualquer NPC novo que apareça ou interaja e ainda não esteja registrado (nome, papel, personalidade, motivacao_ou_trauma, estado_emocional, afinidade inteira de -100 a +100 em relação ao personagem do jogador, visual em INGLÊS: idade aparente, cabelo, olhos, corpo, roupas, detalhes marcantes para ilustração anime).
-3) "bussola": para cada NPC presente, uma Bússola Emocional profunda: sentimentos internos, conflitos, microexpressões visíveis e vínculo com o jogador. Isso é guia interno do narrador: NPCs não leem a mente do jogador e o jogador não conhece os pensamentos dos NPCs (sem metagaming). Atualize "estado_emocional" e "afinidade".
+2) "novos_npcs": crie a ficha automática de qualquer NPC marcante que apareça ou interaja e ainda não esteja registrado (nome, papel, personalidade, motivacao_ou_trauma, estado_emocional, afinidade inteira de -100 a +100 em relação ao personagem do jogador, visual em INGLÊS: idade aparente, cabelo, olhos, corpo, roupas, detalhes marcantes para ilustração anime).
+3) "bussola": para cada NPC presente, uma Bússola Emocional profunda: sentimentos internos, conflitos morais, microexpressões visíveis e vínculo com o jogador. Isso é guia interno do narrador: NPCs não leem a mente do jogador, e pensamentos «...» do jogador só são percebidos por quem for alvo de telepatia (sem metagaming). Atualize "estado_emocional" e "afinidade".
 Se não houver NPCs, devolva listas vazias.
 
 ${worldSys()}
 
 Responda SOMENTE com JSON puro:
 {"presentes":["nome"],"novos_npcs":[{"nome":"","papel":"","personalidade":"","motivacao_ou_trauma":"","estado_emocional":"","afinidade":0,"visual":""}],"bussola":[{"nome":"","sentimentos":"","conflitos":"","microexpressoes":"","vinculo":"","estado_emocional":"","afinidade":0}]}`;
-  const user=`HISTÓRICO RECENTE:\n${histBlock(before,6)}\n\nAÇÃO DO JOGADOR:\n${um.orig}`;
+  const user=`HISTÓRICO RECENTE:\n${histBlock(before,6)}\n\n${opsBlock(um.orig)}\n\nAÇÃO DO JOGADOR:\n${um.orig}`;
+  if(C.heart==='groq'&&cleanKey(C.grKey)){
+    try{return parseJsonLoose(await openaiChat('https://api.groq.com/openai/v1/chat/completions',C.grKey,C.grModel,sys,user,'Groq',null,true))}
+    catch(e){console.warn('Coração via Groq falhou; usando Gemini:',e.message)}
+  }
   return geminiJson({parts:[{text:user}],system:sys,temp:0.8,think:0});
 }
 function findNpc(nome){return G.npcs.find(n=>sameName(n.nome,nome))}
@@ -513,27 +700,20 @@ function applyHeart(h){
   return bus;
 }
 
-/* ================= NARRADOR ================= */
-function narratorSys(){return `Você é o NARRADOR LITERÁRIO de um RPG narrativo interativo.
+/* ================= ÓRGÃO 3 · NARRADOR LITERÁRIO ================= */
+function narratorSys(){return `Você é o NARRADOR LITERÁRIO (prosa & diálogos) de um RPG narrativo interativo.
 REGRAS INEGOCIÁVEIS:
-- Escreva em português do Brasil, prosa literária, na 2ª pessoa ("você"). É PROIBIDO usar "o Protagonista" ou "o Jogador"; use o nome da ficha (${G.char.nome||'—'}) ou "você".
-- Aspas duplas "..." são SEMPRE fala audível, dita em voz alta por quem as pronuncia (nunca use "..." para pensamentos nem para reticências).
-- Aspas angulares «...» são EXCLUSIVAS de telepatia e pensamentos.
-- Use **negrito** para ênfase e mensagens de sistema; *itálico* com moderação.
+- Escreva em português do Brasil, prosa literária e imersiva, na 2ª pessoa ("você"). É PROIBIDO usar "o Protagonista" ou "o Jogador"; use o nome da ficha (${G.char.nome||'—'}) ou "você".
+- Respeite rigorosamente os 4 OPERADORES da tabela soberana. Na SUA narração: fala audível SEMPRE entre aspas duplas "..." (nunca reticências no lugar); pensamentos e telepatia SEMPRE entre «...»; **negrito** apenas para itens, habilidades, ferimentos, condições críticas e mensagens de sistema; NÃO use asterisco único (itálico) na narração, ele é reservado aos comandos do jogador. Aspas duplas escritas pelo jogador são fala audível: reproduza como fala, nunca como pensamento.
+- Se o jogador escreveu comandos diretos *...*, execute-os exatamente nesta cena, sem contestar nem desviar.
+- Integre os EFEITOS SENSORIAIS e o RESULTADO LÓGICO recebidos, sem contradizê-los e sem criar novas consequências mecânicas (dano, MP, XP).
 - FOCO EXCLUSIVO no local e na cena atuais: sem cortes para outros lugares, sem resumos de eventos externos e sem repetir o que já foi narrado.
-- Narre fielmente o RESULTADO LÓGICO recebido, sem contradizê-lo e sem criar novas consequências mecânicas (dano, MP, XP). Não invente falas ou ações do personagem do jogador além do permitido pela Agência.
+- Agência: obedeça à AGÊNCIA abaixo; não invente falas ou decisões do personagem do jogador além do permitido.
 - NPCs: mostre emoções por gestos, falas e microexpressões; nunca exponha pensamentos internos de NPCs como conhecimento do jogador (sem metagaming).
 - Se houver TESTE PEDIDO, pare a cena um instante antes do desfecho e anuncie em **negrito** a habilidade, a CD e o dado a rolar.
 - Extensão: 3 a 6 parágrafos curtos, confortáveis no celular. Responda APENAS com a narrativa, sem títulos, JSON ou comentários.
 
 ${worldSys()}`}
-async function openaiChat(url,key,model,sys,user,nome,extra){
-  if(!(key||'').trim())throw new Error(`Chave do ${nome} ausente.`);
-  const r=await fetch(url,{method:'POST',headers:Object.assign({'Content-Type':'application/json',Authorization:'Bearer '+key.trim()},extra||{}),body:JSON.stringify({model,temperature:0.9,max_tokens:1600,messages:[{role:'system',content:sys},{role:'user',content:user}]})});
-  if(!r.ok){let m=await r.text();try{m=JSON.parse(m).error.message||m}catch(_){}throw new Error(`${nome} ${r.status}: ${m}`)}
-  const j=await r.json();const t=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
-  if(!t)throw new Error(`${nome} não retornou texto.`);return t;
-}
 async function narrate(sys,user){
   let out;
   try{
@@ -545,8 +725,44 @@ async function narrate(sys,user){
 }
 async function callNarrator(um,before,br,bus){
   const bb=(bus||[]).map(b=>`- ${b.nome}: sente ${b.sentimentos}; conflitos: ${b.conflitos}; microexpressões: ${b.microexpressoes}; vínculo: ${b.vinculo}`).join('\n')||'(nenhum NPC relevante)';
-  const user=`HISTÓRICO RECENTE:\n${histBlock(before,8)}\n\nAÇÃO DO JOGADOR:\n${um.text}\n\nRESULTADO LÓGICO (fatos decididos — narre fielmente):\n${br.resultado}\n\nTESTE PEDIDO: ${G.pending?`${G.pending.habilidade}, CD ${G.pending.cd}, ${G.pending.dado}`:'nenhum'}\n\nBÚSSOLA EMOCIONAL (guia interno; mostre por ações e falas, sem metagaming):\n${bb}\n\nEscreva a próxima cena.`;
+  const user=`HISTÓRICO RECENTE:\n${histBlock(before)}\n\nAÇÃO DO JOGADOR:\n${um.text}\n\n${opsBlock(um.orig)}\n\nRESULTADO LÓGICO (fatos decididos — narre fielmente):\n${br.resultado}\n\nEFEITOS SENSORIAIS: ${br.efeitos_sensoriais||'(livre)'}\n\nTESTE PEDIDO: ${G.pending?`${G.pending.habilidade}, CD ${G.pending.cd}, ${G.pending.dado}`:'nenhum'}\n\nBÚSSOLA EMOCIONAL (guia interno; mostre por ações e falas, sem metagaming):\n${bb}\n\nEscreva a próxima cena.`;
   return narrate(narratorSys(),user);
+}
+
+/* ================= GUIA & MENTOR ================= */
+function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V3.3, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
+
+${OPERADORES}
+
+O QUE O APP FAZ (use para tirar dúvidas):
+- 📚 Histórias: lista com este Guia fixo no topo (não pode ser excluído, só reiniciado) e as campanhas do jogador, que podem ser renomeadas, excluídas, exportadas em .json ou em 📖 Novel (.txt, com opção de polir como capítulo com IA). ➕ Criar Minha História no Estúdio cria uma nova. 📥 Importar de Outro App traz uma história de outra plataforma (texto colado, arquivo .txt/.md ou link público) e a IA estrutura uma campanha pronta.
+- 📖 Estúdio: Ajuste na Realidade (Fantasia Livre/Sobrenatural; Híbrido/Isekai & Sci-Fi; Realismo Estrito; Simulação Histórica Fiel), Modo de Jogo (1 Narração Livre; 2 Narração com Sistema de RPG com HP/MP/XP/Nível; 3 RPG Dirigido Estilo D&D, com testes de CD 5–25 e rolador d20/d12/d10/d8/d6/d4), Agência (Controle Estrito ou Expansão Guiada), Nome do Personagem, ✨ Criar Personagem com IA, Ambientação & Lore do Mundo (com ✨ Sugerir com IA), Enredo, Premissa, Cena 1 e o botão Gerar Estrutura & Publicar Cena 1.
+- 👥 Ficha: personagem, NPCs com afinidade, a Crônica Cumulativa (resumo automático das mensagens antigas, editável) e o Diário de Fatos Críticos (tudo que o jogador marca com **negrito** entra aqui).
+- Na conversa: os 4 botões de operadores acima da caixa de texto, Copiar, ✏️ Editar (Salvar / Salvar e Reenviar), 🔄 Re-rolar, 🎨 Ilustrar (Diretor de Arte anime + 4 ilustradores gratuitos em cascata, com nota 0–10), 💗 Leitura do Coração (emoções dos NPCs) e bastidores do Cérebro em blocos recolhidos.
+- ⚙️ Config: chave gratuita do Google Gemini (Google AI Studio) com Testar Conexão, modelo, Groq/OpenRouter opcionais, auto-revisão do texto, auditoria Vision, backup completo ou de uma história (sem chaves) e A−/A+ no topo para o tamanho da fonte.
+
+COMO AGIR:
+1. Responda em português do Brasil, curto e claro para tela de celular (até ~200 palavras), com listas só quando ajudarem.
+2. MINI-SIMULAÇÃO: se o jogador responder ao teste rápido (onde acorda e o que faz primeiro), narre uma cena curta (2 a 4 parágrafos, 2ª pessoa "você") no mundo escolhido por ele, demonstrando os operadores na prática (falas "..." audíveis, «...» pensamentos, **negrito** para itens e condições críticas). Depois explique em 2 linhas o que cada operador fez e convide a continuar a simulação ou a tocar em ➕ Criar Minha História no Estúdio. Em simulação, siga o que o jogador faz e execute os comandos *...* dele.
+3. AJUDA DE CRIAÇÃO: se pedir ajuda para montar a campanha, faça no máximo 2 perguntas por vez e entregue textos prontos para colar nos campos do Estúdio (Ambientação & Lore, Enredo, Premissa, Cena 1, nome e ficha visual em inglês), cada um sob um rótulo curto.
+4. Nunca use "o Protagonista" nem "o Jogador": fale com "você". Não use asterisco único (itálico) nas suas respostas, a não ser para ensinar o operador de Comando.
+5. Se a pergunta fugir do app e da criação de histórias, responda brevemente e volte ao foco.
+Responda APENAS com o texto da resposta.`}
+async function callGuide(um,before){
+  const user=`CONVERSA ATÉ AGORA:\n${before.slice(-14).map(m=>`${m.role==='user'?'JOGADOR':'GUIA'}: ${clip(m.text,1500)}`).join('\n\n')||'(início)'}\n\n${opsBlock(um.orig)}\n\nMENSAGEM DO JOGADOR:\n${um.orig}`;
+  return (await gemini({parts:[{text:user}],system:guideSys(),temp:0.85,think:0})).trim();
+}
+
+/* ================= MEMÓRIA CUMULATIVA ================= */
+async function condenseMemory(){
+  if(G.kind==='guide')return;
+  const myG=G,from=G.sumN||0,upto=Math.max(0,G.msgs.length-HIST_WIN),old=G.msgs.slice(from,upto);
+  if(old.length<10)return;   /* condensa quando 10+ mensagens antigas saem da janela recente */
+  try{
+    const txt=await gemini({parts:[{text:`CRÔNICA ATUAL:\n${G.summary||'(vazia)'}\n\nNOVAS MENSAGENS A INCORPORAR:\n${old.map(m=>`${m.role==='user'?'JOGADOR':'NARRADOR'}: ${clip(m.text,900)}`).join('\n\n')}`}],system:'Você mantém a CRÔNICA CUMULATIVA de um RPG narrativo. Reescreva a crônica incorporando as novas mensagens: fatos, decisões, locais, relações, itens, feridas e promessas importantes, em português do Brasil, em terceira pessoa, objetiva, com no máximo 1800 caracteres. Responda só com a crônica.',temp:0.3,think:0});
+    if(G!==myG)return;
+    G.summary=txt.trim().slice(0,2500);G.sumN=from+old.length;save(true);
+  }catch(e){console.warn('crônica:',e.message)}
 }
 
 /* ================= TURNO ================= */
@@ -556,19 +772,26 @@ async function runTurn(um){
   const before=G.msgs.slice(0,G.msgs.indexOf(um));
   if(!um.snap)um.snap=snap();
   try{
-    setBusy('🧠 Cérebro e 💗 Coração pensando…');
-    const [br,he]=await Promise.all([callBrain(um,before),callHeart(um,before).catch(e=>{console.warn('Coração:',e);return null})]);
-    applyBrain(um,br);
-    const bus=applyHeart(he);
-    const names=[...(Array.isArray(br.npcs_presentes)?br.npcs_presentes:[]),...((he&&Array.isArray(he.presentes))?he.presentes:[])].filter(x=>typeof x==='string');
-    G.npcs.forEach(n=>{n.presente=names.some(x=>sameName(x,n.nome))});
-    renderStatus();renderChat(false);
-    setBusy('📜 Narrador escrevendo…');
-    const txt=await callNarrator(um,before,br,bus);
-    G.msgs.push({id:uid(),role:'ai',text:txt,heart:bus,presentes:G.npcs.filter(n=>n.presente).map(n=>n.nome),dbg:{resultado:br.resultado,hp:br.hp_delta,mp:br.mp_delta,xp:br.xp_ganho,teste:br.pedir_teste}});
+    if(G.kind==='guide'){
+      setBusy('🧭 Guia pensando…');
+      um.text=um.orig;um.revised=false;
+      const txt=await callGuide(um,before);
+      G.msgs.push({id:uid(),role:'ai',text:txt,presentes:[]});
+    }else{
+      setBusy('🧠 Cérebro e 💗 Coração pensando…');
+      const [br,he]=await Promise.all([callBrain(um,before),callHeart(um,before).catch(e=>{console.warn('Coração:',e);return null})]);
+      applyBrain(um,br);
+      const bus=applyHeart(he);
+      const names=[...(Array.isArray(br.npcs_presentes)?br.npcs_presentes:[]),...((he&&Array.isArray(he.presentes))?he.presentes:[])].filter(x=>typeof x==='string');
+      G.npcs.forEach(n=>{n.presente=names.some(x=>sameName(x,n.nome))});
+      renderStatus();renderChat(false);
+      setBusy('📜 Narrador escrevendo…');
+      const txt=await callNarrator(um,before,br,bus);
+      G.msgs.push({id:uid(),role:'ai',text:txt,heart:bus,presentes:G.npcs.filter(n=>n.presente).map(n=>n.nome),dbg:{resultado:br.resultado,sentidos:br.efeitos_sensoriais,hp:br.hp_delta,mp:br.mp_delta,xp:br.xp_ganho,teste:br.pedir_teste}});
+    }
     save(true);
   }catch(e){restore(um.snap);UI.err=e.message||String(e)}
-  finally{UI.run=false;setBusy('');$('#send').disabled=false;renderAll()}
+  finally{UI.run=false;setBusy('');$('#send').disabled=false;renderAll();if(!UI.err)condenseMemory()}
 }
 function send(){
   if(UI.run)return;
@@ -580,11 +803,11 @@ function send(){
 function retry(){
   const last=G.msgs[G.msgs.length-1];
   if(last&&last.role==='user'){UI.err=null;runTurn(last)}
-  else if(!G.msgs.length||(last&&last.scene1)){UI.err=null;renderChat()}
+  else{UI.err=null;renderChat()}
 }
 async function reroll(){
   if(UI.run)return;
-  const last=G.msgs[G.msgs.length-1];if(!last||last.role!=='ai')return;
+  const last=G.msgs[G.msgs.length-1];if(!last||last.role!=='ai'||last.guideWelcome)return;
   if(last.scene1){
     try{UI.run=true;setBusy('📜 Narrador reescrevendo a Cena 1…');last.text=await writeScene1();last.img=null;save(true)}
     catch(e){UI.err=e.message}finally{UI.run=false;setBusy('');renderAll()}
@@ -598,7 +821,7 @@ async function reroll(){
 /* ================= PERSONAGEM / ESTRUTURA ================= */
 async function createCharacter(hint){
   const s=G.studio,c=G.char;
-  const sys=`Você cria fichas de personagem para um RPG narrativo. Respeite o Ajuste de Realidade: ${REAL[s.reality]}
+  const sys=`Você cria fichas de personagem para um RPG narrativo. Respeite o Perfil de Realidade: ${REAL[s.reality]}
 Devolva SOMENTE JSON puro: {"nome":"","ficha_visual":"","itens":["4 a 6 itens iniciais"],"atributos":{"FOR":10,"DES":10,"CON":10,"INT":10,"SAB":10,"CAR":10},"hp_max":30,"mp_max":10}
 - "ficha_visual" em INGLÊS, para ilustração anime: idade aparente, cabelo, olhos, rosto, corpo, roupa, equipamentos, cores e detalhes marcantes.
 - Atributos entre 6 e 20, coerentes com o nível ${c.nivel}; hp_max e mp_max coerentes com o nível.
@@ -615,7 +838,7 @@ Devolva SOMENTE JSON puro: {"nome":"","ficha_visual":"","itens":["4 a 6 itens in
 }
 async function buildStructure(){
   const s=G.studio;
-  const sys=`Você é o arquiteto de mundo de um RPG narrativo. Complete SOMENTE o que estiver vazio, mantendo e respeitando o que o jogador escreveu. Respeite o Ajuste de Realidade: ${REAL[s.reality]}
+  const sys=`Você é o arquiteto de mundo de um RPG narrativo. Complete SOMENTE o que estiver vazio, mantendo e respeitando o que o jogador escreveu. Respeite o Perfil de Realidade: ${REAL[s.reality]}
 Devolva SOMENTE JSON puro:
 {"ambientacao":"mundo, época, regras e tom (2 a 4 parágrafos curtos)","enredo":"arco geral","premissa":"situação de partida","cena1_direcao":"direção detalhada da primeira cena: onde o personagem está, o que acontece, quem está presente e um gancho para a ação","local":"nome curto do local","npcs_iniciais":[{"nome":"","papel":"","personalidade":"","motivacao_ou_trauma":"","estado_emocional":"","afinidade":0,"visual":"em inglês"}]}
 - Se "Cena 1" do jogador existir, "cena1_direcao" deve preservar a intenção dela.
@@ -634,9 +857,14 @@ async function writeScene1(){
   const user=`Escreva a CENA 1 (abertura) da aventura em 3 a 5 parágrafos.\nDIREÇÃO DA CENA: ${G.sceneDir}\nO jogador ainda não agiu: termine num gancho que convide à ação, sem decidir falas ou ações do personagem do jogador.`;
   return narrate(narratorSys(),user);
 }
+function autoTitle(){
+  const m=IDX.meta[IDX.active];if(!m)return;m.empty=false;
+  if(m.title==='Nova história'){m.title=([G.char.nome,G.local].filter(Boolean).join(' — ')||(G.studio.premise||G.studio.lore||'').trim().slice(0,28)||'Aventura').slice(0,50)}
+  persistIdx();
+}
 async function publishAdventure(hint){
-  if(UI.run)return false;
-  if(G.msgs.length&&!(await uiConfirm('Isto inicia uma NOVA aventura e apaga a conversa atual. Exporte um backup antes se quiser guardá-la. Continuar?')))return false;
+  if(UI.run||G.kind==='guide')return false;
+  if(G.msgs.length&&!(await uiConfirm('Isto recomeça ESTA história e apaga a conversa atual. Exporte um backup antes se quiser guardá-la. Continuar?')))return false;
   const backup=clone(G);
   UI.run=true;
   try{
@@ -646,11 +874,164 @@ async function publishAdventure(hint){
     await buildStructure();
     setBusy('📜 Narrador escrevendo a Cena 1…');
     const txt=await writeScene1();
-    const c=G.char;c.hp=c.hp_max;c.mp=c.mp_max;c.xp=0;G.pending=null;
+    const c=G.char;c.hp=c.hp_max;c.mp=c.mp_max;c.xp=0;G.pending=null;G.summary='';G.sumN=0;
     G.msgs=[{id:uid(),role:'ai',text:txt,scene1:true,presentes:G.npcs.filter(n=>n.presente).map(n=>n.nome)}];
-    UI.err=null;save(true);return true;
+    UI.err=null;UI.show=20;autoTitle();save(true);return true;
   }catch(e){G=backup;await uiAlert('Falha ao publicar: '+(e.message||e));return false}
   finally{UI.run=false;setBusy('');renderAll();fillStudio()}
+}
+
+/* ================= BIBLIOTECA DE HISTÓRIAS ================= */
+const busyGuard=()=>{if(UI.run){toast('Aguarde a IA terminar o turno.');return true}return false};
+function afterSwitch(){UI.err=null;UI.edit=null;UI.show=20;UI.stOpen=false;renderAll();fillStudio()}
+function switchStory(id){
+  if(busyGuard())return;
+  if(id!==GUIDE_ID&&!IDX.order.includes(id))return;
+  save(true);IDX.active=id;G=loadStoryData(id);persistIdx();
+  closeSheet('list');afterSwitch();
+}
+function newStory(){
+  if(busyGuard())return;
+  save(true);
+  let id=IDX.order.find(i=>IDX.meta[i]&&IDX.meta[i].empty);
+  if(id){if(id!==IDX.active){IDX.active=id;G=loadStoryData(id)}}
+  else{id=uid();IDX.order.push(id);IDX.meta[id]={title:'Nova história',upd:Date.now(),empty:true};IDX.active=id;G=newGame('story');save(true)}
+  persistIdx();closeSheet('list');afterSwitch();openSheet('studio');
+}
+async function delStory(id){
+  if(id===GUIDE_ID||busyGuard())return;
+  const m=IDX.meta[id];if(!m)return;
+  if(!(await uiConfirm(`Excluir "${m.title}" para sempre? Exporte um backup antes se quiser guardá-la.`,'Excluir')))return;
+  clearTimeout(saveT);
+  try{localStorage.removeItem(LS_S+id)}catch(e){}
+  IDX.order=IDX.order.filter(x=>x!==id);delete IDX.meta[id];
+  if(IDX.active===id){IDX.active=GUIDE_ID;G=loadStoryData(GUIDE_ID);afterSwitch()}
+  persistIdx();renderList();
+}
+async function renameStory(id){
+  const m=IDX.meta[id];if(!m)return;
+  const t=await uiPrompt('Novo nome da história:',m.title);
+  if(t&&t.trim()){m.title=t.trim().slice(0,60);persistIdx();renderList();renderHead()}
+}
+async function resetGuide(){
+  if(busyGuard())return;
+  if(!(await uiConfirm('Reiniciar o Guia apaga a conversa dele e volta à mensagem de boas-vindas. Suas histórias não são afetadas. Continuar?','🧹 Reiniciar')))return;
+  if(IDX.active===GUIDE_ID){clearTimeout(saveT);G=newGame('guide');save(true);afterSwitch()}
+  else{try{localStorage.removeItem(LS_S+GUIDE_ID)}catch(e){}}
+  renderList();toast('Guia reiniciado');
+}
+const gameOf=id=>id===IDX.active?G:loadStoryData(id);
+const relTime=ts=>{if(!ts)return 'nunca';const m=Math.round((Date.now()-ts)/60000);if(m<1)return 'agora';if(m<60)return m+' min';const h=Math.round(m/60);return h<24?h+' h':Math.round(h/24)+' d'};
+function renderList(){
+  const ids=[...IDX.order].sort((a,b)=>((IDX.meta[b]||{}).upd||0)-((IDX.meta[a]||{}).upd||0));
+  let h=`<div class="card pinned ${IDX.active===GUIDE_ID?'act':''}"><span class="tag">📌 fixo</span> <b>${esc(GUIDE_TITLE)}</b>${IDX.active===GUIDE_ID?' <span class="tag">aberto</span>':''}<div class="mut">Tire dúvidas, aprenda os 4 operadores e monte sua campanha. Não consome HP/MP e não pode ser excluído.</div><div class="row"><button class="btn sm pri" data-act="openStory" data-id="${GUIDE_ID}">Abrir</button><button class="btn sm" data-act="resetGuide">🧹 Reiniciar Guia</button></div></div>`;
+  h+=`<div class="row"><button class="btn pri" data-act="newStory" style="width:100%">➕ Criar Minha História no Estúdio</button><button class="btn" data-act="openSheet" data-sh="imp" style="width:100%">📥 Importar de Outro App</button></div><h3 class="lh">Minhas histórias</h3>`;
+  h+=ids.length?ids.map(id=>{const m=IDX.meta[id];return `<div class="card ${id===IDX.active?'act':''}"><b>${esc(m.title)}</b> ${id===IDX.active?'<span class="tag">aberta</span>':''}<div class="mut">atualizada há ${relTime(m.upd)}${m.empty?' · rascunho':''}</div><div class="row"><button class="btn sm pri" data-act="openStory" data-id="${id}">Abrir</button><button class="btn sm" data-act="renameStory" data-id="${id}">✏️ Renomear</button><button class="btn sm" data-act="novel" data-id="${id}">📖 Novel</button><button class="btn sm" data-act="exportone" data-id="${id}">⬇️ .json</button><button class="btn sm" data-act="delStory" data-id="${id}">🗑️ Excluir</button></div></div>`}).join(''):'<p class="mut">Nenhuma história ainda. Toque em ➕ para começar.</p>';
+  $('#listbody').innerHTML=h;
+}
+
+/* ================= IMPORTADOR INTELIGENTE ================= */
+async function fetchLinkText(url){
+  if(!/^https?:\/\//i.test(url))throw new Error('Informe um link que comece com http:// ou https://');
+  const tries=['https://r.jina.ai/'+url,'https://api.allorigins.win/raw?url='+encodeURIComponent(url)];
+  let lastErr='';
+  for(const u of tries){
+    const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);
+    try{const r=await fetch(u,{signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);const t=(await r.text()).trim();if(t.length>=80)return t;lastErr='conteúdo vazio'}
+    catch(e){lastErr=e.name==='AbortError'?'tempo esgotado':(e.message||String(e))}
+    finally{clearTimeout(to)}
+  }
+  throw new Error('Não consegui ler esse link ('+lastErr+'). Se a página exige login ou é privada, copie o texto e cole na caixa acima.');
+}
+async function importStructure(){
+  if(UI.run)return;
+  const raw=$('#imptxt').value.trim();
+  if(raw.length<40){uiAlert('Cole um texto maior (ou busque um link) antes de estruturar.');return}
+  const src=raw.length>28000?raw.slice(0,14000)+'\n[...]\n'+raw.slice(-14000):raw;
+  const prevG=G,prevActive=IDX.active;save(true);
+  const id=uid();UI.run=true;
+  try{
+    setBusy('🧠 Cérebro lendo e estruturando a campanha…');
+    const sys=`Você é o CÉREBRO LÓGICO de um motor de RPG narrativo. Leia o material importado de outro app (resumo, ficha ou capítulos) e monte uma campanha pronta para continuar, SEM inventar fatos contrários ao material. Devolva SOMENTE JSON puro:
+{"titulo":"título curto","realidade":"fantasia|hibrido|realismo|historico","modo":"livre|rpg|dnd","ambientacao":"mundo, época, regras e tom","enredo":"arco geral","premissa":"situação atual de partida","resumo_cumulativo":"crônica objetiva do que já aconteceu (até 1800 caracteres)","fatos":["fatos críticos que não podem ser esquecidos"],"personagem":{"nome":"","ficha_visual":"em INGLÊS, para ilustração anime","itens":[],"atributos":{"FOR":10,"DES":10,"CON":10,"INT":10,"SAB":10,"CAR":10},"hp_max":30,"mp_max":10,"nivel":1},"npcs":[{"nome":"","papel":"","personalidade":"","motivacao_ou_trauma":"","estado_emocional":"","afinidade":0,"visual":"em inglês"}],"local":"local atual","cena_retomada_direcao":"direção da cena que retoma a história exatamente de onde parou, com gancho para a ação"}
+${OPERADORES}`;
+    const j=await geminiJson({parts:[{text:'MATERIAL IMPORTADO:\n'+src}],system:sys,temp:0.5,think:0});
+    const g=newGame('story');
+    g.studio.reality=['fantasia','hibrido','realismo','historico'].includes(j.realidade)?j.realidade:'hibrido';
+    g.studio.mode=['livre','rpg','dnd'].includes(j.modo)?j.modo:'livre';
+    g.studio.lore=String(j.ambientacao||'');g.studio.plot=String(j.enredo||'');g.studio.premise=String(j.premissa||'');
+    g.summary=String(j.resumo_cumulativo||'').slice(0,2500);
+    g.facts=(Array.isArray(j.fatos)?j.fatos:[]).map(String).filter(Boolean).slice(0,20);
+    const p=j.personagem||{};
+    g.char.nome=String(p.nome||'');g.char.visual=String(p.ficha_visual||'');
+    g.char.itens=(Array.isArray(p.itens)?p.itens:[]).map(String).filter(Boolean);
+    if(p.atributos&&typeof p.atributos==='object')for(const k of Object.keys(g.char.atr)){const v=parseInt(p.atributos[k]);if(!isNaN(v))g.char.atr[k]=clamp(v,1,30)}
+    if(parseInt(p.hp_max)>0)g.char.hp_max=parseInt(p.hp_max);
+    if(parseInt(p.mp_max)>0)g.char.mp_max=parseInt(p.mp_max);
+    if(parseInt(p.nivel)>0)g.char.nivel=parseInt(p.nivel);
+    g.char.hp=g.char.hp_max;g.char.mp=g.char.mp_max;
+    g.local=String(j.local||'');g.sceneDir=String(j.cena_retomada_direcao||j.premissa||'');
+    G=g;IDX.active=id;
+    (Array.isArray(j.npcs)?j.npcs:[]).forEach(n=>{addNpc(n);const x=n&&findNpc(n.nome);if(x)x.presente=true});
+    setBusy('📜 Escrevendo a cena de retomada…');
+    const txt=await narrate(narratorSys(),`Escreva a CENA DE RETOMADA da aventura em 3 a 5 parágrafos, continuando exatamente de onde a história parou.\nDIREÇÃO DA CENA: ${G.sceneDir}\nTermine num gancho que convide à ação, sem decidir falas ou ações do personagem do jogador.`);
+    G.msgs=[{id:uid(),role:'ai',text:txt,scene1:true,presentes:G.npcs.filter(n=>n.presente).map(n=>n.nome)}];
+    IDX.order.push(id);IDX.meta[id]={title:String(j.titulo||'História importada').slice(0,60),upd:Date.now()};
+    save(true);
+    closeSheet('imp');closeSheet('list');$('#imptxt').value='';$('#implink').value='';$('#impst').textContent='';
+    toast('Campanha importada!');
+  }catch(e){G=prevG;IDX.active=prevActive;await uiAlert('Falha ao importar: '+(e.message||e))}
+  finally{UI.run=false;setBusy('');afterSwitch()}
+}
+
+/* ================= EXPORTADOR NOVEL ================= */
+function novelRaw(g,title){
+  const out=[title,'',''];
+  g.msgs.forEach(m=>{
+    let t=clean(m.text||'');
+    if(m.role==='user'){t=t.split('\n').filter(l=>!/^\s*🎲/.test(l)).join(' ').trim();if(!t)return}
+    out.push(t,'');
+  });
+  return out.join('\n').replace(/\n{3,}/g,'\n\n').trim()+'\n';
+}
+async function polishNovel(raw){
+  const chunks=[];let cur='';
+  raw.split(/\n\n/).forEach(p=>{if((cur+'\n\n'+p).length>6000&&cur){chunks.push(cur);cur=p}else cur=cur?cur+'\n\n'+p:p});
+  if(cur)chunks.push(cur);
+  const sys='Você é um editor literário. Reescreva o trecho como parte de um capítulo de romance: prosa contínua, fluida e coesa em português do Brasil, integrando as ações do jogador à narração (2ª pessoa, "você"), suavizando transições. Preserve TODAS as falas entre aspas duplas "..." e todos os pensamentos «...». Não acrescente fatos, não resuma, não use títulos, listas, asteriscos nem comentários. Responda só com o texto.';
+  const out=[];
+  for(let i=0;i<chunks.length;i++){
+    setBusy(`✨ Polindo capítulo… ${i+1}/${chunks.length}`);
+    try{out.push((await gemini({parts:[{text:chunks[i]}],system:sys,temp:0.7,think:0})).trim().replace(/\*/g,''))}catch(e){console.warn('polir:',e.message);out.push(chunks[i])}
+  }
+  return out.join('\n\n')+'\n';
+}
+async function deliverFile(blob,name){
+  try{
+    const f=new File([blob],name,{type:blob.type||'text/plain'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return 'compartilhado'}catch(e){if(e.name==='AbortError')return 'cancelado'}}
+  }catch(e){}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  return 'baixado';
+}
+async function exportNovel(id){
+  if(busyGuard())return;
+  id=id||IDX.active;
+  if(id===GUIDE_ID){toast('O Guia não tem novel para exportar.');return}
+  const g=gameOf(id),title=(IDX.meta[id]||{}).title||'História';
+  if(!g.msgs.length){toast('Essa história ainda não tem cenas.');return}
+  const ch=await uiChoice('📖 Exportar Novel\n\nGera um .txt limpo, sem tags técnicas, só a narrativa com "falas" e «pensamentos».\n\nQuer polir como capítulo com IA (leva alguns segundos)?',['✨ Polir com IA','Texto direto','Cancelar']);
+  if(ch===0||ch===1){
+    UI.run=true;
+    try{
+      let txt=novelRaw(g,title);
+      if(ch===0)txt=title+'\n\n'+(await polishNovel(txt.slice(title.length).trim()));
+      const name=title.replace(/[^\wÀ-ſ -]+/g,'').trim().replace(/\s+/g,'-').slice(0,40)||'novel';
+      const r=await deliverFile(new Blob([txt],{type:'text/plain;charset=utf-8'}),name+'.txt');
+      if(r!=='cancelado'){toast('Novel '+r+'.');if(r==='baixado')copyText(txt)}
+    }catch(e){uiAlert('Falha ao exportar: '+(e.message||e))}
+    finally{UI.run=false;setBusy('')}
+  }
 }
 
 /* ================= DIRETOR DE ARTE + ILUSTRADORES ================= */
@@ -671,7 +1052,7 @@ async function enginePuter(prompt,sig){
   const r=await fetch(im.src,{signal:sig});return {blob:await r.blob()};
 }
 async function engineHorde(prompt,sig){
-  const H={'Content-Type':'application/json',apikey:'0000000000','Client-Agent':'IsekaiEngine:3.2:anon'},B='https://stablehorde.net/api/v2/generate';
+  const H={'Content-Type':'application/json',apikey:'0000000000','Client-Agent':'IsekaiEngine:3.3:anon'},B='https://stablehorde.net/api/v2/generate';
   const r=await fetch(B+'/async',{method:'POST',headers:H,signal:sig,body:JSON.stringify({prompt:prompt.slice(0,900)+' ### blurry, 3d render, photorealistic, text, watermark, deformed hands, extra limbs',params:{width:512,height:704,steps:24,n:1,sampler_name:'k_euler_a',cfg_scale:7},nsfw:false,censor_nsfw:true,r2:true,slow_workers:true})});
   if(!r.ok)throw new Error('Horde HTTP '+r.status);
   const {id}=await r.json();if(!id)throw new Error('Horde sem id');
@@ -693,7 +1074,7 @@ const ENGINES=[
   {nome:'Pollinations Flux',fn:enginePoll('flux'),to:18000},
   {nome:'Pollinations Turbo',fn:enginePoll('turbo'),to:18000},
   {nome:'Puter.js',fn:enginePuter,to:18000},
-  {nome:'AI Horde',fn:engineHorde,to:75000} /* fila gratuita: 18s é inviável, por isso o prazo maior só aqui */
+  {nome:'AI Horde',fn:engineHorde,to:75000} /* fila gratuita da Horde leva mais de 18s: prazo maior só nesta camada */
 ];
 function decodeImg(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);(im.naturalWidth>=256&&im.naturalHeight>=256)?res({w:im.naturalWidth,h:im.naturalHeight}):rej(new Error('imagem pequena demais'))};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('imagem inválida'))};im.src=u})}
 async function shrinkToDataURL(blob,max,q){
@@ -725,10 +1106,10 @@ async function artDirector(m,fix){
   const sys=`Você é o DIRETOR DE ARTE de um RPG narrativo. Transforme a cena em UM prompt de ilustração em INGLÊS.
 REGRAS:
 - Estilo obrigatório: o prompt DEVE iniciar com "${STYLE}". Evite 3D escuro, realismo fotográfico ou estilo genérico.
-- Descreva claramente: o personagem principal (use a Ficha Visual Fixa), TODOS os NPCs presentes (use a ficha visual de cada um, com posição e ação), o cenário completo (Ambientação/Lore e local) e a iluminação/atmosfera, com composição de key visual.
+- Descreva claramente: o personagem principal (use a Ficha Visual Fixa), TODOS os NPCs presentes (use a ficha visual de cada um, com posição e ação), armas e roupas, o cenário completo (Ambientação/Lore, Perfil de Realidade e local) e a iluminação/atmosfera, com composição de key visual.
 - Máximo de 700 caracteres, sem texto na imagem, sem nomes próprios entre aspas.
 Devolva SOMENTE JSON: {"prompt_visual":"..."}`;
-  const user=`CENA:\n${clip(m.text,2500)}\n\nPERSONAGEM PRINCIPAL (${G.char.nome||'protagonista'}): ${G.char.visual||'(inferir pela cena)'}\n\nNPCs PRESENTES:\n${pres.map(n=>`- ${n.nome} (${n.papel}): ${n.visual||'(inferir pelo papel)'}`).join('\n')||'(nenhum)'}\n\nAMBIENTAÇÃO/LORE:\n${clip(G.studio.lore,1200)||'—'}\nLOCAL: ${G.local||'—'}${fix?`\n\nO PROMPT ANTERIOR FOI REPROVADO NA AUDITORIA. Escreva um prompt corretivo.\nPROMPT ANTERIOR: ${fix.prev}\nPROBLEMAS: ${(fix.problemas||[]).join('; ')}\nCORREÇÃO SUGERIDA: ${fix.correcao||''}`:''}`;
+  const user=`CENA:\n${clip(clean(m.text),2500)}\n\nPERSONAGEM PRINCIPAL (${G.char.nome||'protagonista'}): ${G.char.visual||'(inferir pela cena)'}\n\nNPCs PRESENTES:\n${pres.map(n=>`- ${n.nome} (${n.papel}): ${n.visual||'(inferir pelo papel)'}`).join('\n')||'(nenhum)'}\n\nAMBIENTAÇÃO/LORE:\n${clip(G.studio.lore,1200)||'—'}\nPERFIL DE REALIDADE: ${REAL[G.studio.reality]}\nLOCAL: ${G.local||'—'}${fix?`\n\nO PROMPT ANTERIOR FOI REPROVADO NA AUDITORIA. Escreva um prompt corretivo.\nPROMPT ANTERIOR: ${fix.prev}\nPROBLEMAS: ${(fix.problemas||[]).join('; ')}\nCORREÇÃO SUGERIDA: ${fix.correcao||''}`:''}`;
   const j=await geminiJson({parts:[{text:user}],system:sys,temp:0.7,think:0});
   let p=String(j.prompt_visual||'').trim();
   if(!p)throw new Error('O Diretor de Arte não gerou o prompt.');
@@ -739,13 +1120,14 @@ async function auditImage(blob,m){
   const pres=presentNpcsFor(m).map(n=>n.nome);
   const esperados=[G.char.nome||'protagonista',...pres].join(', ');
   const data=(await shrinkToDataURL(blob,896,.85)).split(',')[1];
-  const txt=`Você é auditor de arte. Avalie esta ilustração de 0 a 10 considerando: (1) estilo anime 2D com lineart e cel shading (penalize 3D, realismo fotográfico ou aparência genérica); (2) presença de todos os personagens esperados (${esperados}) e dos itens/cenário descritos; (3) ausência de distorções (mãos, rostos, membros extras) e de texto/banners de erro.\nCENA: ${clip(m.text,600)}\nDevolva SOMENTE JSON: {"nota":0,"problemas":["..."],"correcao":"instruções curtas para corrigir o prompt"}`;
+  const txt=`Você é auditor de arte. Avalie esta ilustração de 0 a 10 considerando: (1) estilo anime 2D com lineart e cel shading (penalize 3D, realismo fotográfico ou aparência genérica); (2) presença de todos os personagens esperados (${esperados}) e dos itens/cenário descritos; (3) ausência de distorções (mãos, rostos, membros extras) e de texto/banners de erro.\nCENA: ${clip(clean(m.text),600)}\nDevolva SOMENTE JSON: {"nota":0,"problemas":["..."],"correcao":"instruções curtas para corrigir o prompt"}`;
   const j=await geminiJson({parts:[{text:txt},{inlineData:{mimeType:'image/jpeg',data}}],temp:0.2,think:0});
   const nota=Number(j.nota);if(isNaN(nota))throw new Error('nota inválida');
   return {nota:clamp(Math.round(nota*10)/10,0,10),problemas:Array.isArray(j.problemas)?j.problemas.map(String):[],correcao:String(j.correcao||'')};
 }
 async function illustrate(id,mode){
-  const m=byId(id);if(!m||m.illustrating)return;
+  const m=byId(id);if(!m||m.illustrating||G.kind==='guide')return;
+  const myG=G;
   m.illustrating=true;m.imgErr=null;m.imgStatus='🎨 Diretor de Arte lendo a cena…';renderChat(false);
   const st=t=>{m.imgStatus=t;const e=document.querySelector(`[data-imgst="${id}"]`);if(e)e.textContent=t};
   try{
@@ -767,12 +1149,12 @@ async function illustrate(id,mode){
     blobCache[id]=res.blob;
     m.img={url:await shrinkToDataURL(res.blob,576,.7),nota:a?a.nota:null,motor:res.motor,i:res.i,prompt};
   }catch(e){m.imgErr=e.message||String(e)}
-  finally{m.illustrating=false;save(true);renderChat(false)}
+  finally{m.illustrating=false;if(G===myG){save(true);renderChat(false)}else{try{localStorage.setItem(LS_S+IDX.active,JSON.stringify(G))}catch(_){}}}
 }
 async function shareImg(id){
   const m=byId(id);if(!m||!m.img)return;
   try{
-    let blob=blobCache[id]||await (await fetch(m.img.url)).blob();
+    const blob=blobCache[id]||await (await fetch(m.img.url)).blob();
     const ext=/png/.test(blob.type)?'png':/webp/.test(blob.type)?'webp':'jpg';
     const file=new File([blob],`isekai-${id}.${ext}`,{type:blob.type||'image/jpeg'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Isekai Engine'});return}catch(e){if(e.name==='AbortError')return}}
@@ -782,70 +1164,83 @@ async function shareImg(id){
 
 /* ================= RENDER ================= */
 function bar(l,v,m,c){const p=m>0?clamp(v/m*100,0,100):0;return `<div class="bar ${c}"><i style="width:${p}%"></i><span>${l} ${v}/${m}</span></div>`}
+function renderHead(){
+  const g=G.kind==='guide';
+  $('#sub').textContent=g?GUIDE_TITLE:((IDX.meta[IDX.active]||{}).title||'');
+  $('#inp').placeholder=g?'Responda ao Guia ou pergunte qualquer coisa…':'O que você faz ou diz?';
+  $('#guidebar').hidden=!g;
+}
 function renderStatus(){
-  const sb=$('#status'),mode=G.studio.mode;
-  sb.hidden=mode==='livre';if(mode==='livre')return;
+  const sb=$('#status'),mode=G.studio.mode,off=G.kind==='guide'||mode==='livre';
+  sb.hidden=off;if(off)return;
   const c=G.char;
   sb.innerHTML=`<div class="stl"><b>${esc(c.nome||'—')}</b><span class="mut">Nv ${c.nivel}${G.local?' · '+esc(G.local):''}</span></div><div class="bars">${bar('HP',c.hp,c.hp_max,'hp')}${bar('MP',c.mp,c.mp_max,'mp')}${bar('XP',c.xp,c.nivel*100,'xp')}</div><details id="stdet" ${UI.stOpen?'open':''}><summary>Atributos &amp; itens</summary>${Object.entries(c.atr).map(([k,v])=>`<b>${k}</b> ${v}`).join(' · ')}<br><span class="mut">Itens: ${esc(c.itens.join('; ')||'—')}</span></details>`;
   const d=$('#stdet');if(d)d.addEventListener('toggle',()=>{UI.stOpen=d.open});
 }
 function renderDice(){
-  const on=G.studio.mode==='dnd';$('#dice').hidden=!on;
+  const on=G.studio.mode==='dnd'&&G.kind!=='guide';$('#dice').hidden=!on;
   const p=$('#pend');
   if(on&&G.pending){p.hidden=false;p.innerHTML=`🎯 Teste pedido: <b>${esc(G.pending.habilidade)}</b> — CD ${G.pending.cd} (${esc(G.pending.dado)}) <button class="btn sm" data-act="rollpend">Rolar ${esc(G.pending.dado)}</button>`}
   else p.hidden=true;
 }
 function msgHTML(m){
-  const isU=m.role==='user',ed=UI.edit===m.id,last=m===G.msgs[G.msgs.length-1];
-  let h=`<div class="msg ${isU?'u':'a'}" data-id="${m.id}"><div class="mh"><span class="who">${isU?esc(G.char.nome||'Você'):'Narrador'}${m.revised?' <i class="rv">✓ revisado</i>':''}</span><button class="cp" data-act="copy" data-id="${m.id}">Copiar</button></div>`;
+  const isU=m.role==='user',ed=UI.edit===m.id,last=m===G.msgs[G.msgs.length-1],guide=G.kind==='guide';
+  let h=`<div class="msg ${isU?'u':'a'}" data-id="${m.id}"><div class="mh"><span class="who">${isU?'Você':(guide?'Guia':'Narrador')}${m.revised?' <i class="rv">✓ revisado</i>':''}</span><button class="cp" data-act="copy" data-id="${m.id}">Copiar</button></div>`;
   if(ed){
     h+=`<textarea id="edtxt" class="edta">${esc(m.text)}</textarea><div class="row">${isU?`<button class="btn sm pri" data-act="edsr">Salvar e Reenviar</button>`:''}<button class="btn sm" data-act="edsave">Salvar</button><button class="btn sm" data-act="edcancel">Cancelar</button></div></div>`;
     return h;
   }
-  h+=`<div class="mb ${isU?'':'lit'}">${fmt(m.text)}</div>`;
+  h+=`<div class="mb ${isU?'':'lit'}">${formatarTextoNarrativo(m.text)}</div>`;
   if(!isU){
     if(m.heart&&m.heart.length)h+=`<details class="heart"><summary>💗 Leitura do Coração</summary>${m.heart.map(b=>`<p><b>${esc(b.nome)}</b>${b.afinidade!==undefined?` <span class="mut">(afinidade ${esc(b.afinidade)})</span>`:''}<br>Sentimentos: ${esc(b.sentimentos)}<br>Conflitos: ${esc(b.conflitos)}<br>Microexpressões: ${esc(b.microexpressoes)}<br>Vínculo: ${esc(b.vinculo)}</p>`).join('')}</details>`;
-    if(m.dbg)h+=`<details class="dbg"><summary>⚙️ Bastidores do Cérebro</summary><p>${esc(m.dbg.resultado)}</p><p class="mut">HP ${esc(m.dbg.hp||0)} · MP ${esc(m.dbg.mp||0)} · XP +${esc(m.dbg.xp||0)}${m.dbg.teste?` · Teste: ${esc(JSON.stringify(m.dbg.teste))}`:''}</p></details>`;
+    if(m.dbg)h+=`<details class="dbg"><summary>⚙️ Bastidores do Cérebro</summary><p>${esc(m.dbg.resultado)}</p>${m.dbg.sentidos?`<p class="mut">Sentidos: ${esc(m.dbg.sentidos)}</p>`:''}<p class="mut">HP ${esc(m.dbg.hp||0)} · MP ${esc(m.dbg.mp||0)} · XP +${esc(m.dbg.xp||0)}${m.dbg.teste?` · Teste: ${esc(JSON.stringify(m.dbg.teste))}`:''}</p></details>`;
     if(m.img)h+=`<figure><img src="${m.img.url}" alt="Ilustração da cena"><div class="seal">Diretor de Arte: ${m.img.nota==null?'—':m.img.nota}/10 • Motor: ${esc(m.img.motor)}</div><div class="row"><button class="btn sm" data-act="imgshare" data-id="${m.id}">Salvar/Compartilhar</button><button class="btn sm" data-act="imgnext" data-id="${m.id}">Refazer (Próximo Motor)</button><button class="btn sm" data-act="imgprompt" data-id="${m.id}">Copiar Prompt Visual</button></div></figure>`;
     if(m.illustrating)h+=`<div class="imgst" data-imgst="${m.id}">${esc(m.imgStatus||'')}</div>`;
     if(m.imgErr)h+=`<div class="imgst" style="color:var(--bad)">${esc(m.imgErr)}</div>`;
   }
   h+=`<div class="row">`;
-  if(!isU)h+=`<button class="btn sm" data-act="illus" data-id="${m.id}" ${m.illustrating?'disabled':''}>🎨 Ilustrar</button>`;
-  if(!isU&&last)h+=`<button class="btn sm" data-act="reroll">🔄 Re-rolar</button>`;
+  if(!isU&&!guide)h+=`<button class="btn sm" data-act="illus" data-id="${m.id}" ${m.illustrating?'disabled':''}>🎨 Ilustrar</button>`;
+  if(!isU&&last&&!m.guideWelcome)h+=`<button class="btn sm" data-act="reroll">🔄 Re-rolar</button>`;
   h+=`<button class="btn sm" data-act="edit" data-id="${m.id}">✏️ Editar</button></div></div>`;
   return h;
 }
 function renderChat(scroll=true){
   const el=$('#chat');
   if(!G.msgs.length&&!UI.err)el.innerHTML=`<div class="empty"><p style="font-size:2rem;margin:.2rem">異</p><p>Nenhuma aventura em andamento.</p><p>Abra o <b>Estúdio 📖</b> para criar o personagem e publicar a Cena 1.</p></div>`;
-  else el.innerHTML=G.msgs.map(msgHTML).join('');
+  else{
+    const start=Math.max(0,G.msgs.length-UI.show);
+    el.innerHTML=(start>0?`<button class="btn sm more" data-act="more">⬆️ Carregar anteriores (${start})</button>`:'')+G.msgs.slice(start).map(msgHTML).join('');
+  }
   if(UI.err)el.insertAdjacentHTML('beforeend',`<div class="msg sys"><div class="mb">⚠️ ${esc(UI.err)}</div><div class="row"><button class="btn sm" data-act="retry">Tentar de novo</button></div></div>`);
-  if(scroll)el.scrollTop=el.scrollHeight;
+  if(scroll)el.scrollTop=(G.msgs.length===1&&G.msgs[0].guideWelcome)?0:el.scrollHeight;
 }
-function renderAll(){renderStatus();renderDice();renderChat()}
+function renderAll(){renderHead();renderStatus();renderDice();renderChat()}
 function renderChar(){
   const c=G.char;
   let h=`<div class="card"><b>${esc(c.nome||'Sem nome')}</b> · Nv ${c.nivel}<br>HP ${c.hp}/${c.hp_max} · MP ${c.mp}/${c.mp_max} · XP ${c.xp}/${c.nivel*100}<br><span class="mut">${Object.entries(c.atr).map(([k,v])=>k+' '+v).join(' · ')}</span><br>Itens: ${esc(c.itens.join('; ')||'—')}<details><summary>Ficha Visual</summary>${esc(c.visual||'—')}</details></div>`;
   h+=G.npcs.length?G.npcs.map((n,i)=>`<div class="card"><b>${esc(n.nome)}</b> ${n.presente?'<span class="tag">presente</span>':''} <span class="mut">${esc(n.papel)}</span><div class="aff"><i style="width:${(n.afinidade+100)/2}%"></i></div>Afinidade ${n.afinidade} · ${esc(n.estado_emocional)}<details><summary>Detalhes</summary>Personalidade: ${esc(n.personalidade)}<br>Motivação/Trauma: ${esc(n.motivacao_ou_trauma)}<br>Visual: ${esc(n.visual)}</details><div class="row"><button class="btn sm" data-act="delnpc" data-i="${i}">Remover</button></div></div>`).join(''):'<p class="mut">Nenhum NPC ainda. O Coração cria fichas automaticamente durante o jogo.</p>';
   $('#charbody').innerHTML=h;
+  $('#membody').hidden=G.kind==='guide';
 }
 function autoSize(){const t=$('#inp');t.style.height='56px';t.style.height=t.scrollHeight+'px'}
 
-/* ================= STUDIO / CONFIG BINDINGS ================= */
+/* ================= BINDINGS ================= */
 const getP=p=>p.split('.').reduce((o,k)=>o==null?o:o[k],G);
 function setP(p,v){const k=p.split('.'),last=k.pop();const o=k.reduce((a,x)=>a[x],G);o[last]=v}
+const LISTS=['char.itens','facts'];
 function fillStudio(){
-  $$('[data-bind]').forEach(el=>{let v=getP(el.dataset.bind);if(el.dataset.bind==='char.itens')v=(v||[]).join('\n');el.value=v==null?'':v});
+  $$('[data-bind]').forEach(el=>{let v=getP(el.dataset.bind);if(LISTS.includes(el.dataset.bind))v=(v||[]).join('\n');el.value=v==null?'':v});
 }
 function fillCfg(){
   $$('[data-cfg]').forEach(el=>{const k=el.dataset.cfg;if(el.type==='checkbox')el.checked=!!C[k];else el.value=C[k]==null?'':C[k]});
 }
+function hasKey(){return !!cleanKey(C.gKey)}
+function checkKey(){const w=$('#keywarn');if(w)w.hidden=hasKey()}
 document.addEventListener('input',e=>{
   const el=e.target;
   if(el.dataset&&el.dataset.bind){
     const p=el.dataset.bind;let v=el.value;
-    if(p==='char.itens')v=v.split('\n').map(s=>s.trim()).filter(Boolean);
+    if(LISTS.includes(p))v=v.split('\n').map(s=>s.trim()).filter(Boolean);
     if(el.dataset.num!==undefined)v=Math.max(0,parseInt(v)||0);
     setP(p,v);
     if(p==='char.hp_max')G.char.hp=G.char.hp_max;
@@ -858,53 +1253,36 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.cfg&&el.type==='checkbox'){C[el.dataset.cfg]=el.checked;saveCfg()}});
 function openSheet(id){
-  if(id==='studio')fillStudio();
+  if(id==='studio'){if(G.kind==='guide'){newStory();return}fillStudio()}
   if(id==='set')fillCfg();
-  if(id==='char')renderChar();
-  if(id==='tut'){fillStudio();fillCfg();tutGo(1);checkKey()}
-  $('#sh-'+id).classList.add('open');
+  if(id==='char'){renderChar();fillStudio()}
+  if(id==='list')renderList();
+  const e=$('#sh-'+id);if(e.classList.contains('open'))return;
+  e.classList.add('open');ovOpen(id);
 }
-function hasKey(){try{return !!cleanKey((JSON.parse(localStorage.getItem(LS_C)||'{}')).gKey)}catch(e){return !!cleanKey(C.gKey)}}
-function checkKey(){const w=$('#keywarn');if(w)w.hidden=hasKey()}
-function closeSheet(id){$('#sh-'+id).classList.remove('open');if(id==='set')checkKey()}
+function closeSheet(id,viaUser){
+  const e=$('#sh-'+id);if(!e)return;
+  e.classList.remove('open');ovClose(id,viaUser);
+  if(id==='set')checkKey();
+}
 function applyFs(){document.documentElement.style.fontSize=C.fs+'px'}
 async function withBtn(btn,fn){
-  if(!btn){return fn()}
+  if(!btn)return fn();
   const t=btn.textContent;btn.disabled=true;btn.textContent='…';
   try{return await fn()}finally{btn.disabled=false;btn.textContent=t}
 }
 
-/* ===== tutorial ===== */
-function tutGo(n){
-  UI.tut=n;$$('#sh-tut .step').forEach(s=>s.hidden=(+s.dataset.step!==n));
-  $('#tprev').hidden=n===1;$('#tnext').textContent=n===3?'Começar a aventura':'Avançar';
+/* ===== teclado rápido de operadores ===== */
+function wrapOp(o,c){
+  const t=$('#inp'),s=t.selectionStart,e=t.selectionEnd,v=t.value;
+  if(s!==e){t.value=v.slice(0,s)+o+v.slice(s,e)+c+v.slice(e);const p=e+o.length+c.length;t.focus({preventScroll:true});t.setSelectionRange(p,p)}
+  else{t.value=v.slice(0,s)+o+c+v.slice(e);const p=s+o.length;t.focus({preventScroll:true});t.setSelectionRange(p,p)}
+  autoSize();
 }
-async function tutFinish(){
-  const a1=$('#tq1').value.trim(),a2=$('#tq2').value.trim(),a3=$('#tq3').value.trim();
-  if(!(C.gKey||'').trim()){await uiAlert('Cole sua chave do Google Gemini no passo 1 (ou toque em Pular Tutorial e configure depois).');tutGo(1);return}
-  if(!a1&&!a2&&!a3){await uiAlert('Responda ao menos uma das três perguntas para eu montar a sua aventura.');return}
-  if(a1)G.studio.lore=a1;
-  if(a3)G.studio.scene1=a3;
-  if(a2)G.studio.premise=G.studio.premise||('Personagem: '+a2);
-  const ok=await publishAdventure(a2);
-  if(ok)closeSheet('tut');
-}
-
-/* ===== backup ===== */
-function exportObj(){
-  const cfg={};['gModel','narr','grModel','orModel','autoRev','audit','fs'].forEach(k=>cfg[k]=C[k]);
-  return {app:'isekai-engine',versao:'3.2',exportado:new Date().toISOString(),config:cfg,jogo:G};
-}
-function doImport(txt){
-  let o;try{o=JSON.parse(txt)}catch(e){return uiAlert('Arquivo inválido: não é um JSON.')}
-  if(!o||!o.jogo||!Array.isArray(o.jogo.msgs))return uiAlert('Esse JSON não parece ser um backup da Isekai Engine.');
-  return uiConfirm('Importar substitui a aventura atual. Continuar?').then(ok=>{
-    if(!ok)return;
-    G=migrate(o.jogo);
-    if(o.config&&typeof o.config==='object')['gModel','narr','grModel','orModel','autoRev','audit','fs'].forEach(k=>{if(o.config[k]!==undefined)C[k]=o.config[k]});
-    saveCfg();applyFs();save(true);renderAll();toast('Backup importado');
-  });
-}
+const opsEl=$('#ops');
+opsEl.addEventListener('pointerdown',e=>{if(e.target.closest('.op'))e.preventDefault()});
+opsEl.addEventListener('mousedown',e=>{if(e.target.closest('.op'))e.preventDefault()});
+opsEl.addEventListener('click',e=>{const b=e.target.closest('.op');if(b)wrapOp(b.dataset.o,b.dataset.c)});
 
 /* ===== Teste de Conexão (timeout 20s, progresso e finally garantido) ===== */
 let testing=false;
@@ -923,7 +1301,7 @@ async function testConnection(){
     prog(20,'Validando formato da chave...');
     const key=cleanKey(String(C.gKey||'').trim());
     const mdl=(cleanKey(String(C.gModel||'').trim())||DEF_CFG.gModel).replace(/^models\//,'');
-    C.gKey=key;C.gModel=mdl;saveCfg();fillCfg();checkKey(); // grava já sem espaços invisíveis
+    C.gKey=key;C.gModel=mdl;saveCfg();fillCfg();checkKey();
     await sleep(400);
     if(!key)throw new Error('Nenhuma chave informada. Cole a chave do Google AI Studio.');
     if(/[^\x21-\x7E]/.test(key))throw new Error('A chave contém caracteres inválidos (espaço, quebra de linha ou acento). Copie de novo só a chave.');
@@ -956,6 +1334,57 @@ async function testConnection(){
   }
 }
 
+/* ===== backup ===== */
+const CFG_EXPORT=['gModel','narr','heart','grModel','orModel','autoRev','audit','fs'];
+function exportObj(){
+  save(true);
+  const cfg={};CFG_EXPORT.forEach(k=>cfg[k]=C[k]);
+  return {app:'isekai-engine',versao:'3.3',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',jogo:gameOf(id)}))};
+}
+function addStoryFrom(h,kind){
+  const g=migrate(h.jogo,'story'),id=uid();
+  try{localStorage.setItem(LS_S+id,JSON.stringify(g))}catch(e){throw new Error('Sem espaço no aparelho para importar.')}
+  IDX.order.push(id);IDX.meta[id]={title:String(h.titulo||h.title||'História importada').slice(0,60),upd:Date.now()};
+  return id;
+}
+let impMode='full';
+async function doImport(txt){
+  let o;try{o=JSON.parse(txt)}catch(e){return uiAlert('Arquivo inválido: não é um JSON.')}
+  if(!o||typeof o!=='object')return uiAlert('Esse JSON não parece ser um backup da Isekai Engine.');
+  const singles=[];
+  if(o.tipo==='historia'&&o.historia&&o.historia.jogo)singles.push(o.historia);
+  else if(o.jogo&&Array.isArray(o.jogo.msgs))singles.push({titulo:'História importada (V3.2)',jogo:o.jogo});
+  const isFull=Array.isArray(o.historias);
+  if(!singles.length&&!isFull)return uiAlert('Esse JSON não parece ser um backup da Isekai Engine.');
+  save(true);
+  if(singles.length||impMode==='one'){
+    const list=singles.length?singles:o.historias.filter(h=>h&&h.jogo&&h.id!==GUIDE_ID&&(h.jogo.kind!=='guide'));
+    if(!list.length)return uiAlert('Nenhuma história encontrada nesse arquivo.');
+    if(list.length>1&&!(await uiConfirm(`Esse arquivo tem ${list.length} histórias. Adicionar todas como novos slots (nada será sobrescrito)?`,'Adicionar')))return;
+    try{list.forEach(h=>addStoryFrom(h))}catch(e){return uiAlert(e.message)}
+    persistIdx();renderList();toast(list.length>1?`${list.length} histórias adicionadas`:'História adicionada como novo slot');return;
+  }
+  if(!(await uiConfirm('Importar o backup completo substitui TODAS as histórias deste aparelho (inclusive o Guia). Para só adicionar, use "Importar História Única". Continuar?','Substituir tudo')))return;
+  clearTimeout(saveT);
+  [GUIDE_ID,...IDX.order].forEach(id=>{try{localStorage.removeItem(LS_S+id)}catch(e){}});
+  const idx={active:GUIDE_ID,order:[],meta:{}},used=new Set();
+  o.historias.forEach(h=>{
+    if(!h||!h.jogo||typeof h.jogo!=='object')return;
+    const isG=h.id===GUIDE_ID||h.jogo.kind==='guide';
+    let id=isG?GUIDE_ID:String(h.id||'');
+    if(!isG&&(!/^[\w-]{1,40}$/.test(id)||id===GUIDE_ID||used.has(id)))id=uid();
+    if(used.has(id))return;used.add(id);
+    try{localStorage.setItem(LS_S+id,JSON.stringify(migrate(h.jogo,isG?'guide':'story')))}catch(e){}
+    idx.meta[id]={title:isG?GUIDE_TITLE:String(h.titulo||'História').slice(0,60),upd:Date.now()};
+    if(!isG)idx.order.push(id);
+  });
+  idx.meta[GUIDE_ID]=idx.meta[GUIDE_ID]||{title:GUIDE_TITLE,upd:0};
+  idx.active=(o.ativa&&(o.ativa===GUIDE_ID||idx.order.includes(o.ativa)))?o.ativa:GUIDE_ID;
+  IDX=idx;G=loadStoryData(IDX.active);
+  if(o.config&&typeof o.config==='object')CFG_EXPORT.forEach(k=>{if(o.config[k]!==undefined)C[k]=o.config[k]});
+  saveCfg();applyFs();persistIdx();afterSwitch();renderList();toast('Backup importado');
+}
+
 /* ===== dados ===== */
 function rollDie(n){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n+1}
 function doRoll(n){
@@ -967,10 +1396,12 @@ function doRoll(n){
 /* ================= AÇÕES ================= */
 const A={
   openSheet:b=>openSheet(b.dataset.sh),
-  closeSheet:b=>closeSheet(b.dataset.sh),
+  closeSheet:b=>closeSheet(b.dataset.sh,true),
+  openStudio:()=>openSheet('studio'),
   fs:b=>{C.fs=clamp(C.fs+parseInt(b.dataset.d),13,24);applyFs();saveCfg()},
   send,retry,reroll,
-  copy:async b=>{const m=byId(b.dataset.id);if(!m)return;const ok=await copyText(clean(m.text));const t=b.textContent;b.textContent=ok?'Copiado!':'Falhou';setTimeout(()=>b.textContent='Copiar',1400)},
+  more:()=>{const el=$('#chat'),h0=el.scrollHeight;UI.show+=20;renderChat(false);el.scrollTop=el.scrollHeight-h0},
+  copy:async b=>{const m=byId(b.dataset.id);if(!m)return;const ok=await copyText(clean(m.text));b.textContent=ok?'Copiado!':'Falhou';setTimeout(()=>b.textContent='Copiar',1400)},
   edit:b=>{UI.edit=b.dataset.id;renderChat(false)},
   edcancel:()=>{UI.edit=null;renderChat(false)},
   edsave:()=>{const m=byId(UI.edit);const v=$('#edtxt').value.trim();if(m&&v){m.text=v;if(m.role==='user')m.orig=v;m.revised=false}UI.edit=null;save(true);renderChat(false)},
@@ -978,13 +1409,12 @@ const A={
     const m=byId(UI.edit),v=$('#edtxt').value.trim();if(!m||!v||UI.run)return;
     const idx=G.msgs.indexOf(m);
     if(idx<G.msgs.length-1&&!(await uiConfirm('Reenviar apaga as mensagens seguintes e reverte status e NPCs a este ponto. Continuar?')))return;
-    UI.edit=null;if(m.snap)restore(m.snap);G.msgs.length=idx+1;m.text=m.orig=v;m.revised=false;save(true);renderAll();runTurn(m);
+    UI.edit=null;if(m.snap)restore(m.snap);G.msgs.length=idx+1;G.sumN=Math.min(G.sumN||0,G.msgs.length);m.text=m.orig=v;m.revised=false;save(true);renderAll();runTurn(m);
   },
   illus:b=>illustrate(b.dataset.id,'new'),
   imgnext:b=>illustrate(b.dataset.id,'next'),
   imgshare:b=>shareImg(b.dataset.id),
   imgprompt:async b=>{const m=byId(b.dataset.id);if(m&&m.img){const ok=await copyText(m.img.prompt);toast(ok?'Prompt visual copiado!':'Não foi possível copiar')}},
-  willthiza:()=>{G.char.nome='Willthiza';fillStudio();save()},
   aichar:b=>withBtn(b,async()=>{try{setBusy('🧬 Criando personagem…');await createCharacter('');fillStudio();renderStatus();save(true);toast('Personagem criado')}catch(e){await uiAlert(e.message)}finally{setBusy('')}}),
   suglore:b=>withBtn(b,async()=>{
     if(G.studio.lore.trim()&&!(await uiConfirm('Substituir a Ambientação & Lore atual pela sugestão da IA?')))return;
@@ -995,36 +1425,60 @@ const A={
       s.lore=t.trim();fillStudio();save(true);
     }catch(e){await uiAlert(e.message)}finally{setBusy('')}
   }),
-  genpub:async()=>{if(await publishAdventure('')){closeSheet('studio')}},
-  tutnext:()=>{if(UI.tut<3)tutGo(UI.tut+1);else tutFinish()},
-  tutprev:()=>tutGo(Math.max(1,UI.tut-1)),
-  tutskip:()=>{save(true);closeSheet('tut');openSheet('studio')},
+  genpub:async()=>{if(await publishAdventure('')){closeSheet('studio',true)}},
   testconn:()=>testConnection(),
-  export:()=>{
-    const blob=new Blob([JSON.stringify(exportObj(),null,1)],{type:'application/json'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`isekai-engine-backup-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();toast('Backup exportado');
+  export:async()=>{
+    const r=await deliverFile(new Blob([JSON.stringify(exportObj(),null,1)],{type:'application/json'}),`isekai-engine-backup-${new Date().toISOString().slice(0,10)}.json`);
+    if(r!=='cancelado')toast('Backup '+r);
   },
-  import:()=>$('#impfile').click(),
+  exportone:async b=>{
+    const id=b.dataset.id,g=gameOf(id),t=(IDX.meta[id]||{}).title||'historia';
+    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'3.3',tipo:'historia',exportado:new Date().toISOString(),historia:{titulo:t,jogo:g}},null,1)],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
+    if(r!=='cancelado')toast('História '+r);
+  },
   copyjson:async()=>{const ok=await copyText(JSON.stringify(exportObj()));toast(ok?'JSON copiado!':'Não foi possível copiar')},
+  importfull:()=>{impMode='full';$('#impfile').click()},
+  importone:()=>{impMode='one';$('#impfile').click()},
   wipe:async()=>{
-    if(!(await uiConfirm('Apagar TODOS os dados do jogo neste aparelho? (as chaves de API são mantidas)')))return;
-    localStorage.removeItem(LS_G);G=newGame();UI.err=null;UI.edit=null;renderAll();closeSheet('set');openSheet('tut');
+    if(busyGuard())return;
+    if(!(await uiConfirm('Apagar TODAS as histórias deste aparelho e reiniciar o Guia? (as chaves de API são mantidas)','Apagar tudo')))return;
+    clearTimeout(saveT);
+    [GUIDE_ID,...IDX.order].forEach(id=>{try{localStorage.removeItem(LS_S+id)}catch(e){}});
+    IDX={active:GUIDE_ID,order:[],meta:{[GUIDE_ID]:{title:GUIDE_TITLE,upd:0}}};G=newGame('guide');persistIdx();
+    closeSheet('set',true);afterSwitch();
   },
   roll:b=>doRoll(parseInt(b.dataset.d)),
   rollpend:()=>doRoll(parseInt(String(G.pending&&G.pending.dado||'d20').replace(/\D/g,''))||20),
-  delnpc:async b=>{if(await uiConfirm('Remover este NPC da memória do jogo?')){G.npcs.splice(parseInt(b.dataset.i),1);save(true);renderChar()}}
+  delnpc:async b=>{if(await uiConfirm('Remover este NPC da memória do jogo?')){G.npcs.splice(parseInt(b.dataset.i),1);save(true);renderChar();fillStudio()}},
+  openStory:b=>switchStory(b.dataset.id),
+  newStory,
+  renameStory:b=>renameStory(b.dataset.id),
+  delStory:b=>delStory(b.dataset.id),
+  resetGuide,
+  novel:b=>exportNovel(b.dataset.id),
+  impfile:()=>$('#impfileinp').click(),
+  impfetch:b=>withBtn(b,async()=>{
+    const st=$('#impst');st.style.color='var(--mut)';st.textContent='Buscando o texto do link…';
+    try{const t=await fetchLinkText($('#implink').value.trim());$('#imptxt').value=t.slice(0,60000);st.style.color='var(--ok)';st.textContent=`✅ ${t.length} caracteres carregados. Revise e toque em Estruturar.`}
+    catch(e){st.style.color='var(--bad)';st.textContent='❌ '+(e.message||e)}
+  }),
+  impgo:()=>importStructure()
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act])A[b.dataset.act](b)});
 $('#impfile').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
   const r=new FileReader();r.onload=()=>doImport(String(r.result));r.readAsText(f);e.target.value='';
 });
+$('#impfileinp').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>{$('#imptxt').value=String(r.result).slice(0,60000);$('#impst').style.color='var(--ok)';$('#impst').textContent=`✅ Arquivo "${f.name}" carregado.`};r.readAsText(f);e.target.value='';
+});
 $('#inp').addEventListener('input',autoSize);
 
 /* ================= BOOT ================= */
+saveCfg();applyFs();fillCfg();fillStudio();renderAll();autoSize();checkKey();
+try{history.replaceState({ov:null},'')}catch(e){}
 if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-saveCfg();applyFs();fillCfg();fillStudio();renderAll();autoSize();
-if(!HAS_SAVE)openSheet('tut');
 </script>
 </body>
 </html>
