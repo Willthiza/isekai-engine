@@ -584,8 +584,8 @@ async function gemini({parts,system,json=false,temp=0.8,think,model}){
     }
     const txt=await r.text();let msg=txt;try{msg=JSON.parse(txt).error.message}catch(_){}
     if(r.status===400&&gc.thinkingConfig&&/thinking/i.test(msg)){delete gc.thinkingConfig;continue}
-    if((r.status===429||r.status>=500)&&i<1){await sleep(1800);continue}
-    throw new Error(`Gemini ${r.status}: ${msg}`);
+    if((r.status===429||r.status>=500)&&i<2){toast('Google sobrecarregado, tentando de novo…');await sleep(2000*(i+1));continue}
+    throw new Error(`Gemini ${r.status}: ${msg}${(r.status===503||r.status===429)?' — o servidor do Google está sobrecarregado ou no limite; toque em Tentar de novo daqui a pouco ou troque o modelo em ⚙️ Config.':''}`);
   }
 }
 function parseJsonLoose(t){
@@ -947,6 +947,14 @@ async function importStructure(){
   if(UI.run)return;
   const raw=$('#imptxt').value.trim();
   if(raw.length<40){uiAlert('Cole um texto maior (ou busque um link) antes de estruturar.');return}
+  if(/^\s*\[(u|a)\][ \t]*\r?$/im.test(raw)){
+    const msgs=parseTranscript(raw);
+    if(msgs.length){
+      const ch=await uiChoice(`Esse texto está no formato de transcrição [u]/[a], com ${msgs.length} mensagens.\n\nImportar direto, mantendo cada mensagem (sem IA), ou estruturar com IA?`,['Importar direto','Estruturar com IA','Cancelar']);
+      if(ch===2)return;
+      if(ch===0){importTranscript(msgs);return}
+    }
+  }
   const src=raw.length>28000?raw.slice(0,14000)+'\n[...]\n'+raw.slice(-14000):raw;
   const prevG=G,prevActive=IDX.active;save(true);
   const id=uid();UI.run=true;
@@ -1346,15 +1354,68 @@ function addStoryFrom(h,kind){
   try{localStorage.setItem(LS_S+id,JSON.stringify(g))}catch(e){throw new Error('Sem espaço no aparelho para importar.')}
   const auto=[g.char.nome,g.local].filter(Boolean).join(' — ');
   const t=String(h.titulo||h.title||'');
-  IDX.order.push(id);IDX.meta[id]={title:((/^História importada/.test(t)||!t)&&auto?auto:(t||'História importada')).slice(0,60),upd:Date.now()};
+  IDX.order.push(id);IDX.meta[id]={title:((/^História importada/.test(t)||!t)&&auto?auto:(t||'História importada')).slice(0,60),upd:(h.upd>0?h.upd:Date.now())};
   return id;
+}
+/* ===== formatos antigos (V3.1 "stories") e transcrição [u]/[a] ===== */
+function convertLegacyStory(s){
+  const g=newGame('story'),c=(s.char&&typeof s.char==='object')?s.char:{};
+  const mode=String(s.mode||''),real=String(s.reality||'');
+  g.studio.mode=/dnd|dm|dirig/i.test(mode)?'dnd':/rpg|system|sistema/i.test(mode)?'rpg':'livre';
+  g.studio.reality=/hist/i.test(real)?'historico':/real/i.test(real)?'realismo':/fant/i.test(real)?'fantasia':'hibrido';
+  g.studio.lore=[s.genre?('Gênero: '+s.genre):'',String(s.lore||'')].filter(Boolean).join('\n\n');
+  g.studio.plot=String(s.direction||'');
+  g.char.nome=String(c.nome||'');g.char.visual=String(c.visual||'');
+  g.char.nivel=parseInt(c.nivel)||1;g.char.xp=parseInt(c.xp)||0;
+  const pair=(v,k)=>{const m=String(v||'').match(/(\d+)\s*\/\s*(\d+)/);if(m){g.char[k]=+m[1];g.char[k+'_max']=+m[2]}else if(parseInt(v)>0){g.char[k]=g.char[k+'_max']=parseInt(v)}};
+  pair(c.hp,'hp');pair(c.mp,'mp');
+  g.char.itens=(Array.isArray(c.itens)?c.itens:[]).map(String).filter(Boolean);
+  if(c.attr&&typeof c.attr==='object')for(const k of Object.keys(g.char.atr)){const v=parseInt(c.attr[k]);if(!isNaN(v))g.char.atr[k]=v}
+  g.facts=(Array.isArray(c.habilidades)?c.habilidades:[]).map(x=>'Habilidade: '+x);
+  g.local=String(c.local||'');
+  g.npcs=(Array.isArray(s.npcs)?s.npcs:[]).map(n=>({nome:String((n&&n.nome)||''),papel:String((n&&n.papel)||''),personalidade:String((n&&n.personalidade)||''),motivacao_ou_trauma:String((n&&n.motivacao_ou_trauma)||''),estado_emocional:String((n&&n.estado_emocional)||''),afinidade:clamp(parseInt(n&&n.afinidade)||0,-100,100),visual:String((n&&n.visual)||''),presente:false})).filter(n=>n.nome);
+  const hist=Array.isArray(s.hist)?s.hist:[];
+  g.msgs=hist.map(x=>{
+    const t=String((x&&x.t)||'');if(!t)return null;
+    if(/^u/i.test(String(x.r)))return {id:uid(),role:'user',text:t,orig:t};
+    const m={id:uid(),role:'ai',text:t,presentes:Array.isArray(x.pres)?x.pres.map(String):[]};
+    if(typeof x.img==='string'&&/^(https?:|data:image)/.test(x.img))m.img={url:x.img,nota:null,motor:'Pollinations (importada)',i:0,prompt:String(x.v||'')};
+    return m;
+  }).filter(Boolean);
+  const lastAi=[...g.msgs].reverse().find(m=>m.role==='ai');
+  if(lastAi)g.npcs.forEach(n=>{n.presente=lastAi.presentes.some(x=>sameName(x,n.nome))});
+  /* resumos por cena ("l") das mensagens que já ficam fora da janela recente viram a Crônica */
+  const old=Math.max(0,hist.length-HIST_WIN);
+  if(old>0){g.summary=hist.slice(0,old).map(x=>x&&x.l).filter(Boolean).join('\n').slice(0,2500);if(g.summary)g.sumN=old}
+  return {titulo:String(s.name||'História importada'),jogo:g,upd:parseInt(s.updated)||0};
+}
+function parseTranscript(t){
+  const tk=String(t||'').split(/^\[(u|a)\][ \t]*\r?$/gim),out=[];
+  for(let i=1;i<tk.length;i+=2){
+    const role=tk[i].toLowerCase()==='u'?'user':'ai',text=(tk[i+1]||'').trim();
+    if(!text)continue;
+    const prev=out[out.length-1];
+    if(prev&&prev.role===role&&prev.text===text)continue;   /* mensagens idênticas em sequência (duplicadas) */
+    out.push(role==='user'?{id:uid(),role,text,orig:text}:{id:uid(),role,text,presentes:[]});
+  }
+  return out;
+}
+function importTranscript(msgs){
+  save(true);
+  const g=newGame('story');g.msgs=msgs;
+  const id=uid(),first=(msgs.find(m=>m.role==='user')||msgs[0]).text.replace(/\s+/g,' ').slice(0,28);
+  IDX.order.push(id);IDX.meta[id]={title:('Transcrição — '+first).trim(),upd:Date.now()};
+  IDX.active=id;G=g;save(true);
+  closeSheet('imp');closeSheet('list');$('#imptxt').value='';$('#implink').value='';$('#impst').textContent='';
+  afterSwitch();toast('Transcrição importada — complete a ficha em 👥 Ficha ou no Estúdio.');
 }
 let impMode='full';
 async function doImport(txt){
   let o;try{o=JSON.parse(txt)}catch(e){return uiAlert('Arquivo inválido: não é um JSON.')}
   if(!o||typeof o!=='object')return uiAlert('Esse JSON não parece ser um backup da Isekai Engine.');
   const singles=[];
-  if(o.tipo==='historia'&&o.historia&&o.historia.jogo)singles.push(o.historia);
+  if(Array.isArray(o.stories))o.stories.forEach(s=>{if(s&&typeof s==='object')singles.push(convertLegacyStory(s))});
+  else if(o.tipo==='historia'&&o.historia&&o.historia.jogo)singles.push(o.historia);
   else if(o.jogo&&Array.isArray(o.jogo.msgs))singles.push({titulo:'História importada (V3.2)',jogo:o.jogo});
   const isFull=Array.isArray(o.historias);
   if(!singles.length&&!isFull)return uiAlert('Esse JSON não parece ser um backup da Isekai Engine.');
@@ -1367,7 +1428,13 @@ async function doImport(txt){
     try{list.forEach(h=>ids.push(addStoryFrom(h)))}catch(e){return uiAlert(e.message)}
     persistIdx();
     closeSheet('set');
-    if(ids.length===1){IDX.active=ids[0];G=loadStoryData(ids[0]);persistIdx();closeSheet('list');afterSwitch();toast('História importada — pronta para continuar!')}
+    if(ids.length===1){
+      IDX.active=ids[0];G=loadStoryData(ids[0]);persistIdx();closeSheet('list');afterSwitch();
+      if(!G.msgs.length){
+        await uiAlert(`Esse backup é válido, mas a aventura estava VAZIA quando foi exportada: ele traz só o personagem${G.char.nome?' "'+G.char.nome+'"':''} e as configurações, sem nenhuma cena. Vou abrir o Estúdio com esses dados para você publicar a Cena 1.\n\nSe você tinha uma história em andamento, ela não está neste arquivo.`);
+        openSheet('studio');
+      }else toast('História importada — pronta para continuar!');
+    }
     else{renderList();openSheet('list');toast(`${ids.length} histórias adicionadas`)}
     return;
   }
