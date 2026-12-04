@@ -624,6 +624,7 @@ REGRAS:
 - Respeite o Perfil de Realidade, o Modo e a Agência abaixo.
 - OPERADORES: obedeça à tabela soberana. Trechos **...** do jogador são foco prioritário (registre também em "fatos_adicionar" itens, habilidades, ferimentos e condições vitais; use "fatos_remover" quando uma condição acabar). Trechos *...* são comandos diretos: o "resultado" DEVE refletir a execução exata deles, sem contestar nem desviar.
 - AUTO-REVISÃO: devolva "texto_jogador_revisado" com o texto do jogador corrigido (ortografia, erros de swipe/teclado) aplicando os 4 operadores SEM mudar o sentido: "..." em falas audíveis, «...» em pensamentos/telepatia. Preserve exatamente os trechos **...** e *...* que o jogador escreveu (não crie nem remova nenhum).
+- FALA OU PENSAMENTO SEM OPERADORES: se o jogador não marcou, mas indicou com palavras, aplique o operador. "digo, falo, grito, sussurro, murmuro, pergunto, respondo" indicam fala audível: eu digo vamos embora -> eu digo "vamos embora". "penso, imagino, mentalmente, por telepatia" indicam pensamento ou telepatia: penso que isso é uma armadilha -> penso que «isso é uma armadilha»; digo mentalmente fuja -> digo mentalmente «fuja». NÃO transforme fala indireta em citação (digo a ela que vou sair fica como está). Se não estiver claro onde a fala começa ou termina, não marque.
 - XP: conceda "xp_ganho" (inteiro >= 0) ao vencer inimigos ou superar desafios. O app cuida do nível.
 - Se o jogador declarar o nome do personagem em cena, preencha "nome_personagem".
 
@@ -705,7 +706,12 @@ function narratorSys(){return `Você é o NARRADOR LITERÁRIO (prosa & diálogos
 REGRAS INEGOCIÁVEIS:
 - Escreva em português do Brasil, prosa literária e imersiva, na 2ª pessoa ("você"). É PROIBIDO usar "o Protagonista" ou "o Jogador"; use o nome da ficha (${G.char.nome||'—'}) ou "você".
 - Respeite rigorosamente os 4 OPERADORES da tabela soberana. Na SUA narração: fala audível SEMPRE entre aspas duplas "..." (nunca reticências no lugar); pensamentos e telepatia SEMPRE entre «...»; **negrito** apenas para itens, habilidades, ferimentos, condições críticas e mensagens de sistema; NÃO use asterisco único (itálico) na narração, ele é reservado aos comandos do jogador. Aspas duplas escritas pelo jogador são fala audível: reproduza como fala, nunca como pensamento.
+- CONTRASTE OBRIGATÓRIO entre som e mente:
+  • Som audível (voz alta, sussurro, grito, murmúrio): use SEMPRE aspas duplas -> "Siga-me, Varlok", ela diz em voz audível.
+  • Telepatia ou pensamento silencioso: use SEMPRE aspas angulares -> «Meu lar não é seguro», ela responde mentalmente.
+  • NUNCA combine «...» com verbos de fala audível ("diz em voz alta", "em voz audível", "fala", "sussurra", "grita", "responde").
 - Se o jogador escreveu comandos diretos *...*, execute-os exatamente nesta cena, sem contestar nem desviar.
+- Mesmo sem operadores, interprete a intenção do jogador: o que ele indica como pensado é silencioso e NENHUM NPC ouve ou reage a isso, salvo se for telepatia dirigida a ele; o que ele indica como dito, gritado ou sussurrado é audível.
 - Integre os EFEITOS SENSORIAIS e o RESULTADO LÓGICO recebidos, sem contradizê-los e sem criar novas consequências mecânicas (dano, MP, XP).
 - FOCO EXCLUSIVO no local e na cena atuais: sem cortes para outros lugares, sem resumos de eventos externos e sem repetir o que já foi narrado.
 - Agência: obedeça à AGÊNCIA abaixo; não invente falas ou decisões do personagem do jogador além do permitido.
@@ -714,6 +720,41 @@ REGRAS INEGOCIÁVEIS:
 - Extensão: 3 a 6 parágrafos curtos, confortáveis no celular. Responda APENAS com a narrativa, sem títulos, JSON ou comentários.
 
 ${worldSys()}`}
+/* ---- saneamento dos operadores: corrige a pontuação conforme a atribuição antes ou depois da fala ---- */
+function sanitizarOperadoresNarracao(texto){
+  const re=x=>new RegExp('(?<!\\p{L})(?:'+x+')(?!\\p{L})','iu');
+  const verbo=re('diz(?:em)?|disse(?:ram)?|fala(?:m|ram)?|falou|responde(?:m|u|ram)?|pergunta(?:m|ram)?|perguntou|ordena(?:m|ram)?|ordenou|afirma(?:m|ram)?|afirmou|sussurra(?:m|ram)?|sussurrou|grita(?:m|ram)?|gritou|murmura(?:m|ram)?|murmurou|exclama(?:m|ram)?|exclamou');
+  const sonoro=re('sussurra(?:m|ram)?|sussurrou|grita(?:m|ram)?|gritou|murmura(?:m|ram)?|murmurou|exclama(?:m|ram)?|exclamou');   /* audíveis por si só */
+  const audivel=re('em voz (?:alta|aud[ií]vel|baixa)|em alto e bom som|audivelmente|em (?:um )?sussurro|num sussurro|aos gritos');
+  const mental=re('mentalmente|por telepatia|telepaticamente|em pensamentos?|(?:em|na) (?:sua|tua|minha) mente');
+  const silencioso=re('pensa(?:m|ndo|ram)?|pensou|pensamentos?|mente|cabeça|telepátic[ao]|silenciosamente|em silêncio|(?:a|para) si mesm[ao]|consigo mesm[ao]');   /* na dúvida, não mexe em «...» */
+  const negado=(s,r)=>/(?<!\p{L})(sem|não|nunca|nem)(?!\p{L})[^,]{0,30}$/iu.test(s.slice(0,s.search(r)));
+  const tem=(s,r)=>r.test(s)&&!negado(s,r);
+  const julgar=s=>{
+    const eMental=tem(s,mental),eAudivel=tem(s,audivel);
+    const perto=s.trim().split(/\s+/).slice(0,4).join(' ');
+    return {paraFala:!eMental&&!tem(s,silencioso)&&((verbo.test(s)&&eAudivel)||tem(perto,sonoro)),paraMente:eMental&&!eAudivel};
+  };
+  return String(texto||'').replace(/«([^«»\n]+)»|"([^"\n]+)"|“([^“”\n]+)”/g,(tudo,ang,reta,curva,pos,full)=>{
+    /* 1) atribuição antes da fala: "Ela diz em voz alta: «...»" */
+    const antes=full.slice(0,pos).match(/([^.!?…;:"«»“”\n]*):[ \t]*$/);
+    let atr='';
+    if(antes){
+      const t=antes[1].split(',').slice(-2).join(',');
+      const v=julgar(t),ult=julgar(t.trim().split(/\s+/).slice(-4).join(' '));
+      if(ang!==undefined?(v.paraFala||ult.paraFala):v.paraMente)atr=t;
+    }
+    if(!atr){
+      /* 2) atribuição depois da fala, até o fim da frase ou a próxima fala */
+      const m=full.slice(pos+tudo.length).match(/^[ \t]*[,—–-]?[ \t]*([^.!?…;:"«»“”\n]*)(:?)/);
+      if(m[2]||/^(depois|então|em seguida|logo|mas|e|só então)(?!\p{L})/iu.test(m[1]))return tudo;
+      atr=m[1].split(/(?<!\p{L})(?:enquanto|mas|porém|antes de|depois|quando)(?!\p{L})/iu)[0];
+      const v=julgar(atr);
+      if(!(ang!==undefined?v.paraFala:v.paraMente))return tudo;
+    }
+    return ang!==undefined?`"${ang}"`:`«${reta!==undefined?reta:curva}»`;
+  });
+}
 async function narrate(sys,user){
   let out;
   try{
@@ -721,7 +762,7 @@ async function narrate(sys,user){
     else if(C.narr==='openrouter')out=await openaiChat('https://openrouter.ai/api/v1/chat/completions',C.orKey,C.orModel,sys,user,'OpenRouter',{'HTTP-Referer':location.origin||'https://isekai.local','X-Title':'Isekai Engine'});
   }catch(e){console.warn(e);toast('Narrador alternativo falhou; usando o Gemini.')}
   if(!out)out=await gemini({parts:[{text:user}],system:sys,temp:0.95,think:0});
-  return out.trim().replace(/^```[a-z]*\s*/i,'').replace(/```\s*$/,'').replace(/^(narrador|narrativa)\s*:\s*/i,'').trim();
+  return sanitizarOperadoresNarracao(out.trim().replace(/^```[a-z]*\s*/i,'').replace(/```\s*$/,'').replace(/^(narrador|narrativa)\s*:\s*/i,'').trim());
 }
 async function callNarrator(um,before,br,bus){
   const bb=(bus||[]).map(b=>`- ${b.nome}: sente ${b.sentimentos}; conflitos: ${b.conflitos}; microexpressões: ${b.microexpressoes}; vínculo: ${b.vinculo}`).join('\n')||'(nenhum NPC relevante)';
@@ -765,6 +806,24 @@ async function condenseMemory(){
   }catch(e){console.warn('crônica:',e.message)}
 }
 
+/* ---- texto do jogador: marca só o formato claro "verbo ...: fala" (a fala vai até o fim da linha) ---- */
+function marcarOperadoresJogador(texto){
+  const re=x=>new RegExp('(?<!\\p{L})(?:'+x+')(?!\\p{L})','iu');
+  const fala=re('(?<!(?:um|o|uma|meu|seu|esse|este) )(?:digo|falo|grito|sussurro|murmuro|pergunto|respondo|exclamo|ordeno|afirmo)');
+  const pensa=re('penso|imagino');
+  const mental=re('mentalmente|por telepatia|telepaticamente|em pensamentos?|(?:na|em) (?:minha|sua) mente');
+  return String(texto||'').split('\n').map(l=>l.replace(/(^|[.!?…][ \t]+)([^.!?…:\n"«»“”]*):([ \t]*)([^\r\n]+)/u,(tudo,ini,atr,esp,resto)=>{
+    if((atr.replace(/\*\*/g,'').match(/\*/g)||[]).length%2)return tudo;   /* dentro de um comando *...* */
+    if(re('não|nunca|sem|nem').test(atr))return tudo;
+    const m=mental.test(atr),p=pensa.test(atr);
+    if(!p&&!fala.test(atr))return tudo;
+    const cmd=resto.search(/(?<!\*)\*(?!\*)/);   /* um *comando* depois da fala fica fora */
+    const dito=(cmd<0?resto:resto.slice(0,cmd)).trim(),cauda=cmd<0?'':' '+resto.slice(cmd);
+    if(!dito||/["«»“”]/.test(dito))return tudo;
+    return `${ini}${atr}:${esp||' '}${m||p?`«${dito}»`:`"${dito}"`}${cauda}`;
+  })).join('\n');
+}
+
 /* ================= TURNO ================= */
 async function runTurn(um){
   if(UI.run)return;
@@ -779,6 +838,7 @@ async function runTurn(um){
       G.msgs.push({id:uid(),role:'ai',text:txt,presentes:[]});
     }else{
       setBusy('🧠 Cérebro e 💗 Coração pensando…');
+      um.orig=marcarOperadoresJogador(um.orig);um.text=um.orig;
       const [br,he]=await Promise.all([callBrain(um,before),callHeart(um,before).catch(e=>{console.warn('Coração:',e);return null})]);
       applyBrain(um,br);
       const bus=applyHeart(he);
