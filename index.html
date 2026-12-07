@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Isekai Engine V3.4</title>
+<title>Isekai Engine V3.4.2</title>
 <style>
 :root{--bg:#0f1115;--panel:#161a22;--panel2:#1e232e;--line:#2b3244;--txt:#e7e9f2;--mut:#9aa3bd;--acc:#8b7cff;--acc2:#5ee0c1;--bad:#ff6b7a;--ok:#5ee0a0}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -170,13 +170,16 @@ small.eq,.eq{color:var(--acc2)!important}
 .vbar{justify-content:center}
 #datr{font-size:16px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:.5rem;padding:.3rem}
 #modal .mbox{max-height:90dvh;overflow-y:auto}
+.clsg{display:flex;flex-wrap:wrap;gap:.35rem;margin:.3rem 0}
+.cls{flex:none;background:var(--panel2);border:1px solid var(--line);border-radius:2rem;padding:.4rem .75rem;font-size:.8rem}
+.cls.on{background:var(--acc);color:#0c0e16;font-weight:700;border-color:var(--acc);box-shadow:0 0 0 2px #8b7cff55}
 </style>
 </head>
 <body>
 <div id="app">
   <div class="top">
     <div class="hdr">
-      <div class="ht"><h1>Isekai Engine <small>V3.4</small></h1><div class="sub" id="sub"></div></div>
+      <div class="ht"><h1>Isekai Engine <small>V3.4.2</small></h1><div class="sub" id="sub"></div></div>
       <button class="ib" data-act="fs" data-d="-1" aria-label="Diminuir fonte">A−</button>
       <button class="ib" data-act="fs" data-d="1" aria-label="Aumentar fonte">A+</button>
     </div>
@@ -328,6 +331,18 @@ small.eq,.eq{color:var(--acc2)!important}
     <details open><summary>Preferências</summary>
       <label><input type="checkbox" data-cfg="autoRev"> Auto-revisão do texto do jogador (ortografia e operadores)</label>
       <label><input type="checkbox" data-cfg="audit"> Auditoria Vision das ilustrações (nota 0–10)</label>
+      <label><input type="checkbox" data-cfg="typing"> Efeito de digitação, linha por linha (toque no texto para pular)</label>
+      <label>Velocidade da digitação</label>
+      <select data-cfg="typeSpd"><option value="lento">Lenta</option><option value="normal">Normal</option><option value="rapido">Rápida</option></select>
+      <label><input type="checkbox" data-cfg="anchor"> Manter o início da resposta na tela (sem rolar até o fim)</label>
+      <label><input type="checkbox" data-cfg="tics"> Revisão de modismos (reescreve clichês da narração)</label>
+    </details>
+    <details open><summary>Ilustração (motor de imagem)</summary>
+      <label>Prioridade do motor</label>
+      <select data-cfg="imgPri"><option value="auto">Automático — Gratuitos Primeiro</option><option value="horde">Forçar AI Horde</option><option value="puter">Usar Puter se disponível</option></select>
+      <div class="row"><button class="btn sm" data-act="puterReset">↺ Resetar aviso de saldo do Puter</button></div>
+      <div class="hint" id="puterst"></div>
+      <p class="hint">Automático: Pollinations Flux → AI Horde → Pollinations Turbo → Puter (só se ainda houver saldo). Se o motor escolhido falhar, os outros assumem.</p>
     </details>
     <details open><summary>Backup (sem chaves de API)</summary>
       <div class="row">
@@ -536,7 +551,7 @@ Object.entries(CAT_RAW).forEach(([cl,s])=>{CATALOGO[cl]=s.split(';').map((x,i)=>
 const LS_IDX='isekai_engine_v33_idx',LS_S='isekai_engine_v33_s_',LS_C='isekai_engine_v33_cfg';
 const LS_C32='isekai_engine_v32_cfg',LS_G32='isekai_engine_v32_game',LS_IK='ik_v3';
 const GUIDE_ID='guide',GUIDE_TITLE='📘 Guia & Mentor do Isekai Engine';
-const DEF_CFG={gKey:'',gModel:'gemini-3.5-flash-lite',narr:'gemini',heart:'gemini',grKey:'',grModel:'llama-3.3-70b-versatile',orKey:'',orModel:'openrouter/free',autoRev:true,audit:true,fs:17};
+const DEF_CFG={gKey:'',gModel:'gemini-3.5-flash-lite',narr:'gemini',heart:'gemini',grKey:'',grModel:'llama-3.3-70b-versatile',orKey:'',orModel:'openrouter/free',autoRev:true,audit:true,imgPri:'auto',typing:true,typeSpd:'normal',anchor:true,tics:true,fs:17};
 
 const GUIDE_WELCOME=`**🧭 Bem-vindo à Isekai Engine!**
 
@@ -898,6 +913,10 @@ REGRAS INEGOCIÁVEIS:
 - Agência: obedeça à AGÊNCIA abaixo; não invente falas ou decisões do personagem do jogador além do permitido.
 - NPCs: mostre emoções por gestos, falas e microexpressões; nunca exponha pensamentos internos de NPCs como conhecimento do jogador (sem metagaming).
 - Se houver TESTE PEDIDO, pare a cena um instante antes do desfecho e anuncie em **negrito** a habilidade, a CD e o dado a rolar.
+- ESTILO ORGÂNICO (anti-modismos): escreva como um romancista brasileiro de ofício, não como um gerador de texto. Prefira detalhes concretos e específicos desta cena (um objeto, um som, um cheiro, um gesto preciso) a atmosfera genérica. Varie o tamanho e o ritmo das frases; frases curtas quando a ação acelera. Use verbos simples e diretos.
+- PROIBIDO (clichês de IA): arrepio na espinha; prender a respiração; coração disparado ou descompassado; tempo que parece parar; silêncio ensurdecedor; ar denso, pesado ou carregado; tensão palpável; um misto ou uma mistura de emoções; sorriso enigmático ou malicioso nos lábios; olhos que brilham; o mundo ao redor desaparecendo; nó na garganta; "de repente"; "algo mudou"; "como se o universo..."; o padrão "não era apenas X, era Y"; trios de adjetivos; fechar parágrafo com frase de efeito ou moral; fechar toda cena com um aviso ominoso genérico.
+- Não abra a cena descrevendo clima ou luz por reflexo e não comece parágrafos seguidos com a mesma palavra. Diálogos naturais, com a fala real de cada personagem (gírias, hesitações, frases cortadas quando fizer sentido), sem discursos expositivos.
+- Não repita imagens, adjetivos ou aberturas já usados na narração recente.
 - Extensão: 3 a 6 parágrafos curtos, confortáveis no celular. Responda APENAS com a narrativa, sem títulos, JSON ou comentários.
 
 ${worldSys()}`}
@@ -943,26 +962,26 @@ async function narrate(sys,user){
     else if(C.narr==='openrouter')out=await openaiChat('https://openrouter.ai/api/v1/chat/completions',C.orKey,C.orModel,sys,user,'OpenRouter',{'HTTP-Referer':location.origin||'https://isekai.local','X-Title':'Isekai Engine'});
   }catch(e){console.warn(e);toast('Narrador alternativo falhou; usando o Gemini.')}
   if(!out)out=await gemini({parts:[{text:user}],system:sys,temp:0.95,think:0});
-  return sanitizarOperadoresNarracao(out.trim().replace(/^```[a-z]*\s*/i,'').replace(/```\s*$/,'').replace(/^(narrador|narrativa)\s*:\s*/i,'').trim());
+  UI.ticsN=0;return revisarModismos(sanitizarOperadoresNarracao(out.trim().replace(/^```[a-z]*\s*/i,'').replace(/```\s*$/,'').replace(/^(narrador|narrativa)\s*:\s*/i,'').trim()));
 }
 async function callNarrator(um,before,br,bus){
   const bb=(bus||[]).map(b=>`- ${b.nome}: sente ${b.sentimentos}; conflitos: ${b.conflitos}; microexpressões: ${b.microexpressoes}; vínculo: ${b.vinculo}`).join('\n')||'(nenhum NPC relevante)';
-  const user=`HISTÓRICO RECENTE:\n${histBlock(before)}\n\nAÇÃO DO JOGADOR:\n${um.text}\n\n${opsBlock(um.orig)}\n\nRESULTADO LÓGICO (fatos decididos — narre fielmente):\n${br.resultado}\n\nEFEITOS SENSORIAIS: ${br.efeitos_sensoriais||'(livre)'}\n\nTESTE PEDIDO: ${G.pending?`${G.pending.habilidade}, CD ${G.pending.cd}, ${G.pending.dado}`:'nenhum'}\n\nBÚSSOLA EMOCIONAL (guia interno; mostre por ações e falas, sem metagaming):\n${bb}\n\nEscreva a próxima cena.`;
+  const user=`HISTÓRICO RECENTE:\n${histBlock(before)}\n\nAÇÃO DO JOGADOR:\n${um.text}\n\n${opsBlock(um.orig)}\n\nRESULTADO LÓGICO (fatos decididos — narre fielmente):\n${br.resultado}\n\nEFEITOS SENSORIAIS: ${br.efeitos_sensoriais||'(livre)'}\n\nTESTE PEDIDO: ${G.pending?`${G.pending.habilidade}, CD ${G.pending.cd}, ${G.pending.dado}`:'nenhum'}\n\nBÚSSOLA EMOCIONAL (guia interno; mostre por ações e falas, sem metagaming):\n${bb}\n\nEscreva a próxima cena.${evitarAberturas(before)}`;
   return narrate(narratorSys(),user);
 }
 
 /* ================= GUIA & MENTOR ================= */
-function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V3.4, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
+function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V3.4.2, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
 
 ${OPERADORES}
 
 O QUE O APP FAZ (use para tirar dúvidas):
 - 📚 Histórias: lista com este Guia fixo no topo (não pode ser excluído, só reiniciado) e as campanhas do jogador, que podem ser renomeadas, excluídas, exportadas em .json ou em 📖 Novel (.txt, com opção de polir como capítulo com IA). ➕ Criar Minha História no Estúdio cria uma nova. 📥 Importar de Outro App traz uma história de outra plataforma (texto colado, arquivo .txt/.md ou link público) e a IA estrutura uma campanha pronta.
 - 📖 Estúdio: Ajuste na Realidade (Fantasia Livre/Sobrenatural; Híbrido/Isekai & Sci-Fi; Realismo Estrito; Simulação Histórica Fiel), Modo de Jogo (1 Narração Livre; 2 Narração com Sistema de RPG com HP/MP/XP/Nível; 3 RPG Dirigido Estilo D&D, com testes de CD 5–25 e rolador d20/d12/d10/d8/d6/d4), Agência (Controle Estrito ou Expansão Guiada), Nome do Personagem, ✨ Criar Personagem com IA, Ambientação & Lore do Mundo (com ✨ Sugerir com IA), Enredo, Premissa, Cena 1 e o botão Gerar Estrutura & Publicar Cena 1.
-- 👥 Ficha (abas): Personagem (porta-retrato, descrição em português + prompt visual em inglês, ✨ Gerar Build Híbrida com IA, 💡 Sugerir Sinergias); Atributos (FOR, AGI, VIG, INT, FOC, CAR com Point Buy de 27 pontos e presets); Habilidades (📚 Catálogo de Classes com 18 arquétipos e 🔓 Modo Isekai); Itens (Equipados e Mochila, com modificadores e habilidades); Hab. de Equipamentos; NPCs (adicionar, editar, excluir, presença na cena); 🖼️ Galeria (salvar na pasta do celular, definir retrato); Memória (Crônica Cumulativa e Diário de Fatos Críticos).
+- 👥 Ficha (abas): Personagem (porta-retrato, descrição em português + prompt visual em inglês, ✨ Gerar Build Híbrida com IA, 💡 Sugerir Sinergias); Atributos (FOR, AGI, VIG, INT, FOC, CAR com Point Buy de 27 pontos, presets e seleção de até 3 classes com distribuição híbrida automática); Habilidades (📚 Catálogo de Classes com 18 arquétipos e 🔓 Modo Isekai); Itens (Equipados e Mochila, com modificadores e habilidades); Hab. de Equipamentos; NPCs (adicionar, editar, excluir, presença na cena); 🖼️ Galeria (salvar na pasta do celular, definir retrato); Memória (Crônica Cumulativa e Diário de Fatos Críticos).
 - Barra de status: ▼ mostra equipamentos e habilidades (toque para inserir no chat) e — recolhe para a pílula 📊.
 - Na conversa: os 4 botões de operadores acima da caixa de texto, Copiar, ✏️ Editar (Salvar / Salvar e Reenviar), 🔄 Re-rolar, 🎨 Ilustrar (Diretor de Arte anime + 4 ilustradores gratuitos em cascata, com nota 0–10), 💗 Leitura do Coração (emoções dos NPCs) e bastidores do Cérebro em blocos recolhidos.
-- ⚙️ Config: chave gratuita do Google Gemini (Google AI Studio) com Testar Conexão, modelo, Groq/OpenRouter opcionais, auto-revisão do texto, auditoria Vision, backup completo ou de uma história (sem chaves) e A−/A+ no topo para o tamanho da fonte.
+- ⚙️ Config: chave gratuita do Google Gemini (Google AI Studio) com Testar Conexão, modelo, Groq/OpenRouter opcionais, prioridade do motor de imagem, efeito de digitação, revisão de modismos, auto-revisão do texto, auditoria Vision, backup completo ou de uma história (sem chaves) e A−/A+ no topo para o tamanho da fonte.
 
 COMO AGIR:
 1. Responda em português do Brasil, curto e claro para tela de celular (até ~200 palavras), com listas só quando ajudarem.
@@ -1006,10 +1025,98 @@ function marcarOperadoresJogador(texto){
   })).join('\n');
 }
 
+/* ================= REVISÃO DE MODISMOS ================= */
+const TICS=[
+ /arrepio[^.!?\n]{0,40}espinha/i,
+ /prend(?:eu|e|er|endo)[^.!?\n]{0,25}respira[cç][aã]o/i,
+ /cora[cç][aã]o[^.!?\n]{0,35}(?:dispar|aceler|descompass|martel|saltou|aos saltos)/i,
+ /tempo (?:pareceu|parece|parou|congelou)[^.!?\n]{0,30}/i,
+ /sil[eê]ncio[^.!?\n]{0,30}ensurdecedor/i,
+ /ar (?:estava|ficou|parecia|ficava)[^.!?\n]{0,15}(?:carregad|dens|pesad|el[eé]tric)/i,
+ /tens[aã]o (?:era|estava|pairava|crescia)[^.!?\n]{0,20}(?:palp[aá]vel|no ar)/i,
+ /(?:um )?(?:misto|mistura) de [^.!?\n,]{2,40} e /i,
+ /sorriso[^.!?\n]{0,30}(?:enigm[aá]tic|malicios|brincou|bailou|dan[cç]ou)[^.!?\n]{0,25}/i,
+ /mundo ao redor[^.!?\n]{0,30}(?:desapareceu|sumiu|desvaneceu|desbotou)/i,
+ /n[oó] (?:se )?forma(?:va|ou)[^.!?\n]{0,20}garganta/i,
+ /n[aã]o (?:era|foi) (?:apenas|somente|s[oó]) [^.!?\n,]{2,50}, (?:era|mas|foi)/i,
+ /(?<!\p{L})de repente(?!\p{L})/iu,
+ /algo (?:mudou|havia mudado|estava diferente)/i,
+ /pesad[oa] como chumbo/i,
+ /olhos? [^.!?\n]{0,12}(?:brilharam|brilhou|faiscaram|faiscou)/i
+];
+function acharModismos(t){const out=[];TICS.forEach(r=>{const m=String(t||'').match(r);if(m)out.push(m[0].trim())});return out}
+const SYS_MODISMOS='Você é um editor de estilo literário para narração de RPG em português do Brasil. Reescreva SOMENTE as frases que contêm os clichês listados, trocando-os por detalhes concretos e específicos da cena (um gesto, um som, um objeto, uma sensação física precisa) ou cortando a frase se ela não acrescentar nada. Não crie fatos, consequências ou ações novas para o personagem do jogador. Preserve exatamente todas as falas "...", pensamentos «...», trechos em **negrito**, nomes, a ordem dos eventos e a quebra de parágrafos. Não troque um clichê por outro. Devolva o TEXTO COMPLETO, sem comentários.';
+async function revisarModismos(txt){
+  if(C.tics===false)return txt;
+  const achados=acharModismos(txt);
+  if(!achados.length)return txt;
+  try{
+    setBusy('✍️ Revisando modismos…');
+    const rev=(await gemini({parts:[{text:'CLICHÊS ENCONTRADOS (reescreva as frases que os contêm):\n- '+achados.join('\n- ')+'\n\nTEXTO:\n'+txt}],system:SYS_MODISMOS,temp:0.7,think:0})).trim().replace(/^```[a-z]*\s*/i,'').replace(/```\s*$/,'').trim();
+    const a=sigOps(txt),b=sigOps(rev);
+    const ok=rev&&b.q===a.q&&b.t===a.t&&b.f===a.f&&b.c===a.c&&rev.length>=txt.length*0.7&&rev.length<=txt.length*1.3&&acharModismos(rev).length<achados.length;
+    if(!ok)return txt;   /* revisão que mexe em falas/operadores ou não melhora é descartada */
+    UI.ticsN=achados.length;
+    return sanitizarOperadoresNarracao(rev);
+  }catch(e){console.warn('modismos:',e.message);return txt}
+}
+function evitarAberturas(before){
+  const l=(before||[]).filter(m=>m.role==='ai'&&!m.guideWelcome).slice(-3).map(m=>clean(m.text).split(/\s+/).slice(0,10).join(' ')).filter(Boolean);
+  return l.length?'\n\nABERTURAS RECENTES (não comece de forma parecida nem reuse as imagens):\n'+l.map(x=>'- "'+x+'…"').join('\n'):'';
+}
+
+/* ================= DIGITAÇÃO LINHA POR LINHA + ÂNCORA NO INÍCIO DA RESPOSTA ================= */
+const TYPE={id:null,i:0,c:0,items:[],timer:null};
+function pararDigitacao(){clearTimeout(TYPE.timer);TYPE.id=null;TYPE.items=[]}
+function limparDigitacao(){pararDigitacao();UI.anchorId=null;const c=$('#chat');if(c)c.style.paddingBottom=''}
+function anunciarNovaMsg(m){
+  if(!m||m.guideWelcome)return;
+  if(C.anchor!==false)UI.anchorId=m.id;
+  const reduz=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(C.typing!==false&&!reduz){TYPE.id=m.id;TYPE.i=0;TYPE.c=0}
+}
+function pularDigitacao(){
+  if(!TYPE.id)return;
+  clearTimeout(TYPE.timer);
+  TYPE.items.forEach(it=>{if(it.br)it.n.style.display='';else it.n.nodeValue=it.t});
+  TYPE.id=null;TYPE.items=[];
+}
+/* o HTML formatado é gerado inteiro; só o texto dos nós é revelado aos poucos (sem piscar os operadores) */
+function aplicarDigitacao(){
+  clearTimeout(TYPE.timer);
+  if(!TYPE.id)return;
+  const id=TYPE.id,mb=document.querySelector(`#chat .msg[data-id="${id}"] .mb`);
+  if(!mb){TYPE.id=null;TYPE.items=[];return}
+  const w=document.createTreeWalker(mb,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT),items=[];
+  let n;while((n=w.nextNode())){if(n.nodeType===3){if(n.nodeValue)items.push({n,t:n.nodeValue})}else if(n.tagName==='BR')items.push({n,br:true})}
+  TYPE.items=items;
+  if(TYPE.i>=items.length){TYPE.id=null;return}
+  items.forEach((it,k)=>{
+    if(it.br)it.n.style.display=k<TYPE.i?'':'none';
+    else it.n.nodeValue=k<TYPE.i?it.t:(k===TYPE.i?it.t.slice(0,TYPE.c):'');
+  });
+  const cps={lento:60,normal:120,rapido:280}[C.typeSpd]||120,pausa={lento:280,normal:170,rapido:60}[C.typeSpd]||170,passo=Math.max(1,Math.round(cps*0.03));
+  const tick=()=>{
+    if(TYPE.id!==id)return;
+    let budget=passo;
+    while(budget>0&&TYPE.i<items.length){
+      const it=items[TYPE.i];
+      if(it.br){it.n.style.display='';TYPE.i++;TYPE.c=0;TYPE.timer=setTimeout(tick,pausa);return}   /* respiro ao fim de cada linha */
+      let nc=Math.min(it.t.length,TYPE.c+budget);
+      const cc=it.t.charCodeAt(nc-1);if(cc>=0xD800&&cc<=0xDBFF&&nc<it.t.length)nc++;
+      budget-=nc-TYPE.c;TYPE.c=nc;it.n.nodeValue=it.t.slice(0,nc);
+      if(nc>=it.t.length){TYPE.i++;TYPE.c=0}
+    }
+    if(TYPE.i>=items.length){TYPE.id=null;TYPE.items=[];return}
+    TYPE.timer=setTimeout(tick,30);
+  };
+  TYPE.timer=setTimeout(tick,30);
+}
+
 /* ================= TURNO ================= */
 async function runTurn(um){
   if(UI.run)return;
-  UI.run=true;UI.err=null;UI.levelUp='';$('#send').disabled=true;
+  UI.run=true;UI.err=null;UI.levelUp='';$('#send').disabled=true;limparDigitacao();
   const before=G.msgs.slice(0,G.msgs.indexOf(um));
   if(!um.snap)um.snap=snap();
   try{
@@ -1017,7 +1124,7 @@ async function runTurn(um){
       setBusy('🧭 Guia pensando…');
       um.text=um.orig;um.revised=false;
       const txt=await callGuide(um,before);
-      G.msgs.push({id:uid(),role:'ai',text:txt,presentes:[]});
+      {const gm={id:uid(),role:'ai',text:txt,presentes:[]};G.msgs.push(gm);anunciarNovaMsg(gm)}
     }else{
       setBusy('🧠 Cérebro e 💗 Coração pensando…');
       um.orig=marcarOperadoresJogador(um.orig);um.text=um.orig;
@@ -1029,7 +1136,7 @@ async function runTurn(um){
       renderStatus();renderChat(false);
       setBusy('📜 Narrador escrevendo…');
       const txt=await callNarrator(um,before,br,bus);
-      G.msgs.push({id:uid(),role:'ai',text:txt,heart:bus,presentes:G.npcs.filter(n=>n.presente_na_cena).map(n=>n.nome),levelUp:UI.levelUp,dbg:{resultado:br.resultado,sentidos:br.efeitos_sensoriais,hp:br.hp_delta,mp:br.mp_delta,xp:br.xp_ganho,teste:br.pedir_teste}});
+      {const nm={id:uid(),role:'ai',text:txt,heart:bus,presentes:G.npcs.filter(n=>n.presente_na_cena).map(n=>n.nome),levelUp:UI.levelUp,estilo:UI.ticsN||0,dbg:{resultado:br.resultado,sentidos:br.efeitos_sensoriais,hp:br.hp_delta,mp:br.mp_delta,xp:br.xp_ganho,teste:br.pedir_teste}};G.msgs.push(nm);anunciarNovaMsg(nm)}
     }
     save(true);
   }catch(e){restore(um.snap);UI.err=e.message||String(e)}
@@ -1040,7 +1147,7 @@ function send(){
   const t=$('#inp'),v=t.value.trim();if(!v)return;
   if(!G.msgs.length){uiAlert('Abra o Estúdio 📖 e publique a Cena 1 antes de jogar.');return}
   const um={id:uid(),role:'user',text:v,orig:v,snap:snap()};
-  G.msgs.push(um);t.value='';autoSize();save(true);renderChat();runTurn(um);
+  G.msgs.push(um);t.value='';autoSize();save(true);limparDigitacao();renderChat();runTurn(um);
 }
 function retry(){
   const last=G.msgs[G.msgs.length-1];
@@ -1051,7 +1158,7 @@ async function reroll(){
   if(UI.run)return;
   const last=G.msgs[G.msgs.length-1];if(!last||last.role!=='ai'||last.guideWelcome)return;
   if(last.scene1){
-    try{UI.run=true;setBusy('📜 Narrador reescrevendo a Cena 1…');last.text=await writeScene1();last.img=null;save(true)}
+    try{UI.run=true;setBusy('📜 Narrador reescrevendo a Cena 1…');last.text=await writeScene1();last.img=null;anunciarNovaMsg(last);save(true)}
     catch(e){UI.err=e.message}finally{UI.run=false;setBusy('');renderAll()}
     return;
   }
@@ -1121,7 +1228,7 @@ async function publishAdventure(hint){
     setBusy('📜 Narrador escrevendo a Cena 1…');
     const txt=await writeScene1();
     const c=G.char,t=calcularStatusTotais(c);c.hp=t.hp_max;c.mp=t.mp_max;c.xp=0;G.pending=null;G.summary='';G.sumN=0;
-    G.msgs=[{id:uid(),role:'ai',text:txt,scene1:true,presentes:G.npcs.filter(n=>n.presente_na_cena).map(n=>n.nome)}];
+    G.msgs=[{id:uid(),role:'ai',text:txt,scene1:true,presentes:G.npcs.filter(n=>n.presente_na_cena).map(n=>n.nome)}];anunciarNovaMsg(G.msgs[0]);
     UI.err=null;UI.show=20;autoTitle();save(true);return true;
   }catch(e){G=backup;await uiAlert('Falha ao publicar: '+(e.message||e));return false}
   finally{UI.run=false;setBusy('');renderAll();fillStudio()}
@@ -1129,7 +1236,7 @@ async function publishAdventure(hint){
 
 /* ================= BIBLIOTECA DE HISTÓRIAS ================= */
 const busyGuard=()=>{if(UI.run){toast('Aguarde a IA terminar o turno.');return true}return false};
-function afterSwitch(){UI.err=null;UI.edit=null;UI.show=20;UI.stOpen=false;UI.draft=null;UI.syn='';UI.cat='';UI.livreAtr=undefined;renderAll();fillStudio()}
+function afterSwitch(){if(TYPE.id&&!byId(TYPE.id))pararDigitacao();if(UI.anchorId&&!byId(UI.anchorId))UI.anchorId=null;UI.err=null;UI.edit=null;UI.show=20;UI.stOpen=false;UI.draft=null;UI.syn='';UI.cat='';UI.livreAtr=undefined;renderAll();fillStudio()}
 function switchStory(id){
   if(busyGuard())return;
   if(id!==GUIDE_ID&&!IDX.order.includes(id))return;
@@ -1225,7 +1332,7 @@ ${OPERADORES}`;
     (Array.isArray(j.npcs)?j.npcs:[]).forEach(n=>{addNpc(n);const x=n&&findNpc(n.nome);if(x)x.presente_na_cena=true});
     setBusy('📜 Escrevendo a cena de retomada…');
     const txt=await narrate(narratorSys(),`Escreva a CENA DE RETOMADA da aventura em 3 a 5 parágrafos, continuando exatamente de onde a história parou.\nDIREÇÃO DA CENA: ${G.sceneDir}\nTermine num gancho que convide à ação, sem decidir falas ou ações do personagem do jogador.`);
-    G.msgs=[{id:uid(),role:'ai',text:txt,scene1:true,presentes:G.npcs.filter(n=>n.presente_na_cena).map(n=>n.nome)}];
+    G.msgs=[{id:uid(),role:'ai',text:txt,scene1:true,presentes:G.npcs.filter(n=>n.presente_na_cena).map(n=>n.nome)}];anunciarNovaMsg(G.msgs[0]);
     IDX.order.push(id);IDX.meta[id]={title:String(j.titulo||'História importada').slice(0,60),upd:Date.now()};
     save(true);
     closeSheet('imp');closeSheet('list');$('#imptxt').value='';$('#implink').value='';$('#impst').textContent='';
@@ -1290,20 +1397,38 @@ function withTimeout(fn,ms){
   const ac=new AbortController();let to;
   return Promise.race([fn(ac.signal),new Promise((_,rej)=>{to=setTimeout(()=>{ac.abort();rej(new Error('timeout'))},ms)})]).finally(()=>clearTimeout(to));
 }
+/* ---- Puter: trava de saldo da sessão ---- */
+let puterEsgotado=false,lastPoll=0;
+try{puterEsgotado=sessionStorage.getItem('isekai_puter_off')==='1'}catch(e){}
+const PUTER_MODEL='black-forest-labs/flux-schnell',HORDE_MODELS=['Anything Diffusion','Counterfeit'],POLL_GAP=4000;
+function updPuterSt(){const e=$('#puterst');if(!e)return;e.style.color=puterEsgotado?'var(--bad)':'var(--mut)';e.textContent=puterEsgotado?'⛔ Puter pausado nesta sessão (saldo ou cota esgotados). Toque em resetar se trocou de conta ou recarregou créditos.':'✅ Puter disponível (modelo leve, usado só como última opção no modo Automático).'}
+function marcarPuterEsgotado(){puterEsgotado=true;try{sessionStorage.setItem('isekai_puter_off','1')}catch(e){}updPuterSt()}
+function resetPuter(){puterEsgotado=false;try{sessionStorage.removeItem('isekai_puter_off')}catch(e){}updPuterSt();toast('Aviso de saldo do Puter resetado')}
+const erroSaldo=e=>{let t='';try{t=(e&&e.message)||'';if(e&&typeof e==='object')t+=' '+JSON.stringify(e,Object.getOwnPropertyNames(e))}catch(_){}t+=' '+String(e);return /low.?balance|insufficient|not enough|out of (credits|funds)|credits?|quota|limit.?reached|payment|funds|(^|\D)402(\D|$)/i.test(t)};
+
 const enginePoll=model=>async(prompt,sig)=>{
+  const gap=lastPoll+POLL_GAP-Date.now();if(gap>0)await sleep(gap);lastPoll=Date.now();   /* intervalo mínimo de segurança */
   const url=`https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0,1200))}?model=${model}&width=768&height=1024&nologo=true&seed=${Math.floor(Math.random()*1e9)}`;
   const r=await fetch(url,{signal:sig});if(!r.ok)throw new Error('HTTP '+r.status);
   return {blob:await r.blob()};
 };
 async function enginePuter(prompt,sig){
-  if(!window.puter)await loadScript('https://js.puter.com/v2/');
-  if(!window.puter||!puter.ai||!puter.ai.txt2img)throw new Error('Puter indisponível');
-  const im=await puter.ai.txt2img(prompt.slice(0,1000));
-  const r=await fetch(im.src,{signal:sig});return {blob:await r.blob()};
+  if(puterEsgotado)throw new Error('Puter pausado (saldo esgotado)');
+  try{
+    if(!window.puter)await loadScript('https://js.puter.com/v2/');
+    if(!window.puter||!puter.ai||!puter.ai.txt2img)throw new Error('Puter indisponível');
+    const p=prompt.slice(0,1000);let im;
+    try{im=await puter.ai.txt2img(p,{model:PUTER_MODEL,width:512,height:768,steps:4})}
+    catch(e){if(erroSaldo(e))throw e;im=await puter.ai.txt2img(p,{model:PUTER_MODEL})}   /* sem parâmetros extras se o modelo recusar */
+    const r=await fetch(im.src,{signal:sig});return {blob:await r.blob()};
+  }catch(e){
+    if(erroSaldo(e)){marcarPuterEsgotado();toast('Puter sem saldo: será pulado nas próximas ilustrações.')}
+    throw e;
+  }
 }
 async function engineHorde(prompt,sig){
-  const H={'Content-Type':'application/json',apikey:'0000000000','Client-Agent':'IsekaiEngine:3.4:anon'},B='https://stablehorde.net/api/v2/generate';
-  const r=await fetch(B+'/async',{method:'POST',headers:H,signal:sig,body:JSON.stringify({prompt:prompt.slice(0,900)+' ### blurry, 3d render, photorealistic, text, watermark, deformed hands, extra limbs',params:{width:512,height:704,steps:24,n:1,sampler_name:'k_euler_a',cfg_scale:7},nsfw:false,censor_nsfw:true,r2:true,slow_workers:true})});
+  const H={'Content-Type':'application/json',apikey:'0000000000','Client-Agent':'IsekaiEngine:3.4.2:anon'},B='https://stablehorde.net/api/v2/generate';
+  const r=await fetch(B+'/async',{method:'POST',headers:H,signal:sig,body:JSON.stringify({prompt:prompt.slice(0,900)+' ### blurry, 3d render, photorealistic, text, watermark, deformed hands, extra limbs',params:{width:512,height:768,steps:24,n:1,sampler_name:'k_euler_a',cfg_scale:7},models:HORDE_MODELS,nsfw:false,censor_nsfw:true,r2:true,slow_workers:true})});
   if(!r.ok)throw new Error('Horde HTTP '+r.status);
   const {id}=await r.json();if(!id)throw new Error('Horde sem id');
   let done=false;
@@ -1320,12 +1445,18 @@ async function engineHorde(prompt,sig){
     const ir=await fetch(src,{signal:sig});return {blob:await ir.blob()};
   }finally{if(!done)fetch(`${B}/status/${id}`,{method:'DELETE',headers:H}).catch(()=>{})}
 }
-const ENGINES=[
-  {nome:'Pollinations Flux',fn:enginePoll('flux'),to:18000},
-  {nome:'Pollinations Turbo',fn:enginePoll('turbo'),to:18000},
-  {nome:'Puter.js',fn:enginePuter,to:18000},
-  {nome:'AI Horde',fn:engineHorde,to:75000} /* fila gratuita da Horde leva mais de 18s: prazo maior só nesta camada */
-];
+const ENGINES={
+  poll_flux:{nome:'Pollinations Flux',fn:enginePoll('flux'),to:22000},
+  horde:{nome:'AI Horde (anime)',fn:engineHorde,to:75000} /* fila gratuita da Horde leva mais de 18s: prazo maior só nesta camada */,
+  poll_turbo:{nome:'Pollinations Turbo',fn:enginePoll('turbo'),to:22000},
+  puter:{nome:'Puter.js (modelo leve)',fn:enginePuter,to:25000}
+};
+/* ordem da cascata conforme ⚙️ Config; o Puter some da lista enquanto o saldo estiver esgotado */
+function motoresOrdem(){
+  const p=C.imgPri;
+  const o=p==='horde'?['horde','poll_flux','poll_turbo','puter']:p==='puter'?['puter','poll_flux','horde','poll_turbo']:['poll_flux','horde','poll_turbo','puter'];
+  return o.filter(k=>k!=='puter'||!puterEsgotado).map(k=>ENGINES[k]);
+}
 function decodeImg(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);(im.naturalWidth>=256&&im.naturalHeight>=256)?res({w:im.naturalWidth,h:im.naturalHeight}):rej(new Error('imagem pequena demais'))};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('imagem inválida'))};im.src=u})}
 async function shrinkToDataURL(blob,max,q){
   const bmp=await createImageBitmap(blob),s=Math.min(1,max/Math.max(bmp.width,bmp.height));
@@ -1333,8 +1464,9 @@ async function shrinkToDataURL(blob,max,q){
   c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q);
 }
 async function cascade(prompt,start,onStatus){
-  for(let k=0;k<ENGINES.length;k++){
-    const i=(start+k)%ENGINES.length,E=ENGINES[i];
+  const L=motoresOrdem();
+  for(let k=0;k<L.length;k++){
+    const i=(start+k)%L.length,E=L[i];
     onStatus(`🎨 Tentando ${E.nome}…`);
     try{
       const out=await withTimeout(sig=>E.fn(prompt,sig),E.to);
@@ -1387,14 +1519,14 @@ async function illustrate(id,mode){
   try{
     let prompt=m.img&&m.img.prompt,start=0;
     if(mode==='new'||!prompt){st('🎨 Diretor de Arte escrevendo o prompt…');prompt=await artDirector(m)}
-    else start=((m.img.i??-1)+1)%ENGINES.length;
+    else start=((m.img.i??-1)+1)%motoresOrdem().length;
     let res=await cascade(prompt,start,st),a=null;
     if(C.audit){st('🔍 Auditoria Vision…');try{a=await auditImage(res.blob,m)}catch(e){console.warn('auditoria',e.message)}}
     if(a&&a.nota<7){
       st(`Nota ${a.nota}/10 — Diretor reescrevendo o prompt…`);
       try{
         const p2=await artDirector(m,{prev:prompt,problemas:a.problemas,correcao:a.correcao});
-        const res2=await cascade(p2,(res.i+1)%ENGINES.length,st);
+        const res2=await cascade(p2,(res.i+1)%motoresOrdem().length,st);
         st('🔍 Auditoria Vision (retentativa)…');
         let a2=null;try{a2=await auditImage(res2.blob,m)}catch(e){console.warn(e.message)}
         if(!a2||a2.nota>=a.nota){res=res2;prompt=p2;a=a2}
@@ -1459,6 +1591,7 @@ function msgHTML(m){
     if(m.heart&&m.heart.length)h+=`<details class="heart"><summary>💗 Leitura do Coração</summary>${m.heart.map(b=>`<p><b>${esc(b.nome)}</b>${b.afinidade!==undefined?` <span class="mut">(afinidade ${esc(b.afinidade)})</span>`:''}<br>Sentimentos: ${esc(b.sentimentos)}<br>Conflitos: ${esc(b.conflitos)}<br>Microexpressões: ${esc(b.microexpressoes)}<br>Vínculo: ${esc(b.vinculo)}</p>`).join('')}</details>`;
     if(m.dbg)h+=`<details class="dbg"><summary>⚙️ Bastidores do Cérebro</summary><p>${esc(m.dbg.resultado)}</p>${m.dbg.sentidos?`<p class="mut">Sentidos: ${esc(m.dbg.sentidos)}</p>`:''}<p class="mut">HP ${esc(m.dbg.hp||0)} · MP ${esc(m.dbg.mp||0)} · XP +${esc(m.dbg.xp||0)}${m.dbg.teste?` · Teste: ${esc(JSON.stringify(m.dbg.teste))}`:''}</p></details>`;
     if(m.levelUp)h+=`<div class="seal">${esc(m.levelUp)}</div>`;
+    if(m.estilo)h+=`<div class="seal">✍️ Estilo: ${esc(m.estilo)} modismo(s) reescrito(s)</div>`;
     if(m.img){const x=m.img.ref&&Img.meta()[m.img.ref];h+=`<figure>${m.img.ref?`<span data-act="view" data-id="${esc(m.img.ref)}">${imgTag(m.img.ref,'','Ilustração da cena')}</span>`:`<img src="${esc(m.img.url)}" alt="Ilustração da cena">`}<div class="seal">Diretor de Arte: ${m.img.nota==null?'—':m.img.nota}/10 • Motor: ${esc(m.img.motor)}</div><div class="row">${x?`<button class="btn sm ${x.gal?'':'pri'}" data-act="imgpin" data-id="${m.id}" ${x.gal?'disabled':''}>${x.gal?'✓ Na Galeria':'📌 Salvar na Galeria'}</button>`:''}<button class="btn sm" data-act="imgshare" data-id="${m.id}">Salvar/Compartilhar</button><button class="btn sm" data-act="imgnext" data-id="${m.id}">Refazer (Próximo Motor)</button><button class="btn sm" data-act="imgprompt" data-id="${m.id}">Copiar Prompt Visual</button></div></figure>`}
     if(m.illustrating)h+=`<div class="imgst" data-imgst="${m.id}">${esc(m.imgStatus||'')}</div>`;
     if(m.imgErr)h+=`<div class="imgst" style="color:var(--bad)">${esc(m.imgErr)}</div>`;
@@ -1478,7 +1611,13 @@ function renderChat(scroll=true){
   }
   if(UI.err)el.insertAdjacentHTML('beforeend',`<div class="msg sys"><div class="mb">⚠️ ${esc(UI.err)}</div><div class="row"><button class="btn sm" data-act="retry">Tentar de novo</button></div></div>`);
   hydrate(el);
-  if(scroll)el.scrollTop=(G.msgs.length===1&&G.msgs[0].guideWelcome)?0:el.scrollHeight;
+  aplicarDigitacao();
+  const ancora=(UI.anchorId&&C.anchor!==false)?el.querySelector(`.msg[data-id="${UI.anchorId}"]`):null;
+  el.style.paddingBottom=ancora?Math.round(el.clientHeight*0.85)+'px':'';   /* folga para o início da resposta alcançar o topo */
+  if(scroll){
+    if(ancora)el.scrollTop+=ancora.getBoundingClientRect().top-el.getBoundingClientRect().top-8;
+    else el.scrollTop=(G.msgs.length===1&&G.msgs[0].guideWelcome)?0:el.scrollHeight;
+  }
 }
 function renderAll(){renderHead();renderStatus();renderDice();renderChat()}
 function autoSize(){const t=$('#inp');t.style.height='56px';t.style.height=t.scrollHeight+'px'}
@@ -1490,7 +1629,7 @@ const LISTS=['facts'];
 function fillStudio(){
   $$('[data-bind]').forEach(el=>{let v=getP(el.dataset.bind);if(LISTS.includes(el.dataset.bind))v=(v||[]).join('\n');el.value=v==null?'':v});
 }
-function fillCfg(){
+function fillCfg(){try{updPuterSt()}catch(e){}
   $$('[data-cfg]').forEach(el=>{const k=el.dataset.cfg;if(el.type==='checkbox')el.checked=!!C[k];else el.value=C[k]==null?'':C[k]});
 }
 function hasKey(){return !!cleanKey(C.gKey)}
@@ -1594,11 +1733,11 @@ async function testConnection(){
 }
 
 /* ===== backup ===== */
-const CFG_EXPORT=['gModel','narr','heart','grModel','orModel','autoRev','audit','fs'];
+const CFG_EXPORT=['gModel','narr','heart','grModel','orModel','autoRev','audit','imgPri','typing','typeSpd','anchor','tics','fs'];
 function exportObj(){
   save(true);
   const cfg={};CFG_EXPORT.forEach(k=>cfg[k]=C[k]);
-  return {app:'isekai-engine',versao:'3.4',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',jogo:gameOf(id)}))};
+  return {app:'isekai-engine',versao:'3.4.2',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',jogo:gameOf(id)}))};
 }
 function addStoryFrom(h,kind){
   const g=migrate(h.jogo,'story'),id=h.novoId||uid();
@@ -1773,7 +1912,7 @@ const A={
   },
   exportone:async b=>{
     const id=b.dataset.id,g=gameOf(id),t=(IDX.meta[id]||{}).title||'historia';
-    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'3.4',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
+    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'3.4.2',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
     if(r!=='cancelado')toast('História '+r);
   },
   copyjson:async()=>{const ok=await copyText(JSON.stringify(exportObj()));toast(ok?'JSON copiado!':'Não foi possível copiar')},
@@ -1813,6 +1952,7 @@ $('#impfileinp').addEventListener('change',e=>{
   const r=new FileReader();r.onload=()=>{$('#imptxt').value=String(r.result).slice(0,60000);$('#impst').style.color='var(--ok)';$('#impst').textContent=`✅ Arquivo "${f.name}" carregado.`};r.readAsText(f);e.target.value='';
 });
 $('#inp').addEventListener('input',autoSize);
+document.addEventListener('click',e=>{if(TYPE.id&&e.target.closest&&e.target.closest('.msg .mb'))pularDigitacao()});
 
 /* ================= V3.4 · ARMAZÉM DE IMAGENS (OPFS → IndexedDB → memória) ================= */
 const LS_IMG='isekai_engine_img_meta';
@@ -1951,6 +2091,25 @@ function autoRecursos(c){if(!c.auto_recursos)return;const r=recursosBase(c.atrib
 function setAtributos(a){mudarChar(c=>{c.atributos_base=a;autoRecursos(c)})}
 const modoLivreAtr=c=>UI.livreAtr!==undefined?UI.livreAtr:(c.nivel>1||!dentroPB(c.atributos_base));
 
+/* ===== multiclasse rápida: 1 classe = preset exato; 2–3 = híbrido equilibrado dentro dos 27 pontos ===== */
+const presetDe=n=>{for(const l of Object.values(PRESETS))if(l[n])return l[n];return null};
+const selClasses=c=>String(c.classe||'').split(' + ').map(x=>x.trim()).filter(n=>presetDe(n)).slice(0,3);
+function distribuirHibrido(nomes){
+  const arrs=nomes.map(presetDe).filter(Boolean);
+  if(!arrs.length)return null;
+  if(arrs.length===1)return atrsDe(arrs[0]);
+  /* alvo por atributo: metade do maior valor entre as classes (preserva os atributos principais de cada uma) + metade da média */
+  const tgt=ATRS.map((_,i)=>{const v=arrs.map(a=>a[i]);return (Math.max(...v)+v.reduce((x,y)=>x+y,0)/v.length)/2});
+  const a={};ATRS.forEach(k=>a[k]=8);
+  for(let n=0;n<60;n++){
+    const resta=PB_POOL-custoPB(a);
+    const cand=ATRS.map((k,i)=>({k,i})).filter(x=>a[x.k]<15&&PB_COST[a[x.k]+1]-PB_COST[a[x.k]]<=resta);
+    if(!cand.length)break;
+    cand.sort((x,y)=>(tgt[y.i]-a[y.k])-(tgt[x.i]-a[x.k])||tgt[y.i]-tgt[x.i]);
+    a[cand[0].k]++;
+  }
+  return ajustarPointBuy(a);
+}
 /* ================= V3.4 · FICHA (componentes) ================= */
 const det=(k,sum,body,open)=>`<details data-k="${k}" ${(UI.det[k]!==undefined?UI.det[k]:open)?'open':''}><summary>${sum}</summary>${body}</details>`;
 function bilingue(alvo,o,attr){
@@ -1968,8 +2127,8 @@ function identidadeHTML(){
    +(UI.syn?`<div class="card"><b>💡 Sinergias</b><div>${formatarTextoNarrativo(UI.syn)}</div></div>`:'');
 }
 function atributosHTML(){
-  const c=G.char,t=calcularStatusTotais(c),livre=modoLivreAtr(c),usado=custoPB(c.atributos_base),resta=PB_POOL-usado;
-  let h=`<label>Preset de classe (27 pontos)</label><select data-preset><option value="">— escolher —</option>${Object.entries(PRESETS).map(([g,l])=>`<optgroup label="${g}">${Object.keys(l).map(n=>`<option ${c.classe===n?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select>`;
+  const c=G.char,t=calcularStatusTotais(c),livre=modoLivreAtr(c),usado=custoPB(c.atributos_base),resta=PB_POOL-usado,sel=selClasses(c);
+  let h=`<label>Classes — toque em até 3 (híbrido automático, 27 pontos)</label><div class="clsg">${Object.values(PRESETS).flatMap(l=>Object.keys(l)).map(n=>`<button type="button" class="cls ${sel.includes(n)?'on':''}" data-act="clsTog" data-n="${esc(n)}" aria-pressed="${sel.includes(n)}">${esc(n)}</button>`).join('')}</div><div class="hint">${sel.length?`Selecionadas (${sel.length}/3): ${esc(sel.join(' + '))}${sel.length>1?' — distribuição híbrida':' — preset exato'}`:'Nenhuma classe marcada. Use + e − abaixo para ajuste fino.'}</div>`;
   h+=`<label class="chk"><input type="checkbox" data-livre ${livre?'checked':''}> Ajuste livre (sem Point Buy, 1–99)</label>`;
   h+=livre?'':`<div class="pool ${resta<0?'neg':''}">Pontos restantes: <b>${resta}</b> / ${PB_POOL}</div>`;
   h+=ATRS.map(k=>{const v=c.atributos_base[k],mod=t.mods[k],i=ATR_INFO[k];
@@ -2053,7 +2212,7 @@ function goTab(t){UI.tab=t;UI.draft=null;if($('#sh-char').classList.contains('op
 
 /* ===== catálogo ===== */
 function renderCat(){
-  const c=G.char,cl=UI.cat||(CATALOGO[c.classe]?c.classe:'Guerreiro');UI.cat=cl;
+  const c=G.char,cl=UI.cat||(CATALOGO[selClasses(c)[0]]?selClasses(c)[0]:'Guerreiro');UI.cat=cl;
   $('#catbody').innerHTML=`<label class="chk isk"><input type="checkbox" data-isekai ${c.modo_isekai?'checked':''}> 🔓 Modo Isekai (Ignorar Requisito de Nível)</label><label>Arquétipo</label><select data-catsel>${Object.entries(PRESETS).map(([g,l])=>`<optgroup label="${g}">${Object.keys(l).map(n=>`<option ${n===cl?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select><p class="hint">Seu nível: ${c.nivel}. Habilidades acima do nível ficam 🔒 e são liberadas automaticamente.</p>`
    +CATALOGO[cl].map((h,i)=>{const tem=c.habilidades.some(x=>norm(x.nome)===norm(h.nome)),lk=!c.modo_isekai&&h.nivel_minimo>c.nivel;return `<div class="card"><b>${esc(h.nome)}</b> <span class="tag ${lk?'lk':''}">${lk?'🔒 ':''}Nvl ${h.nivel_minimo}</span><br>${habLinha(h)}<br>${esc(h.descricao)}<div class="row"><button class="btn sm ${tem?'':'pri'}" data-act="catAdd" data-i="${i}" ${tem?'disabled':''}>${tem?'✓ Na ficha':'➕ Adicionar'}</button></div></div>`}).join('');
 }
@@ -2205,12 +2364,23 @@ const abrirDraft=d=>{UI.draft=d;renderChar();$('#sh-char .sb').scrollTop=0};
 const itemPor=id=>G.char.inventario.find(i=>i.id===id);
 const A34={
   tab:b=>goTab(b.dataset.tab),goTab:b=>goTab(b.dataset.tab),
+  clsTog:b=>{
+    const n=b.dataset.n,c=G.char;let sel=selClasses(c);
+    if(sel.includes(n))sel=sel.filter(x=>x!==n);
+    else{if(sel.length>=3){toast('Máximo de 3 classes — desmarque uma antes.');return}sel.push(n)}
+    c.classe=sel.join(' + ');mirrorChar('classe');
+    const a=distribuirHibrido(sel);UI.livreAtr=false;
+    if(a)setAtributos(a);
+    save();refreshChar();
+    toast(sel.length>1?'Híbrido: '+sel.join(' + '):sel.length?'Preset: '+sel[0]:'Classes desmarcadas — atributos mantidos');
+  },
+  puterReset:()=>resetPuter(),
   hudMin:()=>{G.hud='min';UI.stOpen=false;save();renderStatus()},
   hudMax:()=>{G.hud='full';save();renderStatus()},
   hudExp:()=>{UI.stOpen=!UI.stOpen;renderStatus()},
   hudChar:()=>goTab('pers'),
   use:b=>usarHabilidade(b.dataset.n),
-  atr:b=>{const k=b.dataset.k,d=+b.dataset.d,c=G.char,a=clone(c.atributos_base),livre=modoLivreAtr(c),v=a[k]+d;if(v<(livre?1:8)||v>(livre?99:15))return;a[k]=v;if(!livre&&d>0&&custoPB(a)>PB_POOL)return;UI.livreAtr=livre;c.classe='';setAtributos(a);save();refreshChar()},
+  atr:b=>{const k=b.dataset.k,d=+b.dataset.d,c=G.char,a=clone(c.atributos_base),livre=modoLivreAtr(c),v=a[k]+d;if(v<(livre?1:8)||v>(livre?99:15))return;a[k]=v;if(!livre&&d>0&&custoPB(a)>PB_POOL)return;UI.livreAtr=livre;setAtributos(a);save();refreshChar()},
   recalc:()=>{mudarChar(c=>{c.auto_recursos=true;autoRecursos(c)});save();refreshChar()},
   translate:b=>withBtn(b,async()=>{
     const t=b.dataset.t,o=alvoObj(t);if(!o)return;
@@ -2308,7 +2478,15 @@ saveCfg();applyFs();fillCfg();fillStudio();renderAll();autoSize();checkKey();
 migrateImages().then(gcImages).catch(e=>console.warn('imagens:',e.message));
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 try{history.replaceState({ov:null},'')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  const tinha=!!navigator.serviceWorker.controller;let recarregou=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!tinha||recarregou)return;
+    if(!UI.run&&!$('#inp').value.trim()){recarregou=true;save(true);location.reload()}
+    else toast('Atualização instalada — feche e reabra o app para aplicar.');
+  });
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{}));
+}
 </script>
 </body>
 </html>
