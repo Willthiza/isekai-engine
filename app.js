@@ -133,8 +133,14 @@ function normalizeChar(raw){
 }
 function normalizeNpc(n){
   n=n||{};const nome=String(n.nome||'').trim()||'Sem nome';
+  /* ficha de RPG (V4.0): NPCs salvos em versões antigas ganham nível 1, atributos 10, sem habilidades/itens */
+  const a={};ATRS.forEach(k=>a[k]=clamp(int(n.atributos_base&&n.atributos_base[k],10),1,99));
+  const nivel=Math.max(1,int(n.nivel,1)),auto=n.auto_recursos!==undefined?!!n.auto_recursos:(n.hp_max===undefined&&n.mp_max===undefined);
+  const rb=recursosBase(a),hp_max=Math.max(1,int(n.hp_max,rb.hp+(nivel-1)*10)),mp_max=Math.max(0,int(n.mp_max,rb.mp+(nivel-1)*5));
   return {id:String(n.id||hashId('n_',nome)),nome,papel:String(n.papel||''),personalidade:String(n.personalidade||''),motivacao_ou_trauma:String(n.motivacao_ou_trauma||''),estado_emocional:String(n.estado_emocional||''),afinidade:clamp(int(n.afinidade),-100,100),
-    descricao_pt:String(n.descricao_pt||''),visual_en:String(n.visual_en||n.visual||''),presente_na_cena:!!(n.presente_na_cena!==undefined?n.presente_na_cena:n.presente),travado:!!n.travado,manual:!!n.manual,retrato:String(n.retrato||'')};
+    descricao_pt:String(n.descricao_pt||''),visual_en:String(n.visual_en||n.visual||''),presente_na_cena:!!(n.presente_na_cena!==undefined?n.presente_na_cena:n.presente),travado:!!n.travado,manual:!!n.manual,retrato:String(n.retrato||''),
+    nivel,classe:String(n.classe||''),modo_isekai:!!n.modo_isekai,auto_recursos:auto,atributos_base:a,hp_max,mp_max,hp:Math.max(0,int(n.hp,hp_max)),mp:Math.max(0,int(n.mp,mp_max)),
+    habilidades:normHabs(n.habilidades),inventario:(Array.isArray(n.inventario)?n.inventario:[]).map(normalizeItem).filter(Boolean)};
 }
 function calcularStatusTotais(p){
   const t={mods:{}};MODK.forEach(k=>t.mods[k]=0);
@@ -357,9 +363,14 @@ Equipados: ${eq.map(i=>i.nome+(i.descricao?' — '+i.descricao:'')+(modsTexto(i)
 Mochila: ${mo.map(i=>i.nome).join('; ')||'vazia'}
 Habilidades utilizáveis agora (somente estas funcionam como habilidades da ficha): ${hab.map(h=>`${h.nome} [${h.tipo}, ${h.custo_mp} MP, ${h.origem}]: ${h.descricao}`).join(' | ')||'nenhuma'}`;
 }
+/* ficha de RPG do NPC (mesmos cálculos do jogador); só vai ao contexto fora do modo Narração Livre */
+function fichaNpcTxt(n){
+  const t=calcularStatusTotais(n),hab=habilidadesDisponiveis(n),eq=n.inventario.filter(i=>i.equipado);
+  return `Nv ${n.nivel}${n.classe?' '+n.classe:''} | HP ${n.hp}/${t.hp_max} | MP ${n.mp}/${t.mp_max} | ${ATRS.map(k=>`${ATR_INFO[k][0]} ${t[k]} (${sinal(modD(t[k]))})`).join(', ')} | equipados: ${eq.map(i=>i.nome+(modsTexto(i)?' ['+modsTexto(i)+']':'')).join('; ')||'nada'} | habilidades: ${hab.map(h=>`${h.nome} [${h.tipo}, ${h.custo_mp} MP]: ${clip(h.descricao,90)}`).join(' / ')||'nenhuma'}`;
+}
 function npcBlock(){
-  const l=G.npcs.filter(n=>!n.travado||n.presente_na_cena);
-  return l.length?l.map(n=>n.presente_na_cena?`- ${n.nome} (${n.papel}) [PRESENTE] | aparência: ${n.descricao_pt||n.visual_en||'—'} | personalidade: ${n.personalidade} | motivação/trauma: ${n.motivacao_ou_trauma} | emoção: ${n.estado_emocional} | afinidade ${n.afinidade}`:`- ${n.nome} (${n.papel}) [fora de cena] | ${clip(n.personalidade,100)} | afinidade ${n.afinidade}`).join('\n'):'(nenhum NPC disponível)';
+  const l=G.npcs.filter(n=>!n.travado||n.presente_na_cena),rpg=G.studio.mode!=='livre';
+  return l.length?l.map(n=>n.presente_na_cena?`- ${n.nome} (${n.papel}) [PRESENTE] | aparência: ${n.descricao_pt||n.visual_en||'—'} | personalidade: ${n.personalidade} | motivação/trauma: ${n.motivacao_ou_trauma} | emoção: ${n.estado_emocional} | afinidade ${n.afinidade}${rpg?'\n    FICHA: '+fichaNpcTxt(n):''}`:`- ${n.nome} (${n.papel}) [fora de cena] | ${clip(n.personalidade,100)} | afinidade ${n.afinidade}`).join('\n'):'(nenhum NPC disponível)';
 }
 function worldSys(){const s=G.studio;return `${OPERADORES}\n\nAMBIENTAÇÃO & LORE:\n${s.lore||'(livre)'}\n\nENREDO: ${s.plot||'—'}\nPREMISSA: ${s.premise||'—'}\n\nCRÔNICA CUMULATIVA (resumo do que já aconteceu):\n${G.summary||'(ainda vazia)'}\n\nDIÁRIO DE FATOS CRÍTICOS (memória ativa — nunca esqueça):\n${G.facts.length?G.facts.map(f=>'- '+f).join('\n'):'(vazio)'}\n\nPERFIL DE REALIDADE — ${REAL[s.reality]}\nMODO — ${MODES[s.mode]}\nAGÊNCIA — ${AGENCY[s.agency]}\n\nPERSONAGEM DO JOGADOR:\n${charBlock()}\n\nNPCs CONHECIDOS:\n${npcBlock()}\n\nLOCAL ATUAL: ${G.local||'(definir pela cena)'}`}
 const HIST_WIN=8;
@@ -437,7 +448,8 @@ REGRAS:
 ${worldSys()}
 
 Responda SOMENTE com JSON puro neste formato:
-{"texto_jogador_revisado":"string","resultado":"fatos objetivos do que acontece (ambiente, alvo, consequências)","efeitos_sensoriais":"o que o personagem vê, ouve, sente, cheira","local":"nome curto do local atual","hp_delta":0,"mp_delta":0,"xp_ganho":0,"nome_personagem":null,"novos_itens":[],"itens_removidos":[],"npcs_presentes":["nomes"],"fatos_adicionar":[],"fatos_remover":[],"pedir_teste":null,"ganho_atributos":null,"ganho_hp_max":0,"ganho_mp_max":0}
+{"texto_jogador_revisado":"string","resultado":"fatos objetivos do que acontece (ambiente, alvo, consequências)","efeitos_sensoriais":"o que o personagem vê, ouve, sente, cheira","local":"nome curto do local atual","hp_delta":0,"mp_delta":0,"xp_ganho":0,"nome_personagem":null,"novos_itens":[],"itens_removidos":[],"npcs_presentes":["nomes"],"fatos_adicionar":[],"fatos_remover":[],"pedir_teste":null,"ganho_atributos":null,"ganho_hp_max":0,"ganho_mp_max":0,"npcs_delta":[]}
+"npcs_delta" é uma lista opcional de {"nome":"NPC presente","hp_delta":0,"mp_delta":0}: use em combate, dano, cura ou uso de habilidades por NPCs (negativo = perda), com base na FICHA de cada NPC (atributos, equipamentos, habilidades e custo de MP). NPC com HP 0 está caído. Vazio no modo Narração Livre.
 "ganho_atributos" é null ou {"forca":0,"agilidade":0,"vigor":0,"inteligencia":0,"foco":0,"carisma":0}.
 "pedir_teste" é null ou {"habilidade":"string","cd":15,"dado":"d20"} (apenas no modo D&D).`;
   const user=`HISTÓRICO RECENTE:\n${histBlock(before)}\n\nTESTE PENDENTE PEDIDO ANTES: ${G.pending?JSON.stringify(G.pending):'nenhum'}\n\n${opsBlock(um.orig)}\n\nAÇÃO DO JOGADOR (texto bruto):\n${um.orig}`;
@@ -472,6 +484,7 @@ function applyBrain(um,b){
     c.hp=clamp(c.hp+(parseInt(b.hp_delta)||0),0,t.hp_max);
     c.mp=clamp(c.mp+(parseInt(b.mp_delta)||0),0,t.mp_max);
     gainXP(Math.max(0,parseInt(b.xp_ganho)||0),b);
+    (Array.isArray(b.npcs_delta)?b.npcs_delta:[]).forEach(x=>{const n=x&&findNpc(x.nome);if(!n)return;const nt=calcularStatusTotais(n);n.hp=clamp(n.hp+(parseInt(x.hp_delta)||0),0,nt.hp_max);n.mp=clamp(n.mp+(parseInt(x.mp_delta)||0),0,nt.mp_max)});
   }
   (Array.isArray(b.novos_itens)?b.novos_itens:[]).forEach(i=>{const it=normalizeItem(i);if(it&&!c.inventario.some(x=>norm(x.nome)===norm(it.nome))){it.id=uid();it.equipado=false;c.inventario.push(it)}});
   (Array.isArray(b.itens_removidos)?b.itens_removidos:[]).forEach(i=>{const n=norm(typeof i==='string'?i:i&&i.nome);if(!n)return;let k=c.inventario.findIndex(x=>norm(x.nome)===n);if(k<0)k=c.inventario.findIndex(x=>sameName(x.nome,n));if(k>=0)c.inventario.splice(k,1)});
@@ -490,14 +503,14 @@ async function callHeart(um,before){
   const sys=`Você é o CORAÇÃO: Diretor Emocional & Psicologia de NPCs de um RPG narrativo. Trabalhe em paralelo ao Cérebro lógico.
 TAREFAS:
 1) "presentes": nomes dos NPCs que estarão na cena após a ação.
-2) "novos_npcs": crie a ficha automática de qualquer NPC marcante que apareça ou interaja e ainda não esteja registrado (nome, papel, personalidade, motivacao_ou_trauma, estado_emocional, afinidade inteira de -100 a +100 em relação ao personagem do jogador, descricao_pt: aparência em português; visual_en: tags curtas em INGLÊS com idade aparente, cabelo, olhos, corpo, roupas e detalhes marcantes para ilustração anime).
+2) "novos_npcs": crie a ficha automática de qualquer NPC marcante que apareça ou interaja e ainda não esteja registrado (nome, papel, personalidade, motivacao_ou_trauma, estado_emocional, afinidade inteira de -100 a +100 em relação ao personagem do jogador, descricao_pt: aparência em português; visual_en: tags curtas em INGLÊS com idade aparente, cabelo, olhos, corpo, roupas e detalhes marcantes para ilustração anime; e uma ficha de RPG enxuta: nivel (1 a ${G.char.nivel+2}, coerente com o papel), classe, atributos_base (Point Buy de 27 pontos, cada atributo de 8 a 15), 2 a 4 habilidades e 1 a 2 itens equipados com modificadores modestos de -2 a +3). Todos os personagens são adultos.
 3) "bussola": para cada NPC presente, uma Bússola Emocional profunda: sentimentos internos, conflitos morais, microexpressões visíveis e vínculo com o jogador. Isso é guia interno do narrador: NPCs não leem a mente do jogador, e pensamentos «...» do jogador só são percebidos por quem for alvo de telepatia (sem metagaming). Atualize "estado_emocional" e "afinidade".
 Se não houver NPCs, devolva listas vazias.
 
 ${worldSys()}
 
 Responda SOMENTE com JSON puro:
-{"presentes":["nome"],"novos_npcs":[{"nome":"","papel":"","personalidade":"","motivacao_ou_trauma":"","estado_emocional":"","afinidade":0,"descricao_pt":"","visual_en":""}],"bussola":[{"nome":"","sentimentos":"","conflitos":"","microexpressoes":"","vinculo":"","estado_emocional":"","afinidade":0}]}`;
+{"presentes":["nome"],"novos_npcs":[{"nome":"","papel":"","personalidade":"","motivacao_ou_trauma":"","estado_emocional":"","afinidade":0,"descricao_pt":"","visual_en":"","nivel":1,"classe":"","atributos_base":{"forca":10,"agilidade":10,"vigor":10,"inteligencia":10,"foco":10,"carisma":10},"habilidades":[{"nome":"","tipo":"Ativa","custo_mp":0,"descricao":""}],"inventario":[{"nome":"","descricao":"","modificadores":{"forca":0},"habilidades":[]}]}],"bussola":[{"nome":"","sentimentos":"","conflitos":"","microexpressoes":"","vinculo":"","estado_emocional":"","afinidade":0}]}`;
   const user=`HISTÓRICO RECENTE:\n${histBlock(before,6)}\n\n${opsBlock(um.orig)}\n\nAÇÃO DO JOGADOR:\n${um.orig}`;
   if(C.heart==='groq'&&cleanKey(C.grKey)){
     try{return parseJsonLoose(await openaiChat('https://api.groq.com/openai/v1/chat/completions',C.grKey,C.grModel,sys,user,'Groq',null,true))}
@@ -509,6 +522,8 @@ function findNpc(nome){return G.npcs.find(n=>sameName(n.nome,nome))}
 function addNpc(n){
   if(!n||!n.nome||findNpc(n.nome))return;
   const o=normalizeNpc(Object.assign({},n,{id:uid(),presente_na_cena:false,travado:false,manual:false,retrato:''}));
+  if(n.atributos_base)aplicarFichaNpc(o,n,{manterTexto:true});   /* Point Buy, catálogo e limites de itens */
+  else{const t=calcularStatusTotais(o);o.hp=t.hp_max;o.mp=t.mp_max}
   G.npcs.push(o);
 }
 function marcarPresentes(names){G.npcs.forEach(n=>{n.presente_na_cena=!n.travado&&names.some(x=>sameName(x,n.nome))})}
@@ -1160,12 +1175,12 @@ function msgHTML(m){
     if(m.dbg)h+=`<details class="dbg"><summary>⚙️ Bastidores do Cérebro</summary><p>${esc(m.dbg.resultado)}</p>${m.dbg.sentidos?`<p class="mut">Sentidos: ${esc(m.dbg.sentidos)}</p>`:''}<p class="mut">HP ${esc(m.dbg.hp||0)} · MP ${esc(m.dbg.mp||0)} · XP +${esc(m.dbg.xp||0)}${m.dbg.teste?` · Teste: ${esc(JSON.stringify(m.dbg.teste))}`:''}</p></details>`;
     if(m.levelUp)h+=`<div class="seal">${esc(m.levelUp)}</div>`;
     if(m.estilo)h+=`<div class="seal">✍️ Estilo: ${esc(m.estilo)} modismo(s) reescrito(s)</div>`;
-    if(m.img){const x=m.img.ref&&Img.meta()[m.img.ref];h+=`<figure>${m.img.ref?`<span data-act="view" data-id="${esc(m.img.ref)}">${imgTag(m.img.ref,'','Ilustração da cena')}</span>`:`<img src="${esc(m.img.url)}" alt="Ilustração da cena">`}<div class="seal">Diretor de Arte: ${m.img.nota==null?'—':m.img.nota}/10 • Motor: ${esc(m.img.motor)}</div><div class="row">${x?`<button class="btn sm ${x.gal?'':'pri'}" data-act="imgpin" data-id="${m.id}" ${x.gal?'disabled':''}>${x.gal?'✓ Na Galeria':'📌 Salvar na Galeria'}</button>`:''}<button class="btn sm" data-act="imgshare" data-id="${m.id}">Salvar/Compartilhar</button><button class="btn sm" data-act="imgnext" data-id="${m.id}">Refazer (Próximo Motor)</button><button class="btn sm" data-act="imgprompt" data-id="${m.id}">Copiar Prompt Visual</button></div></figure>`}
+    if(m.img){const x=m.img.ref&&Img.meta()[m.img.ref];h+=`<figure>${m.img.ref?`<span data-act="view" data-id="${esc(m.img.ref)}">${imgTag(m.img.ref,'','Ilustração da cena')}</span>`:`<img src="${esc(m.img.url)}" alt="Ilustração da cena">`}<div class="seal">${m.img.motor==='Enviada por você'?'🖼️ Imagem enviada por você':`Diretor de Arte: ${m.img.nota==null?'—':m.img.nota}/10 • Motor: ${esc(m.img.motor)}`}</div><div class="row">${x?`<button class="btn sm ${x.gal?'':'pri'}" data-act="imgpin" data-id="${m.id}" ${x.gal?'disabled':''}>${x.gal?'✓ Na Galeria':'📌 Salvar na Galeria'}</button>`:''}<button class="btn sm" data-act="imgshare" data-id="${m.id}">Salvar/Compartilhar</button><button class="btn sm pri" data-act="imgup" data-id="${m.id}">📤 Enviar minha imagem</button><button class="btn sm" data-act="imgnext" data-id="${m.id}">Refazer (Próximo Motor)</button><button class="btn sm" data-act="imgprompt" data-id="${m.id}">Copiar Prompt Visual</button></div></figure>`}
     if(m.illustrating)h+=`<div class="imgst" data-imgst="${m.id}">${esc(m.imgStatus||'')}</div>`;
     if(m.imgErr)h+=`<div class="imgst" style="color:var(--bad)">${esc(m.imgErr)}</div>`;
   }
   h+=`<div class="row">`;
-  if(!isU&&!guide)h+=`<button class="btn sm" data-act="illus" data-id="${m.id}" ${m.illustrating?'disabled':''}>🎨 Ilustrar</button>`;
+  if(!isU&&!guide)h+=`<button class="btn sm" data-act="illus" data-id="${m.id}" ${m.illustrating?'disabled':''}>🎨 Ilustrar</button>`+(m.img?'':`<button class="btn sm" data-act="imgup" data-id="${m.id}" ${m.illustrating?'disabled':''}>📤 Enviar imagem</button>`);
   if(!isU&&last&&!m.guideWelcome)h+=`<button class="btn sm" data-act="reroll">🔄 Re-rolar</button>`;
   h+=`<button class="btn sm" data-act="edit" data-id="${m.id}">✏️ Editar</button></div></div>`;
   return h;
@@ -1454,6 +1469,7 @@ const A={
   },
   illus:b=>illustrate(b.dataset.id,'new'),
   imgnext:b=>illustrate(b.dataset.id,'next'),
+  imgup:b=>{pickTarget='msg:'+b.dataset.id;$('#imgfile').click()},
   imgshare:b=>shareImg(b.dataset.id),
   imgprompt:async b=>{const m=byId(b.dataset.id);if(m&&m.img){const ok=await copyText(m.img.prompt);toast(ok?'Prompt visual copiado!':'Não foi possível copiar')}},
   aichar:b=>withBtn(b,async()=>{
@@ -1692,6 +1708,7 @@ function identidadeHTML(){
   return portrait('char',c)+`<label>Nome do Personagem</label><input data-char="nome" value="${esc(c.nome)}" placeholder="Digite o nome do seu personagem..." autocomplete="off">`
    +bilingue('char',c,'data-char')
    +`<div class="row"><button class="btn sm" data-act="aichar">✨ Criar Personagem com IA</button><button class="btn sm pri" data-act="aibuild">✨ Gerar Build Híbrida com IA</button><button class="btn sm" data-act="synergy">💡 Sugerir Sinergias</button></div>`
+   +`<div class="row"><button class="btn sm pri" data-cs-act="izCharCopy">📤 Copiar JSON do Isekai Zero</button><button class="btn sm" data-cs-act="izCharSend">🛠️ Enviar ao Modo Creator</button></div>`
    +(UI.syn?`<div class="card"><b>💡 Sinergias</b><div>${formatarTextoNarrativo(UI.syn)}</div></div>`:'');
 }
 function atributosHTML(){
@@ -1740,14 +1757,15 @@ function habEquipHTML(){
 function npcsHTML(){
   if(UI.draft&&UI.draft.type==='npc')return editorNpc();
   let h=`<div class="row"><button class="btn pri" data-act="npcNew" style="width:100%">➕ Adicionar Novo NPC</button></div>`;
-  h+=G.npcs.length?G.npcs.map(n=>`<div class="card"><div class="nh">${avatar(n.retrato,n.nome)}<div><b>${esc(n.nome)}</b> ${n.presente_na_cena?'<span class="tag">presente</span>':''}${n.travado?' <span class="tag lk">🔒 fora</span>':''}<div class="mut">${esc(n.papel)}</div></div></div><div class="aff"><i style="width:${(n.afinidade+100)/2}%"></i></div>Afinidade ${n.afinidade} · ${esc(n.estado_emocional)}<label class="chk"><input type="checkbox" data-pres="${esc(n.id)}" ${n.presente_na_cena?'checked':''}> Presente na cena</label>${det('npc-'+n.id,'Detalhes',`Personalidade: ${esc(n.personalidade)}<br>Motivação/Trauma: ${esc(n.motivacao_ou_trauma)}<br>Descrição: ${esc(n.descricao_pt||'—')}<br><span class="mut">Visual (EN): ${esc(n.visual_en||'—')}</span>`)}<div class="row"><button class="btn sm" data-act="npcEdit" data-id="${esc(n.id)}">✏️ Editar</button><button class="btn sm" data-act="npcDel" data-id="${esc(n.id)}">🗑️ Excluir</button></div></div>`).join(''):'<p class="mut">Nenhum NPC ainda. O Coração cria fichas durante o jogo, ou adicione manualmente.</p>';
+  h+=G.npcs.length?G.npcs.map(n=>`<div class="card"><div class="nh">${avatar(n.retrato,n.nome)}<div><b>${esc(n.nome)}</b> ${n.presente_na_cena?'<span class="tag">presente</span>':''}${n.travado?' <span class="tag lk">🔒 fora</span>':''}<div class="mut">${esc(n.papel)}</div></div></div>${npcStatusBars(n)}<div class="aff"><i style="width:${(n.afinidade+100)/2}%"></i></div>Afinidade ${n.afinidade} · ${esc(n.estado_emocional)}<label class="chk"><input type="checkbox" data-pres="${esc(n.id)}" ${n.presente_na_cena?'checked':''}> Presente na cena</label>${det('npc-'+n.id,'Detalhes',`Personalidade: ${esc(n.personalidade)}<br>Motivação/Trauma: ${esc(n.motivacao_ou_trauma)}<br>Descrição: ${esc(n.descricao_pt||'—')}<br><span class="mut">Visual (EN): ${esc(n.visual_en||'—')}</span><br>${npcResumo(n)}`)}<div class="row"><button class="btn sm" data-act="npcEdit" data-id="${esc(n.id)}">✏️ Editar</button><button class="btn sm" data-act="npcDel" data-id="${esc(n.id)}">🗑️ Excluir</button><button class="btn sm" data-cs-act="izNpcCopy" data-id="${esc(n.id)}">📤 JSON Isekai Zero</button><button class="btn sm" data-cs-act="izNpcSend" data-id="${esc(n.id)}">🛠️ Enviar ao Creator</button></div></div>`).join(''):'<p class="mut">Nenhum NPC ainda. O Coração cria fichas durante o jogo, ou adicione manualmente.</p>';
   return h;
 }
 function editorNpc(){
+  if(UI.sub)return npcSubEditor();
   const d=UI.draft.data;
   return `<h3 class="lh">${UI.draft.novo?'Novo':'Editar'} NPC</h3>`+portrait('draft',d)+campo('Nome','nome',d.nome)+campo('Papel','papel',d.papel)+area('Personalidade','personalidade',d.personalidade)+area('Motivação ou trauma','motivacao_ou_trauma',d.motivacao_ou_trauma)+campo('Estado emocional','estado_emocional',d.estado_emocional)
    +`<label>Afinidade: <b data-affv>${d.afinidade}</b></label><input type="range" min="-100" max="100" step="1" data-d="afinidade" value="${d.afinidade}"><label class="chk"><input type="checkbox" data-d="presente_na_cena" ${d.presente_na_cena?'checked':''}> Presente na cena</label><p class="hint">Desligar aqui trava o NPC fora de cena até você religar.</p>`
-   +bilingue('draft',d,'data-d')+rodapeEditor();
+   +bilingue('draft',d,'data-d')+npcFichaHTML(d)+rodapeEditor();
 }
 const TABS=[['pers','🧍 Personagem'],['atr','📊 Atributos'],['hab','✨ Habilidades'],['inv','🎒 Itens'],['heq','🗡️ Hab. de Equipamentos'],['npc','👥 NPCs'],['gal','🖼️ Galeria'],['mem','🧠 Memória']];
 function renderChar(){
@@ -1779,9 +1797,10 @@ function refreshChar(){
 function goTab(t){UI.tab=t;UI.draft=null;if($('#sh-char').classList.contains('open')){renderChar();$('#sh-char .sb').scrollTop=0}else openSheet('char')}
 
 /* ===== catálogo ===== */
+const catNpc=()=>!!(UI.catNpc&&UI.draft&&UI.draft.type==='npc');
 function renderCat(){
-  const c=G.char,cl=UI.cat||(CATALOGO[selClasses(c)[0]]?selClasses(c)[0]:'Guerreiro');UI.cat=cl;
-  $('#catbody').innerHTML=`<label class="chk isk"><input type="checkbox" data-isekai ${c.modo_isekai?'checked':''}> 🔓 Modo Isekai (Ignorar Requisito de Nível)</label><label>Arquétipo</label><select data-catsel>${Object.entries(PRESETS).map(([g,l])=>`<optgroup label="${g}">${Object.keys(l).map(n=>`<option ${n===cl?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select><p class="hint">Seu nível: ${c.nivel}. Habilidades acima do nível ficam 🔒 e são liberadas automaticamente.</p>`
+  const c=catNpc()?UI.draft.data:G.char,cl=UI.cat||(CATALOGO[selClasses(c)[0]]?selClasses(c)[0]:'Guerreiro');UI.cat=cl;
+  $('#catbody').innerHTML=`<label class="chk isk"><input type="checkbox" data-isekai ${c.modo_isekai?'checked':''}> 🔓 Modo Isekai (Ignorar Requisito de Nível)</label><label>Arquétipo</label><select data-catsel>${Object.entries(PRESETS).map(([g,l])=>`<optgroup label="${g}">${Object.keys(l).map(n=>`<option ${n===cl?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select><p class="hint">${catNpc()?'Nível do NPC':'Seu nível'}: ${c.nivel}. Habilidades acima do nível ficam 🔒 e são liberadas automaticamente.</p>`
    +CATALOGO[cl].map((h,i)=>{const tem=c.habilidades.some(x=>norm(x.nome)===norm(h.nome)),lk=!c.modo_isekai&&h.nivel_minimo>c.nivel;return `<div class="card"><b>${esc(h.nome)}</b> <span class="tag ${lk?'lk':''}">${lk?'🔒 ':''}Nvl ${h.nivel_minimo}</span><br>${habLinha(h)}<br>${esc(h.descricao)}<div class="row"><button class="btn sm ${tem?'':'pri'}" data-act="catAdd" data-i="${i}" ${tem?'disabled':''}>${tem?'✓ Na ficha':'➕ Adicionar'}</button></div></div>`}).join('');
 }
 
@@ -1856,6 +1875,7 @@ const infoRetrato=(t,o)=>({tipo:t==='char'?'personagem':'npc',npcId:t==='char'?u
 let pickTarget=null;
 async function importarImagem(file){
   const t=pickTarget;if(!file)return;
+  if(t&&t.startsWith('msg:')){await enviarImagemCena(t.slice(4),file);return}
   const o=t&&t!=='gal'?alvoObj(t):null;
   try{
     const png=file.type==='image/png';
@@ -1863,6 +1883,17 @@ async function importarImagem(file){
     const id=await Img.put(b,o?infoRetrato(t,o):{tipo:'cena',nome:'Importada',gal:true,historia:IDX.active});
     if(o)definirRetrato(o,id);else refreshChar();
     toast('Imagem importada');
+  }catch(e){uiAlert('Não consegui ler essa imagem: '+(e.message||e))}
+}
+/* V4.0 · imagem gerada fora do app (Meta AI, Gemini, PixAI…) vira a ilustração da cena */
+async function enviarImagemCena(mid,file){
+  const m=byId(mid);if(!m){toast('Mensagem não encontrada');return}
+  try{
+    const png=file.type==='image/png',b=await resizeBlob(file,1280,png?'image/png':'image/jpeg',0.9),bmp=await createImageBitmap(b);
+    const velho=m.img&&m.img.ref,ref=await Img.put(b,{tipo:'cena',gal:false,historia:IDX.active,nome:'Cena (enviada)'});
+    if(velho){const x=Img.meta()[velho];if(x&&!x.gal)Img.del(velho)}
+    m.img={ref,w:bmp.width,h:bmp.height,nota:null,motor:'Enviada por você',i:-1,prompt:(m.img&&m.img.prompt)||''};
+    save(true);renderChat(false);toast('Imagem da cena atualizada');
   }catch(e){uiAlert('Não consegui ler essa imagem: '+(e.message||e))}
 }
 async function gerarRetrato(t){
@@ -1928,7 +1959,7 @@ async function pickFromGallery(t){
 }
 
 /* ================= V3.4 · AÇÕES & BINDINGS ================= */
-const abrirDraft=d=>{UI.draft=d;renderChar();$('#sh-char .sb').scrollTop=0};
+const abrirDraft=d=>{UI.draft=d;UI.sub=null;UI.npcLivre=undefined;renderChar();$('#sh-char .sb').scrollTop=0};
 const itemPor=id=>G.char.inventario.find(i=>i.id===id);
 const A34={
   tab:b=>goTab(b.dataset.tab),goTab:b=>goTab(b.dataset.tab),
@@ -1957,8 +1988,8 @@ const A34={
     try{const en=await traduzirVisual(o.descricao_pt);o.visual_en=en;if(t==='char'){mirrorChar('visual_en');save()}UI.det['vis-'+t]=true;refreshChar()}catch(e){uiAlert(e.message||String(e))}
   }),
   aibuild:()=>aiBuild(),synergy:b=>withBtn(b,synergy),
-  openCat:()=>openSheet('cat'),
-  catAdd:b=>{const h=clone(CATALOGO[UI.cat][+b.dataset.i]),c=G.char;if(c.habilidades.some(x=>norm(x.nome)===norm(h.nome)))return;if(c.modo_isekai)h.livre=true;c.habilidades.push(h);emSnaps(s=>upsert(s.char.habilidades,h,'nome'));save();renderCat();refreshChar();toast(bloqueada(h,c)?`Salva: libera no nível ${h.nivel_minimo}`:'Habilidade adicionada')},
+  openCat:()=>{UI.catNpc=false;openSheet('cat')},
+  catAdd:b=>{const h=clone(CATALOGO[UI.cat][+b.dataset.i]),npc=catNpc(),c=npc?UI.draft.data:G.char;if(c.habilidades.some(x=>norm(x.nome)===norm(h.nome)))return;if(c.modo_isekai)h.livre=true;c.habilidades.push(h);if(!npc){emSnaps(s=>upsert(s.char.habilidades,h,'nome'));save()}renderCat();refreshChar();toast(bloqueada(h,c)?`Salva: libera no nível ${h.nivel_minimo}`:'Habilidade adicionada')},
   habNew:()=>abrirDraft({type:'hab',i:-1,data:{nome:'',tipo:'Ativa',custo_mp:0,descricao:''}}),
   habEdit:b=>abrirDraft({type:'hab',i:+b.dataset.i,data:clone(G.char.habilidades[+b.dataset.i])}),
   habDel:async b=>{const h=G.char.habilidades[+b.dataset.i];if(!h||!(await uiConfirm(`Remover a habilidade "${h.nome}"?`,'Remover')))return;G.char.habilidades=G.char.habilidades.filter(x=>x!==h);emSnaps(s=>s.char.habilidades=s.char.habilidades.filter(x=>x.nome!==h.nome));save();refreshChar()},
@@ -1968,7 +1999,7 @@ const A34={
   itDel:async b=>{const i=itemPor(b.dataset.id);if(!i||!(await uiConfirm(`Excluir o item "${i.nome}"?`,'Excluir')))return;mudarChar(c=>c.inventario=c.inventario.filter(x=>x!==i));emSnaps(s=>s.char.inventario=s.char.inventario.filter(x=>x.id!==i.id));save();refreshChar()},
   dHabAdd:()=>{UI.draft.data.habilidades.push({nome:'',tipo:'Ativa',custo_mp:0,descricao:''});renderChar()},
   dHabDel:b=>{UI.draft.data.habilidades.splice(+b.dataset.i,1);renderChar()},
-  dCancel:()=>{UI.draft=null;renderChar()},
+  dCancel:()=>{UI.draft=null;UI.sub=null;renderChar()},
   dSave:()=>{
     const d=UI.draft;if(!d)return;
     if(!String(d.data.nome||'').trim()){uiAlert('Dê um nome antes de salvar.');return}
@@ -1984,9 +2015,10 @@ const A34={
       const n=normalizeNpc(d.data),old=G.npcs.find(x=>x.id===n.id);
       if(G.npcs.some(x=>x.id!==n.id&&norm(x.nome)===norm(n.nome))){uiAlert('Já existe um NPC com esse nome.');return}
       if(d.novo){n.manual=true;n.travado=false}else if(old&&old.presente_na_cena!==n.presente_na_cena)n.travado=!n.presente_na_cena;
+      {const nt=calcularStatusTotais(n),cheio=d.novo||!old||old.hp>=calcularStatusTotais(old).hp_max,cheioM=d.novo||!old||old.mp>=calcularStatusTotais(old).mp_max;n.hp=cheio?nt.hp_max:Math.min(n.hp,nt.hp_max);n.mp=cheioM?nt.mp_max:Math.min(n.mp,nt.mp_max)}
       upsert(G.npcs,n,'id');emSnaps(s=>upsert(s.npcs,n,'id'));
     }
-    UI.draft=null;save(true);refreshChar();toast('Salvo');
+    UI.draft=null;UI.sub=null;save(true);refreshChar();toast('Salvo');
   },
   npcNew:()=>abrirDraft({type:'npc',novo:true,data:normalizeNpc({id:uid(),nome:'Novo NPC',presente_na_cena:true})}),
   npcEdit:b=>abrirDraft({type:'npc',data:clone(G.npcs.find(n=>n.id===b.dataset.id))}),
@@ -2015,7 +2047,7 @@ document.addEventListener('input',e=>{
   const el=e.target,ds=el.dataset;if(!ds)return;
   if(ds.char){G.char[ds.char]=el.value;save();if(ds.char==='nome')renderStatus()}
   else if(ds.d&&UI.draft){
-    const p=ds.d.split('.'),last=p.pop(),o=p.reduce((a,k)=>a[k],UI.draft.data);
+    const p=ds.d.split('.'),last=p.pop(),o=p.reduce((a,k)=>a[k],UI.sub?UI.sub.data:UI.draft.data);
     o[last]=el.type==='checkbox'?el.checked:(el.type==='number'||el.type==='range')?(el.value===''||el.value==='-'?0:int(el.value)):el.value;
     if(last==='afinidade'){const v=el.closest('.sb').querySelector('[data-affv]');if(v)v.textContent=el.value}
   }
@@ -2032,7 +2064,9 @@ document.addEventListener('change',e=>{
     G.char.classe=el.value;mirrorChar('classe');UI.livreAtr=false;setAtributos(atrsDe(v));save();refreshChar();
   }
   else if(ds.livre!==undefined){UI.livreAtr=el.checked;if(!el.checked&&!dentroPB(G.char.atributos_base)){setAtributos(ajustarPointBuy(G.char.atributos_base));save()}refreshChar()}
-  else if(ds.isekai!==undefined){G.char.modo_isekai=el.checked;mirrorChar('modo_isekai');save();renderCat();refreshChar()}
+  else if(ds.isekai!==undefined){if(catNpc())UI.draft.data.modo_isekai=el.checked;else{G.char.modo_isekai=el.checked;mirrorChar('modo_isekai');save()}renderCat();refreshChar()}
+  else if(ds.npcn){const d=UI.draft&&UI.draft.data;if(!d)return;const k=ds.npcn;d[k]=Math.max(k==='mp_max'?0:1,int(el.value,1));if(k==='nivel'){if(d.auto_recursos)autoRecursos(d)}else d.auto_recursos=false;renderChar()}
+  else if(ds.npclivre!==undefined){const d=UI.draft&&UI.draft.data;if(!d)return;UI.npcLivre=el.checked;if(!el.checked&&!dentroPB(d.atributos_base)){d.atributos_base=ajustarPointBuy(d.atributos_base);autoRecursos(d)}renderChar()}
   else if(ds.catsel!==undefined){UI.cat=el.value;renderCat()}
   else if(ds.pres){const n=G.npcs.find(x=>x.id===ds.pres);if(n){n.presente_na_cena=el.checked;n.travado=!el.checked;emSnaps(s=>upsert(s.npcs,n,'id'));save();refreshChar()}}
   else if(el.id==='datr'){$('#dmod').value=el.value?modD(calcularStatusTotais(G.char)[el.value]):0}
@@ -2041,6 +2075,136 @@ document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.datase
 $('#imgfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';importarImagem(f)});
 
 Object.assign(A,A34);
+
+/* ================= V4.0 · FICHA COMPLETA DE NPC =================
+   NPCs usam o mesmo modelo do jogador (nivel, hp/mp, atributos_base, habilidades, inventario),
+   o mesmo calcularStatusTotais() e o mesmo Catálogo de Classes. O editor trabalha sobre
+   UI.draft.data (cópia); nada é gravado na história até "💾 Salvar". Habilidades e itens
+   são editados num sub-editor (UI.sub) para não perder o rascunho do NPC. */
+const npcLivreAtr=d=>UI.npcLivre!==undefined?UI.npcLivre:(d.nivel>1||!dentroPB(d.atributos_base));
+/* barras de status do NPC visíveis no card (nível, classe, HP e MP totais) */
+function npcStatusBars(n){
+  const t=calcularStatusTotais(n);
+  return `<div class="mut" style="font-size:.8rem;margin:.2rem 0">Nv ${n.nivel}${n.classe?' · '+esc(n.classe):''}${n.hp<=0?' · <b style="color:var(--bad)">caído</b>':''}</div>${bar('HP',n.hp,t.hp_max,'hp')}${bar('MP',n.mp,t.mp_max,'mp')}`;
+}
+function npcResumo(n){
+  const t=calcularStatusTotais(n),eq=n.inventario.filter(i=>i.equipado);
+  return `<b>Ficha:</b> Nv ${n.nivel}${n.classe?' · '+esc(n.classe):''} · HP ${n.hp}/${t.hp_max} · MP ${n.mp}/${t.mp_max}<br><span class="mut">${ATRS.map(a=>ATR_INFO[a][0]+' '+t[a]).join(' · ')}</span><br>Equipados: ${esc(eq.map(i=>i.nome).join(', ')||'—')}<br>Habilidades: ${esc(habilidadesDisponiveis(n).map(h=>h.nome).join(', ')||'—')}`;
+}
+function npcAtrHTML(d){
+  const t=calcularStatusTotais(d),livre=npcLivreAtr(d),resta=PB_POOL-custoPB(d.atributos_base),sel=selClasses(d);
+  let h=`<label>Classes — toque em até 3 (híbrido automático, 27 pontos)</label><div class="clsg">${Object.values(PRESETS).flatMap(l=>Object.keys(l)).map(n=>`<button type="button" class="cls ${sel.includes(n)?'on':''}" data-act="npcClsTog" data-n="${esc(n)}" aria-pressed="${sel.includes(n)}">${esc(n)}</button>`).join('')}</div><div class="hint">${sel.length?`Selecionadas (${sel.length}/3): ${esc(sel.join(' + '))}${sel.length>1?' — distribuição híbrida':' — preset exato'}`:'Nenhuma classe marcada. Use + e − para ajuste fino.'}</div>`;
+  h+=`<label class="chk"><input type="checkbox" data-npclivre ${livre?'checked':''}> Ajuste livre (sem Point Buy, 1–99)</label>`;
+  h+=livre?'':`<div class="pool ${resta<0?'neg':''}">Pontos restantes: <b>${resta}</b> / ${PB_POOL}</div>`;
+  h+=ATRS.map(k=>{const v=d.atributos_base[k],mod=t.mods[k],i=ATR_INFO[k];
+    const maxed=!livre&&(v>=15||(PB_COST[v+1]-PB_COST[v])>resta),mined=v<=(livre?1:8);
+    return `<div class="atr"><div class="atrn"><b>${i[1]} <span class="mut">(${i[0]})</span></b>${mod?`<small class="eq">Equipamentos ${sinal(mod)} → total ${t[k]} (${sinal(modD(t[k]))})</small>`:''}</div><div class="step"><button class="ib" data-act="npcAtr" data-k="${k}" data-d="-1" ${mined?'disabled':''}>−</button><span><b>${v}</b><small>${sinal(modD(v))}</small></span><button class="ib" data-act="npcAtr" data-k="${k}" data-d="1" ${maxed?'disabled':''}>+</button></div></div>`}).join('');
+  h+=`<div class="card">HP máx total <b>${t.hp_max}</b> · MP máx total <b>${t.mp_max}</b><br><span class="mut">HP = 80 + VIG×4 (+10 por nível) · MP = 30 + (INT+FOC)×2 (+5 por nível)${d.auto_recursos?' (automático)':' (valores próprios)'}</span><div class="row"><button class="btn sm" data-act="npcRecalc">↻ Recalcular pela fórmula</button></div></div>`;
+  h+=`<div class="grid"><div><label>Nível</label><input type="number" inputmode="numeric" data-npcn="nivel" value="${d.nivel}"></div><div><label>HP máx base</label><input type="number" inputmode="numeric" data-npcn="hp_max" value="${d.hp_max}"></div><div><label>MP máx base</label><input type="number" inputmode="numeric" data-npcn="mp_max" value="${d.mp_max}"></div></div>`;
+  return h;
+}
+function npcHabHTML(d){
+  let h=`<div class="row"><button class="btn pri" data-act="npcCat">📚 Catálogo de Classes</button><button class="btn" data-act="npcHabNew">➕ Habilidade própria</button></div>`;
+  return h+(d.habilidades.length?d.habilidades.map((x,i)=>{const lk=bloqueada(x,d);return `<div class="card ${lk?'locked':''}"><b>${esc(x.nome)}</b> ${lk?`<span class="tag lk">🔒 Nvl ${x.nivel_minimo}</span>`:''}<br>${habLinha(x)} <span class="mut">${esc(x.classe||'')}</span><br>${esc(x.descricao)}<div class="row"><button class="btn sm" data-act="npcHabEdit" data-i="${i}">✏️ Editar</button><button class="btn sm" data-act="npcHabDel" data-i="${i}">🗑️</button></div></div>`}).join(''):'<p class="mut">Nenhuma habilidade ainda. Abra o catálogo, crie a sua ou use a IA.</p>');
+}
+function npcInvHTML(d){
+  const card=i=>`<div class="card"><b>${esc(i.nome)}</b>${modsTexto(i)?`<br><span class="eq">${modsTexto(i)}</span>`:''}${i.descricao?`<br><span class="mut">${esc(i.descricao)}</span>`:''}${i.habilidades.length?`<br>✦ ${i.habilidades.map(h=>esc(h.nome)).join(', ')}`:''}<div class="row"><button class="btn sm ${i.equipado?'':'pri'}" data-act="npcItEq" data-id="${esc(i.id)}">${i.equipado?'Desequipar':'Equipar'}</button><button class="btn sm" data-act="npcItEdit" data-id="${esc(i.id)}">✏️ Editar</button><button class="btn sm" data-act="npcItDel" data-id="${esc(i.id)}">🗑️</button></div></div>`;
+  const eq=d.inventario.filter(i=>i.equipado),mo=d.inventario.filter(i=>!i.equipado);
+  return `<div class="row"><button class="btn pri" data-act="npcItNew">➕ Novo item</button></div><h3 class="lh">⚔️ Equipados (${eq.length})</h3>${eq.map(card).join('')||'<p class="mut">Nada equipado.</p>'}<h3 class="lh">🎒 Mochila (${mo.length})</h3>${mo.map(card).join('')||'<p class="mut">Mochila vazia.</p>'}`;
+}
+function npcFichaHTML(d){
+  return `<h3 class="lh">⚔️ Ficha de RPG do NPC</h3><div class="row"><button class="btn pri" data-act="npcAI" style="width:100%">✨ Gerar Ficha Completa do NPC com IA</button></div><p class="hint">A IA usa nome, papel, personalidade e descrição em português para montar classe híbrida, atributos, habilidades, equipamentos e o prompt visual.</p>`
+   +det('np-atr','📊 Atributos & Multiclasse',npcAtrHTML(d),true)
+   +det('np-hab',`✨ Habilidades do NPC (${d.habilidades.length})`,npcHabHTML(d))
+   +det('np-inv',`🎒 Equipamentos & Itens (${d.inventario.length})`,npcInvHTML(d));
+}
+function npcSubEditor(){
+  const s=UI.sub,d=s.data,foot=`<div class="row"><button class="btn pri" data-act="npcSubSave">💾 Salvar</button><button class="btn" data-act="npcSubCancel">Cancelar</button></div>`;
+  if(s.type==='hab')return `<h3 class="lh">${s.i<0?'Nova':'Editar'} habilidade do NPC</h3>`+habCampos('',d)+foot;
+  return `<h3 class="lh">${s.novo?'Novo':'Editar'} item do NPC</h3>`+campo('Nome','nome',d.nome)+area('Descrição','descricao',d.descricao)
+   +`<label class="chk"><input type="checkbox" data-d="equipado" ${d.equipado?'checked':''}> Equipado</label><h3 class="lh">Modificadores</h3><div class="grid">${MODK.map(k=>`<div>${campo(ATR_LBL(k),'modificadores.'+k,d.modificadores[k],'type="number"')}</div>`).join('')}</div><h3 class="lh">Habilidades do item</h3>`
+   +d.habilidades.map((h,i)=>`<div class="card">${habCampos('habilidades.'+i+'.',h)}<div class="row"><button class="btn sm" data-act="npcSubHabDel" data-i="${i}">Remover habilidade</button></div></div>`).join('')
+   +`<div class="row"><button class="btn sm" data-act="npcSubHabAdd">➕ Adicionar habilidade</button></div>`+foot;
+}
+
+/* aplica uma ficha vinda da IA ou do Coração a um NPC, com as mesmas travas da build do jogador */
+function aplicarFichaNpc(o,j,opt){
+  opt=opt||{};
+  const a=ajustarPointBuy(j.atributos_base);
+  if(j.nivel&&!opt.manterNivel)o.nivel=clamp(int(j.nivel,o.nivel),1,Math.max(1,G.char.nivel+5));
+  if(o.nivel>1){const ord=[...ATRS].sort((x,y)=>a[y]-a[x]);let extra=(o.nivel-1)*2;for(let i=0;extra>0;i++,extra--)a[ord[i%2]]++}   /* crescimento por nível */
+  o.atributos_base=a;o.auto_recursos=true;autoRecursos(o);
+  const habs=(Array.isArray(j.habilidades)?j.habilidades:[]).map(h=>{const x=normalizeHab(h);if(!x)return null;const k=doCatalogo(x.nome);const r=k?clone(k):x;if(o.modo_isekai)r.livre=true;return r}).filter(Boolean).slice(0,6);
+  const itens=(Array.isArray(j.inventario)?j.inventario:[]).slice(0,3).map(i=>{const r=normalizeItem(i);if(!r)return null;r.id=uid();r.equipado=true;ATRS.forEach(k=>r.modificadores[k]=clamp(r.modificadores[k],-3,4));r.modificadores.hp_max=clamp(r.modificadores.hp_max,-20,40);r.modificadores.mp_max=clamp(r.modificadores.mp_max,-20,40);return r}).filter(Boolean);
+  o.habilidades=habs;o.inventario=itens;o.classe=String(j.classe||o.classe||'').slice(0,40);
+  if(j.visual_en&&(!opt.manterTexto||!o.visual_en))o.visual_en=String(j.visual_en);
+  if(j.descricao_pt&&!String(o.descricao_pt||'').trim())o.descricao_pt=String(j.descricao_pt);
+  const t=calcularStatusTotais(o);o.hp=t.hp_max;o.mp=t.mp_max;UI.npcLivre=undefined;
+}
+async function aiNpcFicha(){
+  if(busyGuard())return;
+  const draft=UI.draft,d=draft&&draft.data;if(!d)return;
+  if(!String(d.nome||'').trim()||d.nome==='Novo NPC'){uiAlert('Dê um nome ao NPC (e, de preferência, papel e descrição em português) antes de gerar a ficha.');return}
+  if((d.habilidades.length||d.inventario.length)&&!(await uiConfirm('A IA vai substituir atributos, habilidades, itens e o prompt visual deste NPC. Continuar?','Substituir')))return;
+  const myG=G;UI.run=true;
+  try{
+    setBusy('✨ Forjando a ficha do NPC…');
+    const cat=Object.entries(CATALOGO).map(([k,l])=>k+': '+l.map(h=>`${h.nome} (${h.nivel_minimo})`).join(', ')).join('\n');
+    const j=await textAI(`Você é o arquiteto de fichas de NPC de um RPG narrativo. Perfil de Realidade: ${REAL[G.studio.reality]}
+Devolva SOMENTE JSON puro:
+{"classe":"nome curto da build","atributos_base":{"forca":8,"agilidade":8,"vigor":8,"inteligencia":8,"foco":8,"carisma":8},"habilidades":[{"nome":"","tipo":"Ativa","custo_mp":5,"descricao":"","nivel_minimo":1,"classe":""}],"inventario":[{"nome":"","descricao":"","modificadores":{"hp_max":0,"mp_max":0,"forca":0,"agilidade":0,"vigor":0,"inteligencia":0,"foco":0,"carisma":0},"habilidades":[{"nome":"","tipo":"Passiva","custo_mp":0,"descricao":""}]}],"descricao_pt":"aparência em português","visual_en":"short english visual tags"}
+REGRAS: Point Buy D&D 5e com EXATAMENTE 27 pontos (cada atributo de 8 a 15; custos 8=0,9=1,10=2,11=3,12=4,13=5,14=7,15=9). 3 a 5 habilidades misturando até 3 classes, preferindo nomes do catálogo e requisitos até o nível ${d.nivel}${d.modo_isekai?' (Modo Isekai ligado: qualquer nível)':''}. 1 a 3 itens/equipamentos temáticos coerentes com o papel, modificadores modestos (-2 a +3). Coerência total com papel, personalidade, motivação e ambientação. visual_en: tags curtas em inglês (idade aparente, cabelo, olhos, corpo, roupas) para ilustração anime. Todos os personagens são adultos. Não use nomes de obras protegidas.
+CATÁLOGO (nível mínimo entre parênteses):
+${cat}`,`NPC: ${d.nome}\nPapel: ${d.papel||'—'}\nPersonalidade: ${d.personalidade||'—'}\nMotivação ou trauma: ${d.motivacao_ou_trauma||'—'}\nDescrição (PT): ${d.descricao_pt||'—'}\nNível do NPC: ${d.nivel} (nível do jogador: ${G.char.nivel})\nAmbientação: ${G.studio.lore||'(livre)'}`,{json:true,temp:0.8});
+    if(G!==myG||UI.draft!==draft)return;
+    if(!j||!j.atributos_base)throw new Error('A IA não devolveu uma ficha válida. Tente de novo.');
+    aplicarFichaNpc(d,j,{manterNivel:true});toast('Ficha do NPC gerada! Revise e toque em 💾 Salvar.');
+  }catch(e){await uiAlert(e.message||String(e))}
+  finally{UI.run=false;setBusy('');if(UI.draft===draft)renderChar()}
+}
+const npcDraft=()=>UI.draft&&UI.draft.type==='npc'?UI.draft.data:null;
+const A40={
+  npcAI:()=>aiNpcFicha(),
+  npcClsTog:b=>{
+    const d=npcDraft();if(!d)return;
+    const n=b.dataset.n;let sel=selClasses(d);
+    if(sel.includes(n))sel=sel.filter(x=>x!==n);
+    else{if(sel.length>=3){toast('Máximo de 3 classes — desmarque uma antes.');return}sel.push(n)}
+    d.classe=sel.join(' + ');UI.npcLivre=false;
+    const a=distribuirHibrido(sel);if(a){d.atributos_base=a;autoRecursos(d)}
+    renderChar();
+  },
+  npcAtr:b=>{
+    const d=npcDraft();if(!d)return;
+    const k=b.dataset.k,dl=+b.dataset.d,a=clone(d.atributos_base),livre=npcLivreAtr(d),v=a[k]+dl;
+    if(v<(livre?1:8)||v>(livre?99:15))return;a[k]=v;if(!livre&&dl>0&&custoPB(a)>PB_POOL)return;
+    UI.npcLivre=livre;d.atributos_base=a;autoRecursos(d);renderChar();
+  },
+  npcRecalc:()=>{const d=npcDraft();if(!d)return;d.auto_recursos=true;autoRecursos(d);renderChar()},
+  npcCat:()=>{if(!npcDraft())return;UI.catNpc=true;openSheet('cat')},
+  npcHabNew:()=>{UI.sub={type:'hab',i:-1,data:{nome:'',tipo:'Ativa',custo_mp:0,descricao:''}};renderChar()},
+  npcHabEdit:b=>{const d=npcDraft();if(!d)return;UI.sub={type:'hab',i:+b.dataset.i,data:clone(d.habilidades[+b.dataset.i])};renderChar()},
+  npcHabDel:async b=>{const d=npcDraft(),h=d&&d.habilidades[+b.dataset.i];if(!h||!(await uiConfirm(`Remover a habilidade "${h.nome}" deste NPC?`,'Remover')))return;d.habilidades=d.habilidades.filter(x=>x!==h);renderChar()},
+  npcItNew:()=>{UI.sub={type:'item',novo:true,data:normalizeItem({id:uid(),nome:'Novo item'})};renderChar()},
+  npcItEdit:b=>{const d=npcDraft(),i=d&&d.inventario.find(x=>x.id===b.dataset.id);if(!i)return;UI.sub={type:'item',data:clone(i)};renderChar()},
+  npcItEq:b=>{const d=npcDraft(),i=d&&d.inventario.find(x=>x.id===b.dataset.id);if(!i)return;i.equipado=!i.equipado;renderChar()},
+  npcItDel:async b=>{const d=npcDraft(),i=d&&d.inventario.find(x=>x.id===b.dataset.id);if(!i||!(await uiConfirm(`Excluir o item "${i.nome}" deste NPC?`,'Excluir')))return;d.inventario=d.inventario.filter(x=>x!==i);renderChar()},
+  npcSubHabAdd:()=>{UI.sub.data.habilidades.push({nome:'',tipo:'Ativa',custo_mp:0,descricao:''});renderChar()},
+  npcSubHabDel:b=>{UI.sub.data.habilidades.splice(+b.dataset.i,1);renderChar()},
+  npcSubCancel:()=>{UI.sub=null;renderChar()},
+  npcSubSave:()=>{
+    const s=UI.sub,d=npcDraft();if(!s||!d)return;
+    if(!String(s.data.nome||'').trim()){uiAlert('Dê um nome antes de salvar.');return}
+    if(s.type==='hab'){
+      const h=normalizeHab(s.data),old=s.i>=0?d.habilidades[s.i]:null;
+      if(d.habilidades.some(x=>x!==old&&norm(x.nome)===norm(h.nome))){uiAlert('Já existe uma habilidade com esse nome.');return}
+      if(old)d.habilidades[s.i]=h;else d.habilidades.push(h);
+    }else{const it=normalizeItem(s.data);const k=d.inventario.findIndex(x=>x.id===it.id);if(k>=0)d.inventario[k]=it;else d.inventario.push(it)}
+    UI.sub=null;renderChar();
+  }
+};
+Object.assign(A,A40);
+
 
 /* ================= BOOT ================= */
 saveCfg();applyFs();fillCfg();fillStudio();renderAll();autoSize();checkKey();

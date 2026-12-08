@@ -44,14 +44,15 @@ function countRules(t) {
 /* ---------------------------------------------------------------
    2. MODELO DE DADOS E PERSISTÊNCIA
    --------------------------------------------------------------- */
-const ATR = [['forca', 'FOR', 'strength'], ['agilidade', 'AGI', 'agility'], ['vigor', 'VIG', 'vigor'],
-  ['inteligencia', 'INT', 'intelligence'], ['sabedoria', 'SAB', 'wisdom'], ['carisma', 'CAR', 'charisma']];
+/* atributos no padrão do Stat Schema oficial do Isekai Zero (LVL, HP, MP, STR, DEX, CON, INT, WIS, CHA, ATK, AC) */
+const ATR = [['str', 'STR'], ['dex', 'DEX'], ['con', 'CON'], ['int', 'INT'], ['wis', 'WIS'], ['cha', 'CHA']];
 
 const novoChar = tipo => ({
   id: uid(), tipo, nome: '', idade: '', genero: 'o', papel: '', aparencia: '', visual_en: '',
   personalidade: '', contradicao: '', falas: '',
-  ficha: { nivel: 1, classe: '', raca: '', hp: 100, mp: 50,
-    atr: { forca: 10, agilidade: 10, vigor: 10, inteligencia: 10, sabedoria: 10, carisma: 10 },
+  ficha: { nivel: 1, classe: '', raca: '', hp: 100, hpMod: '', mp: 50, mpMod: '', atk: 10, atkMod: '', ac: 10,
+    atr: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+    mod: { str: '', dex: '', con: '', int: '', wis: '', cha: '' },
     inventario: '', habilidades: '', regras: '' }
 });
 const novoProj = nome => ({
@@ -80,7 +81,9 @@ function normalizar(p) {
   const o = Object.assign(b, p || {});
   o.vis = Object.assign(b.vis, o.vis || {}); o.assets = Object.assign(b.assets, o.assets || {});
   o.modulos = Array.isArray(o.modulos) ? o.modulos : []; o.npcs = Array.isArray(o.npcs) ? o.npcs : [];
-  const fixC = c => { const n = Object.assign(novoChar(c.tipo || 'story'), c); n.ficha = Object.assign(novoChar().ficha, c.ficha || {}); n.ficha.atr = Object.assign(novoChar().ficha.atr, (c.ficha || {}).atr || {}); return n; };
+  const fixC = c => { const n = Object.assign(novoChar(c.tipo || 'story'), c); n.ficha = Object.assign(novoChar().ficha, c.ficha || {}); const old = { forca: 'str', agilidade: 'dex', vigor: 'con', inteligencia: 'int', sabedoria: 'wis', carisma: 'cha' }, src = (c.ficha || {}).atr || {};
+    n.ficha.atr = Object.assign(novoChar().ficha.atr); Object.keys(src).forEach(k => { n.ficha.atr[old[k] || k] = src[k]; });
+    n.ficha.mod = Object.assign(novoChar().ficha.mod, (c.ficha || {}).mod || {}); return n; };
   o.npcs = o.npcs.map(fixC); o.player = fixC(Object.assign({ tipo: 'player' }, o.player || {}));
   return o;
 }
@@ -202,16 +205,20 @@ function tMods() {
 
 /* ---- Aba 3: Elenco + Fichas ---- */
 function fichaForm(pre, c) {
-  const f = c.ficha;
+  const f = c.ficha, n = (path, v, ph) => `<input type="number" inputmode="numeric" data-cs="${pre}.ficha.${path}" data-num value="${esc(v)}" placeholder="${ph || ''}">`;
   return `<details><summary>📊 Ficha / Stat Schema</summary>
-    <div class="grid3">${[['nivel', 'Nível'], ['hp', 'HP'], ['mp', 'MP']].map(([k, n]) => `<div><label>${n}</label><input type="number" inputmode="numeric" data-cs="${pre}.ficha.${k}" data-num value="${esc(f[k])}"></div>`).join('')}</div>
-    <div class="grid3">${ATR.map(([k, ab]) => `<div><label>${ab}</label><input type="number" inputmode="numeric" data-cs="${pre}.ficha.atr.${k}" data-num value="${esc(f.atr[k])}"></div>`).join('')}</div>
-    <div class="row"><button class="btn sm" data-cs-act="calc" data-p="${pre}">🧮 Calcular HP/MP (80+VIG×4 · 30+(INT+SAB)×2)</button></div>
+    <div class="grid3">${[['nivel', 'LVL'], ['ac', 'AC']].map(([k, nm]) => `<div><label>${nm}</label>${n(k, f[k])}</div>`).join('')}<div></div>
+      <div><label>HP base</label>${n('hp', f.hp)}</div><div><label>HP mod.</label>${n('hpMod', f.hpMod, '—')}</div><div></div>
+      <div><label>MP base</label>${n('mp', f.mp)}</div><div><label>MP mod.</label>${n('mpMod', f.mpMod, '—')}</div><div></div>
+      <div><label>ATK base</label>${n('atk', f.atk)}</div><div><label>ATK mod.</label>${n('atkMod', f.atkMod, '—')}</div><div></div></div>
+    <p class="hint">Atributos (base | modificador opcional)</p>
+    <div class="grid3">${ATR.map(([k, ab]) => `<div><label>${ab}</label>${n('atr.' + k, f.atr[k])}${n('mod.' + k, f.mod[k], 'mod')}</div>`).join('')}</div>
+    <div class="row"><button class="btn sm" data-cs-act="calc" data-p="${pre}">🧮 Calcular HP/MP (80+CON×4 · 30+(INT+WIS)×2)</button></div>
     <label>Classe</label><input data-cs="${pre}.ficha.classe" value="${esc(f.classe)}" autocomplete="off">
     <label>Raça</label><input data-cs="${pre}.ficha.raca" value="${esc(f.raca)}" autocomplete="off">
-    <label>Inventário (um por linha: nome | descrição)</label><textarea data-cs="${pre}.ficha.inventario" rows="3">${esc(f.inventario)}</textarea>
-    <label>Habilidades (um por linha: nome | custo | descrição)</label><textarea data-cs="${pre}.ficha.habilidades" rows="3">${esc(f.habilidades)}</textarea>
-    <label>Regras da ficha (uma por linha)</label><textarea data-cs="${pre}.ficha.regras" rows="3" placeholder="Ex.: HP 0 = inconsciente; magia custa MP">${esc(f.regras)}</textarea></details>`;
+    <label>Inventário (um por linha: nome | quantidade | equipado s/n | descrição — use \\n para quebra de linha)</label><textarea data-cs="${pre}.ficha.inventario" rows="4" placeholder="Katana de Aço-Sombra | 1 | s | Ataque +2 (DEX)">${esc(f.inventario)}</textarea>
+    <label>Habilidades (um por linha: nome | tipo | descrição)</label><textarea data-cs="${pre}.ficha.habilidades" rows="4" placeholder="Mente Desperta | Ativa / Passiva | Telepatia e imunidade mental">${esc(f.habilidades)}</textarea>
+    <label>Regras da ficha — campo "custom" (uma por linha)</label><textarea data-cs="${pre}.ficha.regras" rows="4" placeholder="Todo XP ganho é dobrado&#10;Sempre que o jogador digitar &quot;Janela de status&quot;, exiba a ficha completa">${esc(f.regras)}</textarea></details>`;
 }
 function charForm(pre, c, isNpc, i) {
   return `<label>Nome</label><input data-cs="${pre}.nome" value="${esc(c.nome)}" autocomplete="off">
@@ -235,23 +242,35 @@ function tCast() {
   ${p.npcs.map((n, i) => `<div class="card"><span class="tag">${n.tipo === 'standalone' ? 'Standalone' : 'Story Character'}</span>
     <select data-cs="npcs.${i}.tipo" style="margin-top:.4rem"><option value="story" ${n.tipo !== 'standalone' ? 'selected' : ''}>Story Character</option><option value="standalone" ${n.tipo === 'standalone' ? 'selected' : ''}>Standalone</option></select>
     ${charForm('npcs.' + i, n, true, i)}</div>`).join('')}
+  <div class="row"><button class="btn sm" data-cs-act="importCampanha" style="width:100%">⬇️ Importar personagem e NPCs da campanha ativa</button></div>
   ${p.npcs.length ? '<div class="row"><button class="btn pri" data-cs-act="copyCast" style="width:100%">📋 Copiar elenco completo (JSON)</button></div>' : ''}`;
 }
 
-/* Paste Schema JSON (esquema próprio do Engine — ver nota no exportador MCP) */
+/* Paste Schema JSON — formato oficial do Isekai Zero:
+   {"isekaiStatSchema":1,"stats":[{name,base,modifier?}],"inventory":[{name,quantity,description,equipped}],
+    "skills":[{name,description}],"custom":"texto livre"} */
+const numOrNull = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
+const stat = (name, base, mod) => { const o = { name, base: +base || 0 }, m = numOrNull(mod); if (m) o.modifier = m; return o; };
+const nl = t => String(t || '').replace(/\\n/g, '\n');
 function charJson(c) {
-  const f = c.ficha, pipe = s => lines(s).map(l => l.split('|').map(x => x.trim()));
+  const f = c.ficha, parts = s => lines(s).map(l => l.split('|').map(x => x.trim()));
+  const regras = lines(f.regras).map(l => (/^[-\[]/.test(l) ? l : '- ' + l));
+  const ident = (c.nome || f.classe || f.raca) ? [`- Identidade: ${c.nome || '—'}${(d => d.length ? ' (' + d.join(', ') + ')' : '')([c.idade ? c.idade + ' anos' : '', f.classe ? 'Classe: ' + f.classe : '', f.raca ? 'Raça: ' + f.raca : ''].filter(Boolean))}.`] : [];
   return {
-    schema: 'isekai-paste/1', type: c.tipo === 'player' ? 'player' : (c.tipo === 'standalone' ? 'standalone_character' : 'story_character'),
+    isekaiStatSchema: 1,
+    stats: [stat('LVL', f.nivel), stat('HP', f.hp, f.hpMod), stat('MP', f.mp, f.mpMod)]
+      .concat(ATR.map(([k, ab]) => stat(ab, f.atr[k], f.mod[k])), [stat('ATK', f.atk, f.atkMod), stat('AC', f.ac)]),
+    inventory: parts(f.inventario).map(a => ({ name: a[0], quantity: Math.max(1, parseInt(a[1], 10) || 1), description: nl(a.slice(3).join(' | ')), equipped: /^(s|sim|y|yes|true|1|x)$/i.test(a[2] || '') })),
+    skills: parts(f.habilidades).map(a => ({ name: a[0], description: nl(a.length > 2 ? a[1] + '\n' + a.slice(2).join(' | ') : (a[1] || '')) })),
+    custom: ident.concat(regras).join('\n') + (ident.length || regras.length ? '\n' : '')
+  };
+}
+/* versão completa (texto da ficha de personagem + schema) usada em npcs_elenco.json e no comando MCP */
+function charFull(c) {
+  return { type: c.tipo === 'player' ? 'player' : (c.tipo === 'standalone' ? 'standalone_character' : 'story_character'),
     name: c.nome, age: parseInt(c.idade, 10) || null, gender: ({ f: 'female', m: 'male', o: 'other' })[c.genero], role: c.papel,
     appearance: c.aparencia, visual_prompt_en: c.visual_en, personality: c.personalidade, internal_contradiction: c.contradicao,
-    speech_examples: lines(c.falas),
-    stats: { level: +f.nivel || 1, class: f.classe, race: f.raca, hp: +f.hp || 0, mp: +f.mp || 0,
-      attributes: Object.fromEntries(ATR.map(([k, , en]) => [en, +f.atr[k] || 0])) },
-    inventory: pipe(f.inventario).map(a => ({ name: a[0], description: a[1] || '' })),
-    skills: pipe(f.habilidades).map(a => ({ name: a[0], cost: a[1] || '', description: a.slice(2).join(' | ') })),
-    rules: lines(f.regras)
-  };
+    speech_examples: lines(c.falas), paste_schema: charJson(c) };
 }
 
 /* ---- Aba 4: Estúdio Visual & Áudio (zero tokens) ---- */
@@ -375,7 +394,7 @@ function arquivos(p) {
     '01_prompts/opening.txt': p.opening + (clean(p.hooks) ? '\n\n--- Ganchos de resposta ---\n' + lines(p.hooks).map(h => '- ' + h).join('\n') : ''),
     '01_prompts/modulos.txt': mods,
     '02_fichas_json/player_schema.json': JSON.stringify(charJson(p.player), null, 2),
-    '02_fichas_json/npcs_elenco.json': JSON.stringify(p.npcs.map(charJson), null, 2),
+    '02_fichas_json/npcs_elenco.json': JSON.stringify(p.npcs.map(charFull), null, 2),
     'exportar_isekai_zero_mcp.txt': compilarMCP(p), 'exportar_ooc.txt': compilarOOC(p)
   };
 }
@@ -473,7 +492,7 @@ Você (Claude) está conectado ao servidor MCP do ISEKAI ZERO, na conta do usuá
 2. Leia a política de conteúdo (get_content_policy) e confira o material abaixo contra o texto real da política. Todos os personagens precisam ser adultos (18+). Aponte qualquer trecho problemático ANTES de criar e sugira a reescrita; não prometa aprovação.
 3. Se o servidor oferecer ferramentas para criar/editar storyline e personagem, use-as para criar tudo como rascunho. Se oferecer só leitura, NÃO invente chamadas: devolva cada campo em um bloco separado, rotulado com o nome exato do campo do editor, pronto para colar. Quando o usuário avisar que colou, use get_my_storyline / get_my_character para conferir e relate divergências.
 4. Copie os textos literalmente (mantenha {{user}}, idioma e formatação). Não resuma nem "melhore" o conteúdo sem avisar.
-5. Os JSON abaixo usam o esquema "isekai-paste/1" do app de origem; mapeie cada campo para o Stat Schema real da conta e avise quais não têm correspondência.
+5. Os JSON abaixo já estão no formato oficial de colagem (isekaiStatSchema 1: stats, inventory, skills, custom). Aplique-os sem alterar a estrutura; se algum campo não couber, avise.
 
 ## STORYLINE — 3 camadas
 ${sec('Prompt Plot (O QUÊ · peso baixo)', p.plot)}${sec('Prompt Guidelines (O COMO · peso médio-alto)', p.guidelines)}${sec('AI Reminder (O PORQUÊ · peso altíssimo · máx. 2 frases)', p.reminder)}${sec('Opening / Prologue', p.opening)}${sec('Ganchos de resposta iniciais', lines(p.hooks).map(h => '- ' + h).join('\n'))}
@@ -481,15 +500,12 @@ ${sec('Prompt Plot (O QUÊ · peso baixo)', p.plot)}${sec('Prompt Guidelines (O 
 ${sec('Módulos', mods)}
 ## ELENCO (NPCs)
 ${sec('Resumo do elenco', cast)}
-## STAT SCHEMAS (JSON)
+## STAT SCHEMAS (formato oficial "isekaiStatSchema": 1 — um JSON por personagem, pronto para colar)
 ### Jogador
 \`\`\`json
-${JSON.stringify(charJson(p.player), null, 2)}
+${JSON.stringify(charJson(p.player))}
 \`\`\`
-### NPCs
-\`\`\`json
-${JSON.stringify(p.npcs.map(charJson), null, 2)}
-\`\`\`
+${p.npcs.map(n => `### ${n.nome || 'NPC'}\n\`\`\`json\n${JSON.stringify(charJson(n))}\n\`\`\``).join('\n')}
 
 ## ARQUIVOS PARA SUBIR MANUALMENTE (tela de rascunho)
 Ao terminar, liste estes itens e lembre o usuário de enviá-los (não consigo ler as pastas do celular):
@@ -503,7 +519,8 @@ ${L(A.animacoes, '  - video_cover.mp4 (loop SFW, ainda não vinculado)')}
 }
 function compilarOOC(p) {
   const u = (t, r) => String(t || '').replace(/\{\{\s*user\s*\}\}/gi, r);
-  const fich = c => { const f = c.ficha; return `Nome: ${u(c.nome, 'Jogador')}\nNível ${f.nivel} · ${f.raca || '—'} · ${f.classe || '—'}\nHP ${f.hp} · MP ${f.mp}\nAtributos: ${ATR.map(([k, ab]) => ab + ' ' + f.atr[k]).join(' · ')}\nInventário:\n${lines(f.inventario).map(l => '- ' + l.replace(/\s*\|\s*/g, ': ')).join('\n') || '-'}\nHabilidades:\n${lines(f.habilidades).map(l => '- ' + l.replace(/\s*\|\s*/g, ' · ')).join('\n') || '-'}\nRegras: ${lines(f.regras).join(' / ') || '-'}`; };
+  const fich = c => { const f = c.ficha, sg = x => x.name + ' ' + x.base + (x.modifier ? ' (' + (x.modifier > 0 ? '+' : '') + x.modifier + ')' : ''), j = charJson(c);
+    return `Nome: ${u(c.nome, 'Jogador')}\nStats: ${j.stats.map(sg).join(' · ')}\nInventário:\n${j.inventory.map(i => `- ${i.name} x${i.quantity}${i.equipped ? ' [equipado]' : ''}: ${i.description.replace(/\n/g, ' ')}`).join('\n') || '-'}\nHabilidades:\n${j.skills.map(k => `- ${k.name}: ${k.description.replace(/\n/g, ' · ')}`).join('\n') || '-'}\nRegras:\n${j.custom.trim() || '-'}`; };
   return `═══ CENÁRIO ═══
 ${u(p.plot, 'o jogador')}
 
@@ -540,6 +557,55 @@ function renderExport() {
 /* ---------------------------------------------------------------
    7. EVENTOS
    --------------------------------------------------------------- */
+/* ---------------------------------------------------------------
+   Ponte Modo Jogo -> Modo Creator (personagem e NPCs da campanha ativa)
+   Usa globais do app.js: G, calcularStatusTotais, modD, MODK, ATRS, modsTexto.
+   --------------------------------------------------------------- */
+const flat = t => String(t == null ? '' : t).replace(/\|/g, '/').replace(/\r/g, '').replace(/\n/g, '\\n').trim();
+function gameCharToCS(c, tipo) {
+  const t = calcularStatusTotais(c), prof = 2 + Math.floor((Math.max(1, c.nivel) - 1) / 4), m = k => t.mods[k] || '';
+  const habLinha = (h, origem) => `${flat(h.nome)} | ${flat((h.tipo || 'Ativa') + (h.custo_mp ? ' · ' + h.custo_mp + ' MP' : '') + (h.nivel_minimo > 1 ? ' · Nível mín. ' + h.nivel_minimo : '') + (origem ? ' · Item: ' + origem : ''))} | ${flat(h.descricao)}`;
+  const inv = c.inventario.map(i => {
+    const mods = MODK.filter(k => i.modificadores && i.modificadores[k]).map(k => ATR_LBL(k) + ' ' + sinal(i.modificadores[k])).join(', ');
+    const hs = (i.habilidades || []).map(h => `\nHabilidade: ${h.nome} (${h.tipo}${h.custo_mp ? ', ' + h.custo_mp + ' MP' : ''}) — ${h.descricao}`).join('');
+    return `${flat(i.nome)} | 1 | ${i.equipado ? 's' : 'n'} | ${flat(i.descricao + (mods ? '\nModificadores: ' + mods : '') + hs)}`;
+  });
+  const habs = c.habilidades.map(h => habLinha(h)).concat(c.inventario.filter(i => i.equipado).flatMap(i => (i.habilidades || []).map(h => habLinha(h, i.nome))));
+  const o = novoChar(tipo);
+  o.nome = c.nome || ''; o.aparencia = c.descricao_pt || ''; o.visual_en = c.visual_en || '';
+  Object.assign(o.ficha, {
+    nivel: c.nivel, classe: c.classe || '', hp: c.hp_max, hpMod: m('hp_max'), mp: c.mp_max, mpMod: m('mp_max'),
+    atk: prof + Math.max(modD(t.forca), modD(t.agilidade)), ac: 10 + modD(t.agilidade),
+    atr: { str: c.atributos_base.forca, dex: c.atributos_base.agilidade, con: c.atributos_base.vigor, int: c.atributos_base.inteligencia, wis: c.atributos_base.foco, cha: c.atributos_base.carisma },
+    mod: { str: m('forca'), dex: m('agilidade'), con: m('vigor'), int: m('inteligencia'), wis: m('foco'), cha: m('carisma') },
+    inventario: inv.join('\n'), habilidades: habs.join('\n'),
+    regras: [`XP atual: ${c.xp}`, c.modo_isekai ? 'Modo Isekai: habilidades liberadas desde o nível 1' : ''].filter(Boolean).join('\n')
+  });
+  return o;
+}
+function gameNpcToCS(n) {
+  const o = gameCharToCS(n, 'story');   // NPC do jogo tem a mesma ficha completa do jogador (V4.0)
+  Object.assign(o, { nome: n.nome, papel: n.papel || '', aparencia: n.descricao_pt || '', visual_en: n.visual_en || '', personalidade: n.personalidade || '', contradicao: n.motivacao_ou_trauma || '' });
+  return o;
+}
+const emCampanha = () => { if (typeof G === 'undefined' || !G || G.kind === 'guide') { toast('Abra uma campanha (não o Guia) para usar isto'); return false; } return true; };
+async function irParaElenco() {
+  ['char', 'studio'].forEach(id => { const e = W('#sh-' + id); if (e && e.classList.contains('open')) closeSheet(id, true); });
+  tab = 'cast'; setMode('creator');
+}
+async function enviarChar(c) {
+  const p = P(), pl = p.player;
+  if ((pl.nome && pl.nome !== '{{user}}' && pl.nome !== c.nome) && !(await uiConfirm(`Substituir a ficha do jogador "${pl.nome}" por "${c.nome || 'sem nome'}"?`, 'Substituir'))) return;
+  const novo = gameCharToCS(c, 'player'); novo.id = pl.id; novo.idade = pl.idade; novo.genero = pl.genero; p.player = novo;
+  persist(true); toast('Ficha enviada ao Modo Creator — preencha a idade (18+)'); await irParaElenco();
+}
+async function enviarNpc(n) {
+  const p = P(), novo = gameNpcToCS(n), i = p.npcs.findIndex(x => x.nome.trim().toLowerCase() === n.nome.trim().toLowerCase());
+  if (i >= 0) { if (!(await uiConfirm(`"${n.nome}" já está no elenco do Creator. Atualizar com os dados da campanha?`, 'Atualizar'))) return; novo.id = p.npcs[i].id; novo.ficha = p.npcs[i].ficha; novo.idade = p.npcs[i].idade; novo.genero = p.npcs[i].genero; p.npcs[i] = novo; }
+  else p.npcs.push(novo);
+  persist(true); toast(`NPC "${n.nome}" enviado — complete idade (18+) e ficha`); await irParaElenco();
+}
+
 const ACT = {
   tab: b => { tab = b.dataset.v; renderTab(); },
   baseRules: async () => { const p = P(); if (clean(p.guidelines) && !(await uiConfirm('Substituir as Guidelines atuais pelas regras-base?', 'Substituir'))) return; p.guidelines = REGRAS_BASE; persist(); renderTab(); },
@@ -547,11 +613,16 @@ const ACT = {
   addMod: () => { P().modulos.push({ id: uid(), tipo: 'core', nome: '', acontece: '', gatilho: '' }); persist(); renderTab(); },
   delMod: b => { P().modulos.splice(+b.dataset.i, 1); persist(); renderTab(); },
   upMod: b => mv(+b.dataset.i, -1), dnMod: b => mv(+b.dataset.i, 1),
+  izCharCopy: async () => { if (!emCampanha()) return; const ok = await copyText(JSON.stringify(charJson(gameCharToCS(G.char, 'player')))); toast(ok ? 'JSON do Isekai Zero copiado' : 'Falha ao copiar'); },
+  izCharSend: async () => { if (emCampanha()) await enviarChar(G.char); },
+  izNpcCopy: async b => { if (!emCampanha()) return; const n = G.npcs.find(x => x.id === b.dataset.id); if (!n) return; const ok = await copyText(JSON.stringify(charJson(gameNpcToCS(n)))); toast(ok ? 'JSON do NPC copiado' : 'Falha ao copiar'); },
+  izNpcSend: async b => { if (!emCampanha()) return; const n = G.npcs.find(x => x.id === b.dataset.id); if (n) await enviarNpc(n); },
+  importCampanha: async () => { if (!emCampanha()) return; await enviarChar(G.char); for (const n of G.npcs) await enviarNpc(n); },
   addNpc: b => { P().npcs.push(novoChar(b.dataset.t)); persist(); renderTab(); },
   delNpc: async b => { if (await uiConfirm('Remover este personagem?', 'Remover')) { P().npcs.splice(+b.dataset.i, 1); persist(); renderTab(); } },
-  calc: b => { const c = getP(P(), b.dataset.p), f = c.ficha; f.hp = 80 + (+f.atr.vigor || 0) * 4; f.mp = 30 + ((+f.atr.inteligencia || 0) + (+f.atr.sabedoria || 0)) * 2; persist(); renderTab(); },
+  calc: b => { const c = getP(P(), b.dataset.p), f = c.ficha; f.hp = 80 + (+f.atr.con || 0) * 4; f.mp = 30 + ((+f.atr.int || 0) + (+f.atr.wis || 0)) * 2; persist(); renderTab(); },
   copyJson: async b => { const ok = await copyText(JSON.stringify(charJson(getP(P(), b.dataset.p)), null, 2)); toast(ok ? 'Paste Schema JSON copiado' : 'Falha ao copiar'); },
-  copyCast: async () => { const ok = await copyText(JSON.stringify(P().npcs.map(charJson), null, 2)); toast(ok ? 'Elenco copiado' : 'Falha ao copiar'); },
+  copyCast: async () => { const ok = await copyText(JSON.stringify(P().npcs.map(charFull), null, 2)); toast(ok ? 'Elenco copiado' : 'Falha ao copiar'); },
   copy: async b => { const ok = await copyText(OUT[b.dataset.v] || ''); toast(ok ? 'Copiado ✓' : 'Falha ao copiar'); },
   newProj: async () => { const n = await uiModal({ msg: 'Nome do novo projeto:', input: true, def: '', buttons: [{ t: 'Cancelar', v: false, cancel: 1 }, { t: 'Criar', v: true, pri: 1 }] }); if (!n || !String(n).trim()) return; const p = novoProj(String(n).trim()); S.projetos[p.id] = p; S.ativo = p.id; persist(true); tab = 'story'; renderAll(); },
   delProj: async () => { if (Object.keys(S.projetos).length < 2) return toast('Mantenha ao menos um projeto'); if (!(await uiConfirm(`Excluir o rascunho "${P().nome}" deste aparelho? (A pasta no celular não é apagada.)`, 'Excluir'))) return; delete S.projetos[S.ativo]; S.ativo = Object.keys(S.projetos)[0]; persist(true); renderTab(); },
@@ -598,5 +669,5 @@ loadS(); S.projetos = Object.fromEntries(Object.entries(S.projetos).map(([k, v])
 bind();
 let m0 = 'game'; try { m0 = localStorage.getItem(LS_MODE) === 'creator' ? 'creator' : 'game'; } catch (e) {}
 setMode(m0);
-window.CreatorStudio = { setMode, compilarMCP, compilarOOC, validar, charJson };
+window.CreatorStudio = { setMode, compilarMCP, compilarOOC, validar, charJson, charFull };
 })();
