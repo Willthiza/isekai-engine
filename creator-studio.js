@@ -1,0 +1,602 @@
+/* =====================================================================
+   Isekai Engine v4.0 — creator-studio.js
+   MODO CREATOR / ESTÚDIO: criação guiada de storylines para o Isekai Zero e OOC.
+   - ZERO chamadas de IA: tudo aqui é formulário, validação e gerador de texto.
+   - 4 abas de criação + aba Projeto (pastas locais, importar/exportar).
+   - Persistência: localStorage (rascunhos) + File System Access API (pastas no celular)
+     com fallback de download de um único .json.
+   Carregar DEPOIS de app.js (usa helpers globais: $, $$, esc, toast, copyText,
+   uiModal/uiConfirm/uiAlert, deliverFile, openSheet, closeSheet).
+   Tudo fica dentro de uma IIFE para não colidir com nomes do app.js.
+   ===================================================================== */
+(function () {
+'use strict';
+
+/* ---------------------------------------------------------------
+   1. UTILIDADES
+   --------------------------------------------------------------- */
+const LS_PROJ = 'isekai_creator_v1';       // { ativo, projetos:{id:proj} }
+const LS_MODE = 'isekai_mode';             // 'game' | 'creator'
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const tok = t => Math.ceil(String(t || '').length / 4);            // estimativa grosseira de tokens
+const clean = t => String(t || '').replace(/\r/g, '').trim();
+const lines = t => clean(t).split('\n').map(s => s.trim()).filter(Boolean);
+const safeName = n => (String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/\s+/g, '_').slice(0, 60)) || 'Projeto';
+const getP = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+const setP = (o, p, v) => { const ks = p.split('.'), l = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[l] = v; };
+const W = s => { try { return $(s); } catch (e) { return null; } };
+const USER_TAG = /\{\{\s*user\s*\}\}/i;
+
+/* conta frases (para o limite rígido do AI Reminder) */
+function countSentences(t) {
+  t = clean(t); if (!t) return 0;
+  const m = t.replace(/\b(Dr|Sr|Sra|Mr|Mrs|Ms|etc|vs)\./gi, '$1').match(/[^.!?…\n]+[.!?…]+|[^.!?…\n]+$/g) || [];
+  return m.filter(s => /[\p{L}\p{N}]/u.test(s)).length;
+}
+/* conta regras numeradas / com marcador */
+function countRules(t) {
+  const L = lines(t); if (!L.length) return 0;
+  const marked = L.filter(s => /^(\d+[.)]|[-*•])\s+/.test(s)).length;
+  return marked || L.length;
+}
+
+/* ---------------------------------------------------------------
+   2. MODELO DE DADOS E PERSISTÊNCIA
+   --------------------------------------------------------------- */
+const ATR = [['forca', 'FOR', 'strength'], ['agilidade', 'AGI', 'agility'], ['vigor', 'VIG', 'vigor'],
+  ['inteligencia', 'INT', 'intelligence'], ['sabedoria', 'SAB', 'wisdom'], ['carisma', 'CAR', 'charisma']];
+
+const novoChar = tipo => ({
+  id: uid(), tipo, nome: '', idade: '', genero: 'o', papel: '', aparencia: '', visual_en: '',
+  personalidade: '', contradicao: '', falas: '',
+  ficha: { nivel: 1, classe: '', raca: '', hp: 100, mp: 50,
+    atr: { forca: 10, agilidade: 10, vigor: 10, inteligencia: 10, sabedoria: 10, carisma: 10 },
+    inventario: '', habilidades: '', regras: '' }
+});
+const novoProj = nome => ({
+  id: uid(), nome: nome || 'Novo Projeto', criado: Date.now(), atualizado: Date.now(),
+  plot: '', guidelines: '', reminder: '', opening: '', hooks: '',
+  modulos: [], npcs: [], player: Object.assign(novoChar('player'), { nome: '{{user}}' }),
+  vis: { charId: 'player', estilo: 'anime', enquad: 'full', cena: '', clima: '', musica: '', instr: '', bpm: '', movimento: '' },
+  assets: { imagens: [], trilhas: [], animacoes: [] }
+});
+
+let S = { ativo: null, projetos: {} };
+function loadS() {
+  try { const j = JSON.parse(localStorage.getItem(LS_PROJ) || 'null'); if (j && j.projetos) S = j; } catch (e) {}
+  if (!Object.keys(S.projetos).length) { const p = novoProj('Minha Storyline'); S.projetos[p.id] = p; S.ativo = p.id; }
+  if (!S.projetos[S.ativo]) S.ativo = Object.keys(S.projetos)[0];
+}
+let saveT;
+function persist(now) {
+  const run = () => { try { P().atualizado = Date.now(); localStorage.setItem(LS_PROJ, JSON.stringify(S)); } catch (e) { toast('⚠️ Sem espaço para salvar o rascunho'); } };
+  clearTimeout(saveT); if (now) run(); else saveT = setTimeout(run, 350);
+}
+const P = () => S.projetos[S.ativo];
+/* garante campos novos em projetos antigos / importados */
+function normalizar(p) {
+  const b = novoProj(p && p.nome);
+  const o = Object.assign(b, p || {});
+  o.vis = Object.assign(b.vis, o.vis || {}); o.assets = Object.assign(b.assets, o.assets || {});
+  o.modulos = Array.isArray(o.modulos) ? o.modulos : []; o.npcs = Array.isArray(o.npcs) ? o.npcs : [];
+  const fixC = c => { const n = Object.assign(novoChar(c.tipo || 'story'), c); n.ficha = Object.assign(novoChar().ficha, c.ficha || {}); n.ficha.atr = Object.assign(novoChar().ficha.atr, (c.ficha || {}).atr || {}); return n; };
+  o.npcs = o.npcs.map(fixC); o.player = fixC(Object.assign({ tipo: 'player' }, o.player || {}));
+  return o;
+}
+
+/* ---------------------------------------------------------------
+   3. MODO (Jogo / Creator)
+   --------------------------------------------------------------- */
+let tab = 'story';
+function setMode(m) {
+  document.body.classList.toggle('mode-creator', m === 'creator');
+  $$('[data-mode]').forEach(b => { const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  try { localStorage.setItem(LS_MODE, m); } catch (e) {}
+  const sub = W('#sub'); if (sub && m === 'creator') sub.textContent = '🛠️ Modo Creator · ' + (P().nome || '');
+  if (m === 'creator') renderAll(); else if (typeof renderHead === 'function') { try { renderHead(); } catch (e) {} }
+}
+
+/* ---------------------------------------------------------------
+   4. RENDER — ESQUELETO E ABAS
+   --------------------------------------------------------------- */
+const TABS = [['story', '📖 Storyline'], ['mods', '🎬 Módulos'], ['cast', '🎭 Elenco'], ['vis', '🎨 Visual/Áudio'], ['proj', '📁 Projeto']];
+function renderAll() {
+  const root = W('#creator'); if (!root) return;
+  root.innerHTML = `<div id="cs-tabs">${TABS.map(([id, l]) => `<button class="tb ${id === tab ? 'on' : ''}" data-cs-act="tab" data-v="${id}">${l}</button>`).join('')}</div>
+  <div id="cs-body" class="sb"></div>
+  <div id="cs-bar"><button class="btn" data-cs-act="saveFolder">💾 Salvar</button><button class="btn pri" data-cs-act="export">📤 Exportar / Publicar</button></div>`;
+  renderTab();
+}
+function renderTab() {
+  const b = W('#cs-body'); if (!b) return;
+  $$('#cs-tabs .tb').forEach(x => x.classList.toggle('on', x.dataset.v === tab));
+  b.innerHTML = ({ story: tStory, mods: tMods, cast: tCast, vis: tVis, proj: tProj }[tab] || tStory)();
+  if (tab === 'story') meters();
+  if (tab === 'vis') renderVisOut();
+  if (tab === 'proj') refreshFsStatus();
+}
+const F = (label, path, o = {}) => {
+  const v = esc(getP(P(), path) ?? '');
+  const id = o.id ? ` id="${o.id}"` : '';
+  const ctl = o.ta === false
+    ? `<input${id} data-cs="${path}" value="${v}" placeholder="${esc(o.ph || '')}" ${o.type ? `type="${o.type}" inputmode="numeric"` : ''} autocomplete="off">`
+    : `<textarea${id} data-cs="${path}" rows="${o.rows || 4}" placeholder="${esc(o.ph || '')}" class="${o.big ? 'big' : ''}">${v}</textarea>`;
+  return `<label>${label}</label>${ctl}${o.meter ? `<div class="meter" id="${o.meter}"></div>` : ''}${o.hint ? `<p class="hint">${o.hint}</p>` : ''}`;
+};
+
+/* ---- Aba 1: Storyline (3 camadas) ---- */
+function tStory() {
+  return `<p class="hint">Arquitetura de 3 camadas: o <b>Plot</b> diz O QUÊ, as <b>Guidelines</b> dizem COMO e o <b>AI Reminder</b> repete o PORQUÊ no fim do contexto. Quanto mais curto o texto, mais peso ele ganha.</p>
+  <div class="card"><span class="tag">Peso baixo</span> <b>1 · Prompt Plot — O QUÊ</b>
+  ${F('Mundo, conflito e situação inicial (use {{user}} para o protagonista)', 'plot', { id: 'cs-plot', rows: 7, big: 1, ph: 'Mundo, facção, conflito central. Ex.: Em Valdoria, {{user}} acorda sem memória enquanto…', meter: 'm-plot' })}</div>
+  <div class="card"><span class="tag">Peso médio-alto</span> <b>2 · Prompt Guidelines — O COMO</b>
+  ${F('5 a 6 regras claras', 'guidelines', { id: 'cs-gl', rows: 8, big: 1, ph: '1. Player Agency is Sacred…', meter: 'm-gl' })}
+  <div class="row"><button class="btn sm" data-cs-act="baseRules">✨ Inserir regras-base</button></div></div>
+  <div class="card"><span class="tag">Peso altíssimo</span> <b>3 · AI Reminder — O PORQUÊ</b>
+  ${F('No máximo 2 frases', 'reminder', { id: 'cs-rm', rows: 3, ph: 'Ex.: Conduza uma tragédia sombria em que cada escolha de {{user}} cobra um preço. Nunca decida pelo jogador.', meter: 'm-rm' })}</div>
+  <div class="card"><b>4 · Opening / Prologue</b>
+  ${F('Primeira mensagem (não escreva ações nem falas de {{user}})', 'opening', { id: 'cs-op', rows: 7, big: 1, ph: 'Cena de abertura…', meter: 'm-op' })}
+  ${F('Ganchos de resposta iniciais (um por linha)', 'hooks', { rows: 4, ph: 'Examinar o estranho amuleto\nPerguntar onde estou\nSair em silêncio da sala' })}</div>
+  <div class="row"><button class="btn pri" data-cs-act="validate" style="width:100%">✅ Validar Checklist</button></div>
+  <div id="cs-check"></div>`;
+}
+function meters() {
+  const p = P(), set = (id, html) => { const e = W('#' + id); if (e) e.innerHTML = html; };
+  const u = USER_TAG.test(p.plot);
+  set('m-plot', `~${tok(p.plot)} tokens · {{user}} ${u ? '<b style="color:var(--ok)">✓</b>' : '<b style="color:var(--bad)">✗ obrigatório</b>'}`);
+  const r = countRules(p.guidelines);
+  set('m-gl', `~${tok(p.guidelines)} tokens · ${r} regra(s) ${r >= 5 && r <= 6 ? '<b style="color:var(--ok)">✓</b>' : '<b style="color:var(--bad)">(ideal: 5 a 6)</b>'}`);
+  const s = countSentences(p.reminder), bad = s > 2;
+  set('m-rm', `<b style="color:${bad ? 'var(--bad)' : s ? 'var(--ok)' : 'var(--mut)'}">${s}/2 frases</b>${bad ? ' — ⛔ reduza: acima de 2 frases o reminder perde força' : ''} · ~${tok(p.reminder)} tokens`);
+  set('m-op', `~${tok(p.opening)} tokens`);
+}
+const REGRAS_BASE = `1. Player Agency is Sacred: never write {{user}}'s actions, words, thoughts or decisions. End every turn by handing control back.
+2. No plot armor: {{user}}, allies and enemies can be hurt, fail or die. Consequences are real and persistent.
+3. NPCs have their own goals, flaws and contradictions; they never exist only to serve {{user}}.
+4. Show, don't tell: use concrete senses and actions instead of summaries and exposition dumps.
+5. Always move the scene forward with a new detail, complication or choice; never stall.
+6. Keep continuity: remember names, wounds, promises and facts already established.`;
+
+function validar() {
+  const p = P(), R = [];
+  const add = (st, txt) => R.push({ st, txt });
+  add(clean(p.plot) ? (USER_TAG.test(p.plot) ? 'ok' : 'bad') : 'bad', clean(p.plot) ? (USER_TAG.test(p.plot) ? 'Plot usa a tag {{user}}.' : 'Plot não usa {{user}} (obrigatório).') : 'Plot está vazio.');
+  if (tok(p.plot) > 700) add('warn', `Plot longo (~${tok(p.plot)} tokens). Camada de peso baixo: enxugue o que não for essencial.`);
+  const rc = countRules(p.guidelines);
+  add(rc >= 5 && rc <= 6 ? 'ok' : (rc < 5 ? 'bad' : 'warn'), `Guidelines com ${rc} regra(s) (ideal 5 a 6).`);
+  add(/player\s+agency\s+is\s+sacred/i.test(p.guidelines) ? 'ok' : 'bad', /player\s+agency\s+is\s+sacred/i.test(p.guidelines) ? 'Regra "Player Agency is Sacred" presente.' : 'Falta a regra "Player Agency is Sacred".');
+  add(/plot\s+armor/i.test(p.guidelines) ? 'ok' : 'bad', /plot\s+armor/i.test(p.guidelines) ? 'Proibição de plot armor presente.' : 'Falta proibir "plot armor" nas Guidelines.');
+  const s = countSentences(p.reminder);
+  add(!clean(p.reminder) ? 'bad' : s <= 2 ? 'ok' : 'bad', !clean(p.reminder) ? 'AI Reminder está vazio.' : s <= 2 ? `AI Reminder com ${s} frase(s) (limite 2).` : `AI Reminder tem ${s} frases — o limite é 2.`);
+  if (clean(p.reminder) && tok(p.reminder) >= tok(p.guidelines)) add('warn', 'O Reminder deveria ser bem menor que as Guidelines.');
+  add(clean(p.opening) ? 'ok' : 'bad', clean(p.opening) ? 'Opening preenchido.' : 'Opening / Prologue está vazio.');
+  if (lines(p.hooks).length < 2) add('warn', 'Inclua ao menos 2 ganchos de resposta iniciais.');
+  if (!p.modulos.some(m => m.tipo === 'core')) add('warn', 'Nenhum módulo Core Plot cadastrado.');
+  p.modulos.filter(m => !clean(m.gatilho)).forEach(m => add('warn', `Módulo "${m.nome || '(sem nome)'}" sem gatilho (trigger).`));
+  if (!p.npcs.length) add('warn', 'Nenhum NPC no elenco.');
+  [p.player].concat(p.npcs).forEach(c => {
+    if (c === p.player && !clean(c.aparencia) && !clean(c.visual_en)) return;
+    const a = parseInt(c.idade, 10);
+    if (!(a >= 18)) add('warn', `${c.nome || '(sem nome)'}: declare idade adulta (18+). A plataforma recusa personagens que pareçam menores.`);
+  });
+  const bad = R.filter(r => r.st === 'bad').length, warn = R.filter(r => r.st === 'warn').length;
+  const ic = { ok: '✅', bad: '❌', warn: '⚠️' };
+  return `<div class="card"><b>${bad ? '❌ ' + bad + ' item(ns) a corrigir' : '✅ Checklist básico OK'}${warn ? ' · ⚠️ ' + warn + ' aviso(s)' : ''}</b>
+    ${R.map(r => `<div class="ck ${r.st}">${ic[r.st]} ${esc(r.txt)}</div>`).join('')}
+    <p class="hint">Este checklist confere a estrutura; a aprovação final é da moderação da plataforma.</p></div>`;
+}
+
+/* ---- Aba 2: Módulos de cena ---- */
+const MOD_TIPOS = [['core', 'Core Plot'], ['side', 'Side Quest'], ['romance', 'Romance/Bonding']];
+function tMods() {
+  const L = P().modulos;
+  return `<p class="hint">Módulos são blocos de história que a IA só ativa quando o gatilho acontece. Mantenha cada um curto.</p>
+  <div class="row"><button class="btn pri" data-cs-act="addMod" style="width:100%">➕ Novo módulo de cena</button></div>
+  ${L.map((m, i) => `<div class="card"><div class="row" style="margin:0"><select data-cs="modulos.${i}.tipo">${MOD_TIPOS.map(([v, n]) => `<option value="${v}" ${m.tipo === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <label>Nome</label><input data-cs="modulos.${i}.nome" value="${esc(m.nome)}" autocomplete="off">
+    <label>O que acontece</label><textarea data-cs="modulos.${i}.acontece" rows="4">${esc(m.acontece)}</textarea>
+    <label>Gatilho (Trigger)</label><textarea data-cs="modulos.${i}.gatilho" rows="2" placeholder="Quando/por que este módulo entra em cena">${esc(m.gatilho)}</textarea>
+    <div class="row"><button class="btn sm" data-cs-act="upMod" data-i="${i}">⬆️</button><button class="btn sm" data-cs-act="dnMod" data-i="${i}">⬇️</button><button class="btn sm" data-cs-act="delMod" data-i="${i}" style="border-color:var(--bad);color:var(--bad)">🗑️ Remover</button></div></div>`).join('') || '<p class="mut">Nenhum módulo ainda.</p>'}`;
+}
+
+/* ---- Aba 3: Elenco + Fichas ---- */
+function fichaForm(pre, c) {
+  const f = c.ficha;
+  return `<details><summary>📊 Ficha / Stat Schema</summary>
+    <div class="grid3">${[['nivel', 'Nível'], ['hp', 'HP'], ['mp', 'MP']].map(([k, n]) => `<div><label>${n}</label><input type="number" inputmode="numeric" data-cs="${pre}.ficha.${k}" data-num value="${esc(f[k])}"></div>`).join('')}</div>
+    <div class="grid3">${ATR.map(([k, ab]) => `<div><label>${ab}</label><input type="number" inputmode="numeric" data-cs="${pre}.ficha.atr.${k}" data-num value="${esc(f.atr[k])}"></div>`).join('')}</div>
+    <div class="row"><button class="btn sm" data-cs-act="calc" data-p="${pre}">🧮 Calcular HP/MP (80+VIG×4 · 30+(INT+SAB)×2)</button></div>
+    <label>Classe</label><input data-cs="${pre}.ficha.classe" value="${esc(f.classe)}" autocomplete="off">
+    <label>Raça</label><input data-cs="${pre}.ficha.raca" value="${esc(f.raca)}" autocomplete="off">
+    <label>Inventário (um por linha: nome | descrição)</label><textarea data-cs="${pre}.ficha.inventario" rows="3">${esc(f.inventario)}</textarea>
+    <label>Habilidades (um por linha: nome | custo | descrição)</label><textarea data-cs="${pre}.ficha.habilidades" rows="3">${esc(f.habilidades)}</textarea>
+    <label>Regras da ficha (uma por linha)</label><textarea data-cs="${pre}.ficha.regras" rows="3" placeholder="Ex.: HP 0 = inconsciente; magia custa MP">${esc(f.regras)}</textarea></details>`;
+}
+function charForm(pre, c, isNpc, i) {
+  return `<label>Nome</label><input data-cs="${pre}.nome" value="${esc(c.nome)}" autocomplete="off">
+  <div class="grid3"><div><label>Idade (18+)</label><input data-cs="${pre}.idade" value="${esc(c.idade)}" inputmode="numeric" autocomplete="off"></div>
+  <div><label>Gênero</label><select data-cs="${pre}.genero"><option value="f" ${c.genero === 'f' ? 'selected' : ''}>Fem.</option><option value="m" ${c.genero === 'm' ? 'selected' : ''}>Masc.</option><option value="o" ${c.genero === 'o' ? 'selected' : ''}>Outro</option></select></div>
+  <div><label>Papel</label><input data-cs="${pre}.papel" value="${esc(c.papel)}" autocomplete="off"></div></div>
+  <label>Aparência (PT)</label><textarea data-cs="${pre}.aparencia" rows="2">${esc(c.aparencia)}</textarea>
+  <label>Visual EN (usado nos prompts de imagem)</label><textarea data-cs="${pre}.visual_en" rows="2" placeholder="silver hair, red eyes, black coat…">${esc(c.visual_en)}</textarea>
+  <label>Personalidade</label><textarea data-cs="${pre}.personalidade" rows="2">${esc(c.personalidade)}</textarea>
+  <label>Contradição interna</label><textarea data-cs="${pre}.contradicao" rows="2" placeholder="Ex.: protege os fracos, mas despreza a própria fraqueza">${esc(c.contradicao)}</textarea>
+  <label>Exemplos de fala (um por linha)</label><textarea data-cs="${pre}.falas" rows="3">${esc(c.falas)}</textarea>
+  ${fichaForm(pre, c)}
+  <div class="row"><button class="btn sm pri" data-cs-act="copyJson" data-p="${pre}">📋 Copiar Paste Schema JSON</button>${isNpc ? `<button class="btn sm" data-cs-act="delNpc" data-i="${i}" style="border-color:var(--bad);color:var(--bad)">🗑️ Remover</button>` : ''}</div>`;
+}
+function tCast() {
+  const p = P();
+  return `<div class="card"><b>🧑 Ficha do Jogador ({{user}})</b>${charForm('player', p.player, false)}</div>
+  <h3 class="lh">🎭 Elenco (${p.npcs.length})</h3>
+  <div class="row"><button class="btn pri" data-cs-act="addNpc" data-t="story" style="flex:1">➕ Story Character</button><button class="btn" data-cs-act="addNpc" data-t="standalone" style="flex:1">➕ Standalone</button></div>
+  <p class="hint"><b>Story Character</b>: vive só dentro desta storyline. <b>Standalone</b>: personagem independente, reutilizável em outras histórias.</p>
+  ${p.npcs.map((n, i) => `<div class="card"><span class="tag">${n.tipo === 'standalone' ? 'Standalone' : 'Story Character'}</span>
+    <select data-cs="npcs.${i}.tipo" style="margin-top:.4rem"><option value="story" ${n.tipo !== 'standalone' ? 'selected' : ''}>Story Character</option><option value="standalone" ${n.tipo === 'standalone' ? 'selected' : ''}>Standalone</option></select>
+    ${charForm('npcs.' + i, n, true, i)}</div>`).join('')}
+  ${p.npcs.length ? '<div class="row"><button class="btn pri" data-cs-act="copyCast" style="width:100%">📋 Copiar elenco completo (JSON)</button></div>' : ''}`;
+}
+
+/* Paste Schema JSON (esquema próprio do Engine — ver nota no exportador MCP) */
+function charJson(c) {
+  const f = c.ficha, pipe = s => lines(s).map(l => l.split('|').map(x => x.trim()));
+  return {
+    schema: 'isekai-paste/1', type: c.tipo === 'player' ? 'player' : (c.tipo === 'standalone' ? 'standalone_character' : 'story_character'),
+    name: c.nome, age: parseInt(c.idade, 10) || null, gender: ({ f: 'female', m: 'male', o: 'other' })[c.genero], role: c.papel,
+    appearance: c.aparencia, visual_prompt_en: c.visual_en, personality: c.personalidade, internal_contradiction: c.contradicao,
+    speech_examples: lines(c.falas),
+    stats: { level: +f.nivel || 1, class: f.classe, race: f.raca, hp: +f.hp || 0, mp: +f.mp || 0,
+      attributes: Object.fromEntries(ATR.map(([k, , en]) => [en, +f.atr[k] || 0])) },
+    inventory: pipe(f.inventario).map(a => ({ name: a[0], description: a[1] || '' })),
+    skills: pipe(f.habilidades).map(a => ({ name: a[0], cost: a[1] || '', description: a.slice(2).join(' | ') })),
+    rules: lines(f.regras)
+  };
+}
+
+/* ---- Aba 4: Estúdio Visual & Áudio (zero tokens) ---- */
+const OUT = {};   // id -> texto (para os botões Copiar)
+function tVis() {
+  const p = P(), v = p.vis, all = [['player', '🧑 Jogador']].concat(p.npcs.map(n => [n.id, '🎭 ' + (n.nome || 'NPC sem nome')]));
+  const sel = (path, opts, cur) => `<select data-cs="${path}">${opts.map(([a, b]) => `<option value="${a}" ${cur === a ? 'selected' : ''}>${b}</option>`).join('')}</select>`;
+  return `<p class="hint">🪙 Zero tokens: nada aqui chama IA. Copie o prompt, gere a arte/áudio na ferramenta externa e salve o arquivo na pasta do projeto.</p>
+  <div class="card"><b>Personagem e estilo</b>
+  <label>Personagem</label>${sel('vis.charId', all, v.charId)}
+  <label>Estilo</label>${sel('vis.estilo', [['anime', 'Anime key visual'], ['semi', 'Semi-realista'], ['paint', 'Pintura de fantasia']], v.estilo)}
+  <label>Enquadramento</label>${sel('vis.enquad', [['full', 'Corpo inteiro'], ['waist', 'Da cintura para cima'], ['bust', 'Busto / retrato']], v.enquad)}
+  <label>Cenário / ambiente (EN, opcional)</label><input data-cs="vis.cena" value="${esc(v.cena)}" placeholder="ruined temple at dusk" autocomplete="off"></div>
+  <div class="card"><b>Áudio e vídeo</b>
+  <label>Clima da trilha (EN)</label><input data-cs="vis.clima" value="${esc(v.clima)}" placeholder="melancholic, mysterious" autocomplete="off">
+  <label>Gênero musical (EN)</label><input data-cs="vis.musica" value="${esc(v.musica)}" placeholder="orchestral fantasy ambient" autocomplete="off">
+  <label>Instrumentos (EN)</label><input data-cs="vis.instr" value="${esc(v.instr)}" placeholder="solo piano, soft strings, harp" autocomplete="off">
+  <label>BPM (opcional)</label><input data-cs="vis.bpm" value="${esc(v.bpm)}" inputmode="numeric" autocomplete="off">
+  <label>Movimento do vídeo (EN, opcional)</label><input data-cs="vis.movimento" value="${esc(v.movimento)}" placeholder="hair and cloak sway in the wind, drifting embers" autocomplete="off"></div>
+  <div id="cs-visout"></div>
+  <details><summary>🖼️ Imagens locais do projeto</summary><div id="cs-gal"></div>
+  <div class="row"><button class="btn sm" data-cs-act="linkImages">🔗 Vincular / atualizar da pasta</button><button class="btn sm" data-cs-act="addImages">➕ Adicionar imagens</button></div>
+  <input type="file" id="cs-imgin" accept="image/*" multiple hidden></details>`;
+}
+const outCard = (id, titulo, txt, extra = '') => { OUT[id] = txt; return `<div class="card"><b>${titulo}</b><pre class="pre">${esc(txt)}</pre><div class="row"><button class="btn sm pri" data-cs-act="copy" data-v="${id}">📋 Copiar</button>${extra}</div></div>`; };
+function charForVis() { const p = P(); return p.vis.charId === 'player' ? p.player : (p.npcs.find(n => n.id === p.vis.charId) || p.player); }
+function renderVisOut() {
+  const el = W('#cs-visout'); if (!el) return;
+  const p = P(), v = p.vis, c = charForVis();
+  const nome = c.nome && c.nome !== '{{user}}' ? c.nome : 'the protagonist';
+  const look = clean(c.visual_en || c.aparencia) || 'distinctive outfit and hairstyle (describe in Visual EN)';
+  const style = { anime: 'anime key visual, crisp lineart, cel shading', semi: 'semi-realistic digital painting, detailed lighting', paint: 'fantasy concept art painting, rich brushwork' }[v.estilo];
+  const frame = { full: 'full-body standing pose, vertical 2:3 composition', waist: 'waist-up portrait, vertical 3:4 composition', bust: 'bust-up portrait, centered, vertical 3:4 composition' }[v.enquad];
+  const age = parseInt(c.idade, 10) >= 18 ? `an adult (${parseInt(c.idade, 10)} years old)` : 'an adult';
+  const g = { f: '1girl', m: '1boy', o: '1other' }[c.genero];
+  const tagsRaw = look.split(/[,.;]+/).map(s => s.trim()).filter(Boolean);
+  const tags = tagsRaw.map((t, i) => i < 3 ? `(${t}:1.15)` : t).join(', ');
+  const scene = clean(v.cena);
+  const natural = `Create a high-quality ${style} illustration of ${nome}, ${age}. ${look}. ${scene ? 'Setting: ' + scene + '. ' : ''}${frame}. Consistent character design, clean composition, soft cinematic lighting, no text, no watermark, safe for work.`;
+  const tagP = `masterpiece, best quality, ${g}, solo, adult, ${tags}${scene ? ', ' + scene : ''}, looking at viewer, (detailed eyes:1.1), (clean lineart:1.1), ${v.estilo === 'anime' ? 'cel shading, anime style' : v.estilo === 'semi' ? 'semi-realistic, detailed shading' : 'fantasy art, painterly'}, ${v.enquad === 'full' ? 'full body' : v.enquad === 'waist' ? 'upper body' : 'portrait'}`;
+  const neg = 'lowres, worst quality, low quality, bad anatomy, bad hands, extra fingers, missing fingers, extra limbs, deformed, blurry, jpeg artifacts, watermark, text, signature, cropped, child, underage, young';
+  const exprs = [['neutral', 'neutral calm expression, mouth closed'], ['smiling', 'warm gentle smile, eyes slightly curved'], ['angry', 'angry expression, furrowed brows, sharp glare'], ['surprised', 'surprised expression, wide eyes, mouth slightly open']];
+  const spBase = `Visual novel character sprite of ${nome}, ${age}. ${look}. Same face, same hairstyle and same outfit in every variation, front-facing bust-up, centered, plain flat light-gray background, ${style}, no text, safe for work.`;
+  let h = outCard('nat', '🗣️ Linguagem Natural <small class="mut">(Meta AI · Gemini · Bing Image Creator)</small>', natural)
+    + outCard('tag', '🏷️ Tags & Pesos <small class="mut">(PixAI · SeaArt · Perchance)</small>', tagP)
+    + outCard('neg', '🚫 Negative Prompt', neg)
+    + `<h3 class="lh">🎭 Pacote de Sprites (Visual Novel)</h3><p class="hint">Gere o neutro primeiro; nas demais, peça "mesmo personagem da imagem anterior" para manter o rosto.</p>`;
+  exprs.forEach(([k, d]) => {
+    const nat = `${spBase} Expression: ${d}.`;
+    const tg = `masterpiece, best quality, ${g}, solo, adult, ${tags}, ${d}, upper body, simple background, flat gray background, front view, ${v.estilo === 'anime' ? 'anime style' : 'detailed'}`;
+    OUT['sp-' + k + '-t'] = tg;
+    h += outCard('sp-' + k, '🙂 Sprite · ' + k, nat, `<button class="btn sm" data-cs-act="copy" data-v="sp-${k}-t">📋 Copiar (tags)</button>`);
+  });
+  const bpm = parseInt(v.bpm, 10);
+  const suno = `${v.musica || 'orchestral fantasy ambient'}, ${v.clima || 'atmospheric, emotional'}, ${v.instr || 'soft strings, piano'}${bpm ? ', ' + bpm + ' BPM' : ''}, instrumental, no vocals, seamless loop, steady dynamics, no fade-out, no abrupt ending, background music for a visual novel`;
+  const sunoLy = `[Instrumental]\n[Loopable ambient theme — constant energy, no final cadence, ends where it begins]`;
+  const mov = clean(v.movimento) || 'gentle hair and clothing sway in a soft breeze, floating light particles, subtle ambient light flicker, slow natural breathing';
+  const vid = `Animate the provided illustration of ${nome} as a short seamless loop. Subtle ambient motion only: ${mov}. Static camera, no cuts, no scene change, character stays in the same pose, consistent face and outfit, 5 seconds, safe for work.`;
+  const vneg = 'camera shake, zoom, morphing, face distortion, extra limbs, flicker artifacts, text, watermark, nudity, gore';
+  h += `<h3 class="lh">🎵 Áudio & 🎬 Vídeo Loop</h3>`
+    + outCard('suno', '🎵 Suno / Udio — estilo', suno) + outCard('sunoly', '🎵 Suno / Udio — letra/meta', sunoLy)
+    + outCard('vid', '🎬 Kling / PixVerse — Video Cover SFW', vid) + outCard('vneg', '🎬 Negative do vídeo', vneg)
+    + `<p class="hint">Salve a trilha em <code>04_trilha_sonora/</code> e o vídeo em <code>05_animacoes/video_cover.mp4</code>.</p>`;
+  el.innerHTML = h;
+}
+
+/* ---- Aba 5: Projeto ---- */
+function tProj() {
+  const p = P();
+  return `<div class="card"><b>Projeto ativo</b>
+  <select data-cs-sel="proj">${Object.values(S.projetos).map(x => `<option value="${x.id}" ${x.id === S.ativo ? 'selected' : ''}>${esc(x.nome || '(sem nome)')}</option>`).join('')}</select>
+  <label>Nome do projeto (vira o nome da pasta)</label><input data-cs="nome" value="${esc(p.nome)}" autocomplete="off">
+  <div class="row"><button class="btn sm pri" data-cs-act="newProj">➕ Novo</button><button class="btn sm" data-cs-act="delProj" style="border-color:var(--bad);color:var(--bad)">🗑️ Excluir</button></div></div>
+  <div class="card"><b>📂 Pasta no celular</b>
+  <p class="hint" id="cs-fsst"></p>
+  <div class="row"><button class="btn sm" data-cs-act="pickBase">📁 Escolher pasta base</button><button class="btn sm pri" data-cs-act="saveFolder">💾 Salvar projeto na pasta</button></div>
+  <div class="row"><button class="btn sm" data-cs-act="loadFolder">📂 Carregar da pasta</button></div><div id="cs-projlist"></div>
+  <p class="hint">Estrutura criada: <code>${esc(safeName(p.nome))}/01_prompts · 02_fichas_json · 03_imagens · 04_trilha_sonora · 05_animacoes · projeto_mestre.json</code></p></div>
+  <div class="card"><b>⬇️ Plano B (sem acesso a pastas)</b>
+  <div class="row"><button class="btn sm" data-cs-act="dlMaster">⬇️ Baixar projeto (.json único)</button><button class="btn sm" data-cs-act="openMaster">⬆️ Abrir projeto_mestre.json</button></div>
+  <input type="file" id="cs-mastin" accept=".json,application/json" hidden></div>`;
+}
+
+/* ---------------------------------------------------------------
+   5. PASTAS LOCAIS (File System Access API)
+   --------------------------------------------------------------- */
+const FS = { ok: () => typeof window.showDirectoryPicker === 'function' && window.isSecureContext, base: null };
+function idb() { return new Promise((res, rej) => { const r = indexedDB.open('isekai-creator', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbSet(k, v) { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('h', 'readwrite'); t.objectStore('h').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function idbGet(k) { const d = await idb(); return new Promise((res, rej) => { const q = d.transaction('h').objectStore('h').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function perm(h) { const o = { mode: 'readwrite' }; try { if ((await h.queryPermission(o)) === 'granted') return true; return (await h.requestPermission(o)) === 'granted'; } catch (e) { return false; } }
+async function getBase(forcePick) {
+  if (!FS.ok()) return null;
+  if (!FS.base && !forcePick) { try { FS.base = (await idbGet('base')) || null; } catch (e) {} }
+  if (FS.base && !forcePick && (await perm(FS.base))) return FS.base;
+  try { FS.base = await window.showDirectoryPicker({ id: 'isekaiStudio', mode: 'readwrite', startIn: 'documents' }); }
+  catch (e) { if (e && e.name === 'AbortError') return null; throw e; }
+  try { await idbSet('base', FS.base); } catch (e) {}
+  return FS.base;
+}
+async function wr(dir, name, content) { const fh = await dir.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await w.write(content); await w.close(); }
+async function sub(dir, name) { return dir.getDirectoryHandle(name, { create: true }); }
+async function readText(dir, name) { const f = await (await dir.getFileHandle(name)).getFile(); return f.text(); }
+function refreshFsStatus() {
+  const e = W('#cs-fsst'); if (!e) return;
+  e.textContent = !FS.ok() ? '⚠️ Este navegador não libera acesso a pastas — use o Plano B (download .json).'
+    : FS.base ? `✅ Pasta base: "${FS.base.name}"` : 'Nenhuma pasta base escolhida ainda. Toque em "Escolher pasta base" (ex.: Documents/IsekaiStudio).';
+  if (FS.ok() && !FS.base) idbGet('base').then(h => { if (h) { FS.base = h; refreshFsStatus(); } }).catch(() => {});
+}
+
+const LEIA_IMG = `PASTA 03_imagens
+Salve aqui as artes geradas fora do app (Meta AI, Gemini, Bing, PixAI, SeaArt, Perchance...).
+Sugestão de nomes: capa.png, retrato_<nome>.png, sprite_<nome>_neutro.png, _sorrindo.png, _irritado.png, _surpreso.png.
+No app: aba Visual/Áudio > Imagens locais > "Vincular / atualizar da pasta".
+No Isekai Zero, suba estes arquivos manualmente na tela de rascunho da storyline.`;
+
+function arquivos(p) {
+  const mods = p.modulos.map((m, i) => `[${i + 1}] ${(MOD_TIPOS.find(t => t[0] === m.tipo) || [0, m.tipo])[1]} — ${m.nome}\nO que acontece: ${m.acontece}\nGatilho: ${m.gatilho}`).join('\n\n');
+  return {
+    '01_prompts/prompt_plot.txt': p.plot, '01_prompts/guidelines.txt': p.guidelines, '01_prompts/ai_reminder.txt': p.reminder,
+    '01_prompts/opening.txt': p.opening + (clean(p.hooks) ? '\n\n--- Ganchos de resposta ---\n' + lines(p.hooks).map(h => '- ' + h).join('\n') : ''),
+    '01_prompts/modulos.txt': mods,
+    '02_fichas_json/player_schema.json': JSON.stringify(charJson(p.player), null, 2),
+    '02_fichas_json/npcs_elenco.json': JSON.stringify(p.npcs.map(charJson), null, 2),
+    'exportar_isekai_zero_mcp.txt': compilarMCP(p), 'exportar_ooc.txt': compilarOOC(p)
+  };
+}
+async function salvarPasta() {
+  const p = P();
+  if (!FS.ok()) return baixarMestre('API de pastas indisponível — baixei o .json único.');
+  const base = await getBase(false); if (!base) return;
+  const root = await sub(base, safeName(p.nome));
+  const files = arquivos(p);
+  for (const [path, txt] of Object.entries(files)) {
+    const [a, b] = path.includes('/') ? path.split('/') : [null, path];
+    await wr(a ? await sub(root, a) : root, b, txt || '');
+  }
+  const d3 = await sub(root, '03_imagens'); await wr(d3, 'LEIA-ME.txt', LEIA_IMG);
+  const d4 = await sub(root, '04_trilha_sonora'); await wr(d4, 'LEIA-ME.txt', 'Salve aqui as trilhas .mp3 / .ogg (loopáveis) geradas no Suno/Udio.');
+  const d5 = await sub(root, '05_animacoes'); await wr(d5, 'LEIA-ME.txt', 'Salve aqui o video_cover.mp4 (loop SFW) gerado no Kling/PixVerse.');
+  await scanAssets(root);
+  await wr(root, 'projeto_mestre.json', JSON.stringify({ app: 'isekai-engine-creator', versao: '4.0', projeto: p }, null, 2));
+  persist(true);
+  toast(`💾 Salvo em "${base.name}/${safeName(p.nome)}"`);
+}
+async function scanAssets(root) {
+  const p = P(), ls = async d => { const o = []; try { for await (const [n, h] of (await root.getDirectoryHandle(d)).entries()) if (h.kind === 'file' && n !== 'LEIA-ME.txt') o.push(n); } catch (e) {} return o.sort(); };
+  p.assets.imagens = await ls('03_imagens'); p.assets.trilhas = await ls('04_trilha_sonora'); p.assets.animacoes = await ls('05_animacoes');
+}
+async function projRoot() { const base = await getBase(false); if (!base) return null; return base.getDirectoryHandle(safeName(P().nome), { create: true }); }
+let galUrls = [];
+async function mostrarGaleria() {
+  const g = W('#cs-gal'); if (!g) return;
+  galUrls.forEach(u => URL.revokeObjectURL(u)); galUrls = [];
+  const root = FS.ok() && FS.base ? await projRoot().catch(() => null) : null;
+  if (!root) { g.innerHTML = `<p class="hint">Sem pasta vinculada: ${esc(String(P().assets.imagens.length))} imagem(ns) registrada(s). Escolha a pasta base na aba Projeto.</p>`; return; }
+  let h = '';
+  try {
+    const d = await root.getDirectoryHandle('03_imagens', { create: true });
+    for await (const [n, fh] of d.entries()) {
+      if (fh.kind !== 'file' || !/\.(png|jpe?g|webp|gif)$/i.test(n)) continue;
+      const u = URL.createObjectURL(await fh.getFile()); galUrls.push(u);
+      h += `<a class="gi" href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="${esc(n)}"><span>${esc(n)}</span></a>`;
+    }
+    await scanAssets(root); persist();
+  } catch (e) { h = '<p class="hint">Não consegui ler a pasta 03_imagens.</p>'; }
+  g.innerHTML = h ? `<div class="gal">${h}</div>` : '<p class="hint">A pasta 03_imagens ainda está vazia.</p>';
+}
+async function addImagens(files) {
+  const root = FS.ok() && FS.base ? await projRoot().catch(() => null) : null;
+  const g = W('#cs-gal');
+  if (!root) { // sem pasta: só pré-visualiza nesta sessão
+    [...files].forEach(f => { const u = URL.createObjectURL(f); galUrls.push(u); if (g) g.insertAdjacentHTML('beforeend', `<div class="gal"><a class="gi" href="${u}" target="_blank"><img src="${u}"><span>${esc(f.name)}</span></a></div>`); });
+    return toast('Pré-visualização apenas (sem pasta vinculada)');
+  }
+  const d = await root.getDirectoryHandle('03_imagens', { create: true });
+  for (const f of files) await wr(d, f.name.replace(/[\\/:*?"<>|]/g, '_'), f);
+  toast(`${files.length} imagem(ns) copiada(s) para 03_imagens`); mostrarGaleria();
+}
+async function listarProjetos() {
+  const box = W('#cs-projlist'); if (!box) return;
+  const base = await getBase(false); if (!base) return;
+  const found = [];
+  for await (const [n, h] of base.entries()) { if (h.kind === 'directory') { try { await h.getFileHandle('projeto_mestre.json'); found.push(n); } catch (e) {} } }
+  box.innerHTML = found.length ? found.map(n => `<div class="row"><button class="btn sm" data-cs-act="openFolderProj" data-v="${esc(n)}">📂 ${esc(n)}</button></div>`).join('') : '<p class="hint">Nenhum projeto encontrado nesta pasta base.</p>';
+}
+async function abrirDaPasta(nome) {
+  const base = await getBase(false); if (!base) return;
+  const txt = await readText(await base.getDirectoryHandle(nome), 'projeto_mestre.json');
+  importar(JSON.parse(txt));
+}
+function importar(j) {
+  const raw = j && j.projeto ? j.projeto : j;
+  if (!raw || typeof raw !== 'object' || (!('plot' in raw) && !('modulos' in raw))) throw new Error('Arquivo não parece um projeto_mestre.json');
+  const p = normalizar(raw); p.id = uid();
+  S.projetos[p.id] = p; S.ativo = p.id; persist(true); tab = 'story'; renderAll(); toast('Projeto carregado: ' + p.nome);
+}
+async function baixarMestre(msg) {
+  const p = P(), blob = new Blob([JSON.stringify({ app: 'isekai-engine-creator', versao: '4.0', projeto: p }, null, 2)], { type: 'application/json' });
+  const r = await deliverFile(blob, safeName(p.nome) + '_projeto_mestre.json');
+  if (r !== 'cancelado') toast(msg || '⬇️ Projeto exportado');
+}
+
+/* ---------------------------------------------------------------
+   6. EXPORTADORES (Isekai Zero via MCP  ·  OOC)
+   --------------------------------------------------------------- */
+const tipoNome = t => (MOD_TIPOS.find(x => x[0] === t) || [0, t])[1];
+function compilarMCP(p) {
+  const A = p.assets, L = (a, fb) => a.length ? a.map(x => '- ' + x).join('\n') : fb;
+  const sec = (t, c) => `\n### ${t}\n\`\`\`\n${clean(c) || '(vazio)'}\n\`\`\`\n`;
+  const mods = p.modulos.map((m, i) => `[${i + 1}] ${tipoNome(m.tipo)} — ${m.nome}\nO que acontece: ${m.acontece}\nGatilho (trigger): ${m.gatilho}`).join('\n\n');
+  const cast = p.npcs.map(n => `• ${n.nome} (${n.tipo === 'standalone' ? 'Standalone' : 'Story Character'}, ${n.idade || '?'} anos) — ${n.papel}\n  Aparência: ${n.aparencia}\n  Personalidade: ${n.personalidade}\n  Contradição interna: ${n.contradicao}\n  Falas de exemplo:\n${lines(n.falas).map(f => '    - ' + f).join('\n')}`).join('\n\n');
+  return `# TAREFA — Criar a storyline "${p.nome}" no ISEKAI ZERO como RASCUNHO
+
+Você (Claude) está conectado ao servidor MCP do ISEKAI ZERO, na conta do usuário. Objetivo: montar a storyline abaixo como RASCUNHO (nunca publicar), preencher os campos, cadastrar o elenco e aplicar os Stat Schemas.
+
+## Como proceder
+1. Confirme a conta (whoami) e liste as storylines existentes (list_my_storylines) para não duplicar um rascunho com o mesmo título.
+2. Leia a política de conteúdo (get_content_policy) e confira o material abaixo contra o texto real da política. Todos os personagens precisam ser adultos (18+). Aponte qualquer trecho problemático ANTES de criar e sugira a reescrita; não prometa aprovação.
+3. Se o servidor oferecer ferramentas para criar/editar storyline e personagem, use-as para criar tudo como rascunho. Se oferecer só leitura, NÃO invente chamadas: devolva cada campo em um bloco separado, rotulado com o nome exato do campo do editor, pronto para colar. Quando o usuário avisar que colou, use get_my_storyline / get_my_character para conferir e relate divergências.
+4. Copie os textos literalmente (mantenha {{user}}, idioma e formatação). Não resuma nem "melhore" o conteúdo sem avisar.
+5. Os JSON abaixo usam o esquema "isekai-paste/1" do app de origem; mapeie cada campo para o Stat Schema real da conta e avise quais não têm correspondência.
+
+## STORYLINE — 3 camadas
+${sec('Prompt Plot (O QUÊ · peso baixo)', p.plot)}${sec('Prompt Guidelines (O COMO · peso médio-alto)', p.guidelines)}${sec('AI Reminder (O PORQUÊ · peso altíssimo · máx. 2 frases)', p.reminder)}${sec('Opening / Prologue', p.opening)}${sec('Ganchos de resposta iniciais', lines(p.hooks).map(h => '- ' + h).join('\n'))}
+## MÓDULOS DE CENA
+${sec('Módulos', mods)}
+## ELENCO (NPCs)
+${sec('Resumo do elenco', cast)}
+## STAT SCHEMAS (JSON)
+### Jogador
+\`\`\`json
+${JSON.stringify(charJson(p.player), null, 2)}
+\`\`\`
+### NPCs
+\`\`\`json
+${JSON.stringify(p.npcs.map(charJson), null, 2)}
+\`\`\`
+
+## ARQUIVOS PARA SUBIR MANUALMENTE (tela de rascunho)
+Ao terminar, liste estes itens e lembre o usuário de enviá-los (não consigo ler as pastas do celular):
+- Imagens (pasta 03_imagens):
+${L(A.imagens, '  - capa / retratos / sprites (ainda não vinculados no app)')}
+- Trilha sonora (pasta 04_trilha_sonora):
+${L(A.trilhas, '  - trilha .mp3 / .ogg loopável (ainda não vinculada)')}
+- Animação (pasta 05_animacoes):
+${L(A.animacoes, '  - video_cover.mp4 (loop SFW, ainda não vinculado)')}
+`;
+}
+function compilarOOC(p) {
+  const u = (t, r) => String(t || '').replace(/\{\{\s*user\s*\}\}/gi, r);
+  const fich = c => { const f = c.ficha; return `Nome: ${u(c.nome, 'Jogador')}\nNível ${f.nivel} · ${f.raca || '—'} · ${f.classe || '—'}\nHP ${f.hp} · MP ${f.mp}\nAtributos: ${ATR.map(([k, ab]) => ab + ' ' + f.atr[k]).join(' · ')}\nInventário:\n${lines(f.inventario).map(l => '- ' + l.replace(/\s*\|\s*/g, ': ')).join('\n') || '-'}\nHabilidades:\n${lines(f.habilidades).map(l => '- ' + l.replace(/\s*\|\s*/g, ' · ')).join('\n') || '-'}\nRegras: ${lines(f.regras).join(' / ') || '-'}`; };
+  return `═══ CENÁRIO ═══
+${u(p.plot, 'o jogador')}
+
+═══ REGRAS DO NARRADOR ═══
+${u(p.guidelines, 'o jogador')}
+Lembrete final: ${u(p.reminder, 'o jogador')}
+
+═══ MÓDULOS / EVENTOS ═══
+${p.modulos.map((m, i) => `${i + 1}. [${tipoNome(m.tipo)}] ${m.nome}\n   Acontece: ${m.acontece}\n   Gatilho: ${m.gatilho}`).join('\n') || '-'}
+
+═══ PERSONAGENS ═══
+${p.npcs.map(n => `• ${n.nome} (${n.papel || 'NPC'})\n  ${n.aparencia}\n  Personalidade: ${n.personalidade}\n  Contradição: ${n.contradicao}\n  Falas: ${lines(n.falas).join(' | ')}\n${fich(n).split('\n').map(l => '  ' + l).join('\n')}`).join('\n\n') || '-'}
+
+═══ FICHA DO JOGADOR ═══
+${fich(p.player)}
+
+═══ ABERTURA ═══
+${u(p.opening, 'você')}
+${lines(p.hooks).length ? '\nOpções iniciais:\n' + lines(p.hooks).map((h, i) => `${i + 1}) ${h}`).join('\n') : ''}
+`;
+}
+let expDest = 'mcp';
+function renderExport() {
+  const p = P(), txt = expDest === 'mcp' ? compilarMCP(p) : compilarOOC(p);
+  OUT.export = txt;
+  const b = W('#exportbody'); if (!b) return;
+  b.innerHTML = `<div class="seg"><button class="btn ${expDest === 'mcp' ? 'pri' : ''}" data-cs-act="expDest" data-v="mcp">🔮 Isekai Zero (Comando MCP)</button><button class="btn ${expDest === 'ooc' ? 'pri' : ''}" data-cs-act="expDest" data-v="ooc">📜 OOC (RPG Textual)</button></div>
+  <p class="hint">${expDest === 'mcp' ? 'Cole este comando no Claude conectado ao servidor MCP do Isekai Zero. Ele cria o rascunho (ou devolve os campos prontos para colar, se a conta for só leitura) e lista os arquivos que você sobe à mão.' : 'Bloco limpo de cenário, regras, ficha e abertura. Áudio e vídeo são ignorados.'}</p>
+  <textarea id="cs-exp" class="big" readonly style="min-height:40vh">${esc(txt)}</textarea>
+  <p class="hint">${txt.length} caracteres · ~${tok(txt)} tokens</p>
+  <div class="row"><button class="btn pri" data-cs-act="copy" data-v="export">📋 Copiar</button><button class="btn" data-cs-act="expDl">⬇️ Baixar .txt</button></div>`;
+}
+
+/* ---------------------------------------------------------------
+   7. EVENTOS
+   --------------------------------------------------------------- */
+const ACT = {
+  tab: b => { tab = b.dataset.v; renderTab(); },
+  baseRules: async () => { const p = P(); if (clean(p.guidelines) && !(await uiConfirm('Substituir as Guidelines atuais pelas regras-base?', 'Substituir'))) return; p.guidelines = REGRAS_BASE; persist(); renderTab(); },
+  validate: () => { const e = W('#cs-check'); if (e) { e.innerHTML = validar(); e.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } },
+  addMod: () => { P().modulos.push({ id: uid(), tipo: 'core', nome: '', acontece: '', gatilho: '' }); persist(); renderTab(); },
+  delMod: b => { P().modulos.splice(+b.dataset.i, 1); persist(); renderTab(); },
+  upMod: b => mv(+b.dataset.i, -1), dnMod: b => mv(+b.dataset.i, 1),
+  addNpc: b => { P().npcs.push(novoChar(b.dataset.t)); persist(); renderTab(); },
+  delNpc: async b => { if (await uiConfirm('Remover este personagem?', 'Remover')) { P().npcs.splice(+b.dataset.i, 1); persist(); renderTab(); } },
+  calc: b => { const c = getP(P(), b.dataset.p), f = c.ficha; f.hp = 80 + (+f.atr.vigor || 0) * 4; f.mp = 30 + ((+f.atr.inteligencia || 0) + (+f.atr.sabedoria || 0)) * 2; persist(); renderTab(); },
+  copyJson: async b => { const ok = await copyText(JSON.stringify(charJson(getP(P(), b.dataset.p)), null, 2)); toast(ok ? 'Paste Schema JSON copiado' : 'Falha ao copiar'); },
+  copyCast: async () => { const ok = await copyText(JSON.stringify(P().npcs.map(charJson), null, 2)); toast(ok ? 'Elenco copiado' : 'Falha ao copiar'); },
+  copy: async b => { const ok = await copyText(OUT[b.dataset.v] || ''); toast(ok ? 'Copiado ✓' : 'Falha ao copiar'); },
+  newProj: async () => { const n = await uiModal({ msg: 'Nome do novo projeto:', input: true, def: '', buttons: [{ t: 'Cancelar', v: false, cancel: 1 }, { t: 'Criar', v: true, pri: 1 }] }); if (!n || !String(n).trim()) return; const p = novoProj(String(n).trim()); S.projetos[p.id] = p; S.ativo = p.id; persist(true); tab = 'story'; renderAll(); },
+  delProj: async () => { if (Object.keys(S.projetos).length < 2) return toast('Mantenha ao menos um projeto'); if (!(await uiConfirm(`Excluir o rascunho "${P().nome}" deste aparelho? (A pasta no celular não é apagada.)`, 'Excluir'))) return; delete S.projetos[S.ativo]; S.ativo = Object.keys(S.projetos)[0]; persist(true); renderTab(); },
+  pickBase: async () => { try { const h = await getBase(true); if (h) toast('Pasta base: ' + h.name); } catch (e) { toast('Não foi possível acessar a pasta'); } refreshFsStatus(); },
+  saveFolder: async () => { try { await salvarPasta(); } catch (e) { console.warn(e); await baixarMestre('Pasta bloqueada (' + ((e && e.message) || e) + ') — baixei o .json único.'); } refreshFsStatus(); },
+  loadFolder: async () => { try { await listarProjetos(); } catch (e) { toast('Não foi possível ler a pasta'); } },
+  openFolderProj: async b => { try { await abrirDaPasta(b.dataset.v); } catch (e) { uiAlert('Erro ao abrir: ' + ((e && e.message) || e)); } },
+  dlMaster: () => baixarMestre(),
+  openMaster: () => W('#cs-mastin').click(),
+  linkImages: async () => { try { if (FS.ok() && !FS.base) await getBase(false); } catch (e) {} mostrarGaleria(); },
+  addImages: () => W('#cs-imgin').click(),
+  export: () => { renderExport(); openSheet('export'); },
+  expDest: b => { expDest = b.dataset.v; renderExport(); },
+  expDl: async () => { const r = await deliverFile(new Blob([OUT.export || ''], { type: 'text/plain;charset=utf-8' }), safeName(P().nome) + (expDest === 'mcp' ? '_comando_mcp.txt' : '_ooc.txt')); if (r !== 'cancelado') toast('⬇️ Arquivo gerado'); }
+};
+function mv(i, d) { const L = P().modulos, j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; persist(); renderTab(); }
+
+function bind() {
+  document.addEventListener('click', e => {
+    const m = e.target.closest('[data-mode]'); if (m) { setMode(m.dataset.mode); return; }
+    const b = e.target.closest('[data-cs-act]'); if (b && ACT[b.dataset.csAct]) { Promise.resolve(ACT[b.dataset.csAct](b)).catch(err => { console.warn(err); toast('Erro: ' + ((err && err.message) || err)); }); }
+  });
+  document.addEventListener('input', e => {
+    const el = e.target; if (!el.dataset || !el.dataset.cs) return;
+    let v = el.value; if (el.dataset.num !== undefined) v = v === '' ? '' : Number(v);
+    setP(P(), el.dataset.cs, v); persist();
+    if (tab === 'story') meters();
+    if (/^vis\./.test(el.dataset.cs)) renderVisOut();
+    if (el.dataset.cs === 'nome') { const s = W('#sub'); if (s) s.textContent = '🛠️ Modo Creator · ' + v; }
+  });
+  document.addEventListener('change', e => {
+    const el = e.target;
+    if (el.dataset && el.dataset.csSel === 'proj') { S.ativo = el.value; persist(true); renderTab(); }
+    if (el.id === 'cs-imgin' && el.files.length) { addImagens(el.files).catch(err => toast('Erro: ' + err.message)); el.value = ''; }
+    if (el.id === 'cs-mastin' && el.files[0]) { el.files[0].text().then(t => importar(JSON.parse(t))).catch(err => uiAlert('Arquivo inválido: ' + err.message)); el.value = ''; }
+    if (el.dataset && /^(npcs\.\d+\.tipo|vis\.charId)$/.test(el.dataset.cs || '') ) { if (tab === 'cast') renderTab(); }
+  });
+}
+
+/* ---------------------------------------------------------------
+   8. BOOT
+   --------------------------------------------------------------- */
+loadS(); S.projetos = Object.fromEntries(Object.entries(S.projetos).map(([k, v]) => [k, normalizar(v)]));
+bind();
+let m0 = 'game'; try { m0 = localStorage.getItem(LS_MODE) === 'creator' ? 'creator' : 'game'; } catch (e) {}
+setMode(m0);
+window.CreatorStudio = { setMode, compilarMCP, compilarOOC, validar, charJson };
+})();

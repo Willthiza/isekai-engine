@@ -1,9 +1,9 @@
-/* Isekai Engine — Service Worker v3.4.2
+/* Isekai Engine — Service Worker v4.0.0
    Network-First para o index.html (e navegações): sempre tenta a versão nova do GitHub Pages
    e só usa o cache se estiver offline. Demais arquivos do mesmo domínio: Network-First com
    fallback ao cache. Requisições de outros domínios (Gemini, Pollinations, Horde, Puter) não são interceptadas. */
-const CACHE = 'isekai-engine-v3.4.2';
-const CORE = ['./', './index.html', './manifest.json', './favicon-32.png', './apple-touch-icon.png'];
+const CACHE = 'isekai-engine-v4.0.0';
+const CORE = ['./', './index.html', './style.css', './app.js', './image-router.js', './creator-studio.js', './manifest.json', './favicon-32.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
