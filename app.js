@@ -10,6 +10,7 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const clip=(s,n)=>{s=String(s||'');return s.length>n?'…'+s.slice(-n):s};
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
 const sameName=(a,b)=>{a=norm(a);b=norm(b);return !!a&&!!b&&(a===b||(a.length>=3&&b.length>=3&&(a.includes(b)||b.includes(a))))};
+const trimNome=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
 /* tira espaços e caracteres invisíveis colados pelo teclado do celular */
 const cleanKey=s=>String(s==null?'':s).trim().replace(/[\s​-‏‪-‮⁠﻿]/g,'');
 const clean=t=>String(t||'').replace(/\*\*([\s\S]+?)\*\*/g,'$1').replace(/\*([^*\n]+?)\*/g,'$1').replace(/\*/g,'');
@@ -109,17 +110,17 @@ function normalizeItem(i){
   if(!i||!String(i.nome||'').trim())return null;
   const m={},src=i.modificadores||{};
   MODK.forEach(k=>m[k]=clamp(int(src[k]),-999,999));
-  const nome=String(i.nome).trim();
+  const nome=trimNome(i.nome);
   return {id:String(i.id||hashId('i_',nome)),nome,descricao:String(i.descricao||''),equipado:i.equipado===true,modificadores:m,habilidades:normHabs(i.habilidades)};
 }
-const newChar=()=>{const a=atrsDe([10,10,10,10,10,10]),r=recursosBase(a);return {nome:'',descricao_pt:'',visual_en:'',atributos_base:a,hp:r.hp,hp_max:r.hp,mp:r.mp,mp_max:r.mp,xp:0,nivel:1,habilidades:[],inventario:[],retrato:'',classe:'',modo_isekai:false,auto_recursos:true}};
+const newChar=()=>{const a=atrsDe([10,10,10,10,10,10]),r=recursosBase(a);return {nome:'',descricao_pt:'',visual_en:'',atributos_base:a,hp:r.hp,hp_max:r.hp,mp:r.mp,mp_max:r.mp,xp:0,nivel:1,habilidades:[],inventario:[],retrato:'',classe:'',modo_isekai:false,auto_recursos:true,stats:{}}};
 /* aceita personagem de qualquer versão (V3.1–V3.4) e devolve o formato atual */
 function normalizeChar(raw){
   raw=raw||{};const d=newChar(),c=Object.assign({},d,raw);
   const novo=!!raw.atributos_base,old=raw.atr||{},map={forca:'FOR',agilidade:'DES',vigor:'CON',inteligencia:'INT',foco:'SAB',carisma:'CAR'};
   const a={};ATRS.forEach(k=>a[k]=clamp(int(novo?raw.atributos_base[k]:old[map[k]],10),1,99));
   c.atributos_base=a;
-  c.nome=String(c.nome||'');c.descricao_pt=String(c.descricao_pt||'');c.visual_en=String(raw.visual_en||raw.visual||'');
+  c.nome=trimNome(c.nome);c.stats=Object.assign({},raw.stats);c.descricao_pt=String(c.descricao_pt||'');c.visual_en=String(raw.visual_en||raw.visual||'');
   c.nivel=Math.max(1,int(c.nivel,1));c.xp=Math.max(0,int(c.xp));
   c.hp_max=Math.max(1,int(raw.hp_max,d.hp_max));c.mp_max=Math.max(0,int(raw.mp_max,d.mp_max));
   c.hp=Math.max(0,int(raw.hp,c.hp_max));c.mp=Math.max(0,int(raw.mp,c.mp_max));
@@ -132,7 +133,7 @@ function normalizeChar(raw){
   return c;
 }
 function normalizeNpc(n){
-  n=n||{};const nome=String(n.nome||'').trim()||'Sem nome';
+  n=n||{};const nome=trimNome(n.nome)||'Sem nome';
   /* ficha de RPG (V4.0): NPCs salvos em versões antigas ganham nível 1, atributos 10, sem habilidades/itens */
   const a={};ATRS.forEach(k=>a[k]=clamp(int(n.atributos_base&&n.atributos_base[k],10),1,99));
   const nivel=Math.max(1,int(n.nivel,1)),auto=n.auto_recursos!==undefined?!!n.auto_recursos:(n.hp_max===undefined&&n.mp_max===undefined);
@@ -140,7 +141,7 @@ function normalizeNpc(n){
   return {id:String(n.id||hashId('n_',nome)),nome,papel:String(n.papel||''),personalidade:String(n.personalidade||''),motivacao_ou_trauma:String(n.motivacao_ou_trauma||''),estado_emocional:String(n.estado_emocional||''),afinidade:clamp(int(n.afinidade),-100,100),
     descricao_pt:String(n.descricao_pt||''),visual_en:String(n.visual_en||n.visual||''),presente_na_cena:!!(n.presente_na_cena!==undefined?n.presente_na_cena:n.presente),travado:!!n.travado,manual:!!n.manual,retrato:String(n.retrato||''),
     nivel,classe:String(n.classe||''),modo_isekai:!!n.modo_isekai,auto_recursos:auto,atributos_base:a,hp_max,mp_max,hp:Math.max(0,int(n.hp,hp_max)),mp:Math.max(0,int(n.mp,mp_max)),
-    habilidades:normHabs(n.habilidades),inventario:(Array.isArray(n.inventario)?n.inventario:[]).map(normalizeItem).filter(Boolean)};
+    stats:Object.assign({},n.stats),habilidades:normHabs(n.habilidades),inventario:(Array.isArray(n.inventario)?n.inventario:[]).map(normalizeItem).filter(Boolean)};
 }
 function calcularStatusTotais(p){
   const t={mods:{}};MODK.forEach(k=>t.mods[k]=0);
@@ -207,7 +208,7 @@ Quando quiser a campanha oficial, use ➕ Criar Minha História no Estúdio. Eu 
 Vamos fazer um teste rápido antes de você criar sua campanha oficial: **você acorda dentro do seu mundo ou história favoritos — onde você está e o que faz primeiro?**`;
 const welcomeMsg=()=>({id:uid(),role:'ai',text:GUIDE_WELCOME,guideWelcome:true,presentes:[]});
 const newGame=(kind='story')=>{
-  const g={v:'3.4',kind,studio:{reality:'hibrido',mode:'livre',agency:'estrito',lore:'',plot:'',premise:'',scene1:''},char:newChar(),npcs:[],msgs:[],local:'',pending:null,sceneDir:'',summary:'',sumN:0,facts:[]};
+  const g={v:'3.4',kind,studio:{reality:'hibrido',mode:'livre',agency:'estrito',lore:'',plot:'',premise:'',scene1:''},char:newChar(),npcs:[],msgs:[],local:'',pending:null,sceneDir:'',summary:'',sumN:0,facts:[],achievements:[]};
   if(kind==='guide')g.msgs=[welcomeMsg()];
   return g;
 };
@@ -223,6 +224,7 @@ function migrate(j,kind){
   g.local=j.local||'';g.pending=j.pending||null;g.sceneDir=j.sceneDir||'';
   g.summary=String(j.summary||'');g.sumN=parseInt(j.sumN)||0;
   g.facts=Array.isArray(j.facts)?j.facts.map(String).filter(Boolean).slice(-30):(Array.isArray(j.focus)?j.focus.map(String).slice(-30):[]);
+  g.achievements=(Array.isArray(j.achievements)?j.achievements:[]).filter(a=>a&&a.titulo);
   g.kind=kind;
   if(kind==='guide'&&!g.msgs.length)g.msgs=[welcomeMsg()];
   return g;
@@ -316,8 +318,8 @@ function save(now){
 }
 const saveCfg=()=>{try{localStorage.setItem(LS_C,JSON.stringify(C))}catch(e){}};
 const byId=id=>G.msgs.find(m=>m.id===id);
-const snap=()=>({char:clone(G.char),npcs:clone(G.npcs),local:G.local,pending:clone(G.pending||null),facts:clone(G.facts)});
-function restore(s){if(!s)return;G.char=normalizeChar(clone(s.char));G.npcs=(clone(s.npcs)||[]).map(normalizeNpc);G.local=s.local;G.pending=clone(s.pending||null);if(s.facts)G.facts=clone(s.facts)}
+const snap=()=>({char:clone(G.char),npcs:clone(G.npcs),local:G.local,pending:clone(G.pending||null),facts:clone(G.facts),achievements:clone(G.achievements||[])});
+function restore(s){if(!s)return;G.char=normalizeChar(clone(s.char));G.npcs=(clone(s.npcs)||[]).map(normalizeNpc);G.local=s.local;G.pending=clone(s.pending||null);if(s.facts)G.facts=clone(s.facts);if(s.achievements)G.achievements=clone(s.achievements)}
 
 /* ================= OS 4 OPERADORES (REGRA SOBERANA) ================= */
 const OPERADORES=`OS 4 OPERADORES OFICIAIS DE HISTÓRIA (REGRA SOBERANA — valem em toda mensagem do jogador e em toda narração, acima de qualquer outra convenção):
@@ -354,9 +356,10 @@ const AGENCY={
   estrito:'CONTROLE ESTRITO (PADRÃO): proibição absoluta de falar, pensar ou agir pelo protagonista além do que o jogador escreveu.',
   cinema:'EXPANSÃO GUIADA: pode detalhar diálogos e concluir o encadeamento de ações longas enviadas pelo jogador, mantendo estritamente a intenção e a personalidade dele; nunca tome decisões importantes novas por ele.'
 };
+const statsTxt=o=>Object.entries(o.stats||{}).filter(([k])=>k!=="HP"&&k!=="MP").map(([k,v])=>k+': '+v).join(', ');
 function charBlock(){
   const c=G.char,t=calcularStatusTotais(c),hab=habilidadesDisponiveis(c),eq=c.inventario.filter(i=>i.equipado),mo=c.inventario.filter(i=>!i.equipado);
-  return `Nome: ${c.nome||'(sem nome)'}${c.classe?' | Classe/Build: '+c.classe:''} | Nível ${c.nivel} | HP ${c.hp}/${t.hp_max} | MP ${c.mp}/${t.mp_max} | XP ${c.xp}/${c.nivel*100}
+  return `${statsTxt(c)?'Condições/Status: '+statsTxt(c)+'\n':''}Nome: ${c.nome||'(sem nome)'}${c.classe?' | Classe/Build: '+c.classe:''} | Nível ${c.nivel} | HP ${c.hp}/${t.hp_max} | MP ${c.mp}/${t.mp_max} | XP ${c.xp}/${c.nivel*100}
 Atributos totais (modificador D&D): ${ATRS.map(k=>`${ATR_INFO[k][1]} ${t[k]} (${sinal(modD(t[k]))})`).join(', ')}
 Aparência: ${c.descricao_pt||c.visual_en||'—'}
 Equipados: ${eq.map(i=>i.nome+(i.descricao?' — '+i.descricao:'')+(modsTexto(i)?' ['+modsTexto(i)+']':'')).join('; ')||'nada'}
@@ -366,7 +369,7 @@ Habilidades utilizáveis agora (somente estas funcionam como habilidades da fich
 /* ficha de RPG do NPC (mesmos cálculos do jogador); só vai ao contexto fora do modo Narração Livre */
 function fichaNpcTxt(n){
   const t=calcularStatusTotais(n),hab=habilidadesDisponiveis(n),eq=n.inventario.filter(i=>i.equipado);
-  return `Nv ${n.nivel}${n.classe?' '+n.classe:''} | HP ${n.hp}/${t.hp_max} | MP ${n.mp}/${t.mp_max} | ${ATRS.map(k=>`${ATR_INFO[k][0]} ${t[k]} (${sinal(modD(t[k]))})`).join(', ')} | equipados: ${eq.map(i=>i.nome+(modsTexto(i)?' ['+modsTexto(i)+']':'')).join('; ')||'nada'} | habilidades: ${hab.map(h=>`${h.nome} [${h.tipo}, ${h.custo_mp} MP]: ${clip(h.descricao,90)}`).join(' / ')||'nenhuma'}`;
+  return `${statsTxt(n)?statsTxt(n)+' | ':''}Nv ${n.nivel}${n.classe?' '+n.classe:''} | HP ${n.hp}/${t.hp_max} | MP ${n.mp}/${t.mp_max} | ${ATRS.map(k=>`${ATR_INFO[k][0]} ${t[k]} (${sinal(modD(t[k]))})`).join(', ')} | equipados: ${eq.map(i=>i.nome+(modsTexto(i)?' ['+modsTexto(i)+']':'')).join('; ')||'nada'} | habilidades: ${hab.map(h=>`${h.nome} [${h.tipo}, ${h.custo_mp} MP]: ${clip(h.descricao,90)}`).join(' / ')||'nenhuma'}`;
 }
 function npcBlock(){
   const l=G.npcs.filter(n=>!n.travado||n.presente_na_cena),rpg=G.studio.mode!=='livre';
@@ -430,8 +433,122 @@ async function openaiChat(url,key,model,sys,user,nome,extra,json){
   if(!t)throw new Error(`${nome} não retornou texto.`);return t;
 }
 
+/* ================= JUIZ D20 ================= */
+const rollPool=()=>({jogador:[rollDie(20),rollDie(20)],apoio:Array.from({length:6},()=>rollDie(20))});
+/* Keyword Book: "palavra, outra: regra" — só entra no prompt o que a cena citar */
+function codexAtivo(texto){
+  const alvo=' '+norm(texto).replace(/[^a-z0-9]+/g,' ')+' ';
+  return String(G.studio.codex||'').split('\n').map(l=>{
+    const i=l.indexOf(':');if(i<1)return null;
+    const chaves=l.slice(0,i).split(',').map(trimNome).filter(Boolean),regra=l.slice(i+1).trim();
+    const bate=chaves.some(k=>{const n=norm(k).replace(/[^a-z0-9]+/g,' ').trim();return n&&alvo.includes(' '+n+' ')});
+    return bate&&regra?{nome:chaves[0],regra}:null;
+  }).filter(Boolean);
+}
+const codexDaCena=(um,before)=>codexAtivo([um.orig,G.local,(before[before.length-1]||{}).text].join(' '));
+/* dado que o próprio jogador rolou no modo D&D (linha 🎲) */
+function dadoDoJogador(t){const m=[...String(t).matchAll(/🎲\s*d20:\s*(\d+)[^=\n]*=\s*(-?\d+)/g)].pop();return m?{dado:+m[1],total:+m[2]}:null}
+function juizPrompt(um,pool,codex){
+  const modo=G.studio.mode;
+  const regra=modo==='livre'?'MODO LIVRE: main_roll=null, support_rolls=[], stat_updates=[].'
+    :modo==='dnd'?'MODO D&D: preencha "main_roll" SOMENTE se a ação trouxer uma linha 🎲 (use o dado e o total dela; dc = CD do teste pendente). Sem 🎲, main_roll=null e use "pedir_teste" como antes.'
+    :`DADOS DO TURNO (não invente d20): jogador ${pool.jogador.join(' e ')} (normal = o primeiro; vantagem = o maior; desvantagem = o menor). Preencha "main_roll" só se a ação tiver risco ou incerteza; senão null.`;
+  return `JUIZ D20 — decida a mecânica ANTES do "resultado", na ordem das chaves do JSON.
+${regra}
+- main_roll: modificador = modificador do atributo pertinente (+ bônus justificado); total = dado + modificador; sucesso = total >= dc. "resultado" DEVE obedecer a esse sucesso ou falha.
+- support_rolls: contra-ataques e dano. Ataques de inimigos usam, na ordem, estes d20: ${pool.apoio.join(', ')}.
+- stat_updates: só mudanças reais de HP, MP ou Condição, com o nome exato do alvo. Para o personagem do jogador, os valores devem bater com hp_delta/mp_delta. Para NPCs, os valores devem bater com "npcs_delta". Para inimigo novo, "antes" é o HP inicial.
+- achievement: null, exceto em marco épico ou cômico. Não repita: ${(G.achievements||[]).map(a=>a.titulo).join('; ')||'(nenhuma ainda)'}.
+KEYWORD BOOK ATIVO NA CENA:
+${codex.map(c=>`- ${c.nome}: ${c.regra}`).join('\n')||'(nada)'}`;
+}
+function julgarRolagem(r,um,pool,pend){
+  const modo=G.studio.mode;if(modo==='livre')return null;
+  const meu=modo==='dnd'?dadoDoJogador(um.orig):null;
+  if(modo==='dnd'&&!meu)return null;
+  if(!r||typeof r!=='object'){if(!meu||!pend)return null;r={acao:pend.habilidade}}
+  const v=/desvant/i.test(r.vantagem)?'desvantagem':(r.vantagem===true||/vant/i.test(r.vantagem))?'vantagem':'normal';
+  const dado=meu?meu.dado:v==='vantagem'?Math.max(...pool.jogador):v==='desvantagem'?Math.min(...pool.jogador):pool.jogador[0];
+  const mod=meu?meu.total-meu.dado:clamp(int(r.modificador),-20,30);
+  const dc=meu&&pend?pend.cd:clamp(int(r.dc,10),1,40),total=dado+mod;
+  const sucesso=meu&&dado===20?true:meu&&dado===1?false:total>=dc;
+  return {acao:String(r.acao||'Teste'),dado,modificador:mod,detalhe_modificador:meu?(mod?'bônus informado na rolagem':''):String(r.detalhe_modificador||''),total,dc,vantagem:meu?'normal':v,sucesso};
+}
+const campoStat=c=>{const n=norm(c);return /^(hp|pv|vida)( atual)?$/.test(n)?'HP':/^(mp|pm|mana)( atual)?$/.test(n)?'MP':/^(condition|condicao|status|estado)$/.test(n)?'Condição':trimNome(c)};
+const ehJogador=a=>['jogador','player','voce','personagem','protagonista'].includes(norm(a))||(!!G.char.nome&&norm(a)===norm(G.char.nome));
+const listaStats=b=>(G.studio.mode!=='livre'&&Array.isArray(b.stat_updates)?b.stat_updates:[]).filter(u=>u&&u.alvo&&u.campo).map(u=>({alvo:trimNome(u.alvo),campo:campoStat(u.campo),antes:u.antes,depois:u.depois,motivo:trimNome(u.motivo)}));
+function acharAlvo(nome){
+  const exato=G.npcs.find(n=>norm(n.nome)===norm(nome));if(exato)return exato;
+  const perto=G.npcs.filter(n=>sameName(n.nome,nome));return perto.length===1?perto[0]:null;
+}
+const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:null};
+const somaDelta=l=>l.reduce((s,u)=>num(u.antes)!==null&&num(u.depois)!==null?s+num(u.depois)-num(u.antes):s,0);
+/* junta stat_updates com hp_delta/mp_delta/npcs_delta (nada é aplicado duas vezes) e devolve o "antes" real */
+function aplicarStats(um,b){
+  const lista=listaStats(b),c=G.char,novos=[];
+  const deltas=(Array.isArray(b.npcs_delta)?b.npcs_delta:[]).filter(Boolean).map(x=>Object.assign({},x,{nome:(acharAlvo(trimNome(x.nome))||{}).nome||trimNome(x.nome)}));
+  lista.forEach(u=>{
+    if(ehJogador(u.alvo)){u.jog=true;return}
+    let o=acharAlvo(u.alvo);
+    if(!o&&(u.campo==='HP'||u.campo==='Condição')){
+      o=normalizeNpc({id:uid(),nome:u.alvo,papel:'Inimigo'});
+      const ini=u.campo==='HP'?num(u.antes):null;
+      if(ini>0){o.auto_recursos=false;o.hp_max=o.hp=Math.round(ini)}
+      G.npcs.push(o);novos.push(o);
+    }
+    u.npc=o;if(o)u.alvo=o.nome;
+  });
+  ['HP','MP'].forEach(k=>{
+    const key=k.toLowerCase()+'_delta',meus=lista.filter(u=>u.jog&&u.campo===k);
+    if(!int(b[key])&&somaDelta(meus))b[key]=somaDelta(meus);
+    new Set(lista.filter(u=>u.npc&&u.campo===k).map(u=>u.npc)).forEach(o=>{
+      if(deltas.some(x=>x.nome===o.nome&&int(x[key])))return;
+      const v=somaDelta(lista.filter(u=>u.npc===o&&u.campo===k));if(v)deltas.push({nome:o.nome,[key]:v});
+    });
+  });
+  b.npcs_delta=deltas;
+  const a={hp:c.hp,mp:c.mp,xp:c.xp,nivel:c.nivel},npcs=new Map(G.npcs.map(n=>[n.id,{hp:n.hp,mp:n.mp}]));
+  applyBrain(um,b);
+  return {lista,a,npcs,novos};
+}
+function diffsDoTurno({lista,a,npcs}){
+  const c=G.char,out=[],eu=c.nome||'Você';
+  const motivo=(f,k)=>(lista.find(u=>f(u)&&u.campo===k)||{}).motivo||'';
+  [['HP','hp'],['MP','mp']].forEach(([l,k])=>{if(c[k]!==a[k])out.push({alvo:eu,campo:l,antes:a[k],depois:c[k],motivo:c.nivel>a.nivel?'subiu de nível':motivo(u=>u.jog,l)})});
+  if(c.nivel!==a.nivel)out.push({alvo:eu,campo:'Nível',antes:a.nivel,depois:c.nivel,motivo:''});
+  else if(c.xp!==a.xp)out.push({alvo:eu,campo:'XP',antes:a.xp,depois:c.xp,motivo:''});
+  G.npcs.forEach(n=>{const v=npcs.get(n.id);if(!v)return;[['HP','hp'],['MP','mp']].forEach(([l,k])=>{if(n[k]!==v[k])out.push({alvo:n.nome,campo:l,antes:v[k],depois:n[k],motivo:motivo(u=>u.npc===n,l)})})});
+  lista.filter(u=>u.campo==='Condição').forEach(u=>{
+    const o=u.jog?c:u.npc;if(!o)return;
+    o.stats=o.stats||{};
+    const depois=trimNome(u.depois),antes=o.stats['Condição']||trimNome(u.antes)||'Ativo';
+    if(!depois||depois===antes)return;
+    o.stats['Condição']=depois;
+    out.push({alvo:u.jog?eu:o.nome,campo:'Condição',antes,depois,motivo:u.motivo});
+  });
+  return out;
+}
+function conquistar(a){
+  const titulo=trimNome(a&&a.titulo);if(!titulo)return null;
+  G.achievements=G.achievements||[];
+  if(G.achievements.some(x=>norm(x.titulo)===norm(titulo)))return null;
+  const o={titulo,descricao:trimNome(a.descricao),data:Date.now()};G.achievements.push(o);return o;
+}
+const apoioTxt=s=>typeof s==='string'?s:[s.autor,s.tipo,s.formula,s.total!==undefined?'= '+s.total:s.dado,s.resultado].filter(x=>x!==undefined&&x!==null&&x!=='').join(' · ');
+const rolagemTxt=r=>r?`${r.acao}: ${r.total} vs CD ${r.dc} = ${r.sucesso?'SUCESSO':'FALHA'}`:'nenhuma';
+function juizHTML(m){
+  let h='';const j=m.juiz;if(!j)return h;
+  if(j.achievement)h+=`<div class="ach">🏆 <b>${esc(j.achievement.titulo)}</b> — ${esc(j.achievement.descricao)}</div>`;
+  const r=j.roll;
+  if(r)h+=`<div class="roll"><svg viewBox="0 0 24 24" aria-label="d20"><path d="M12 2l9 5v10l-9 5-9-5V7zM12 7l5 9H7zM12 2v5M3 7l4 9M21 7l-4 9M7 16l5 6 5-6M3 7h18"/></svg><div><b>${r.total} vs CD ${r.dc}</b><small>${esc(r.acao)}</small><small>d20 ${r.dado} ${r.modificador<0?'−':'+'} ${Math.abs(r.modificador)}${r.detalhe_modificador?' ('+esc(r.detalhe_modificador)+')':''}${r.vantagem!=='normal'?' · '+r.vantagem:''}</small></div><span class="res ${r.sucesso?'':'no'}">${r.sucesso?'SUCESSO':'FALHA'}</span></div>`;
+  if(j.support.length)h+=`<details class="sup" data-k="sup-${m.id}" ${UI.det['sup-'+m.id]?'open':''}><summary>Rolagens de apoio (${j.support.length})</summary>${j.support.map(s=>`<div>${esc(apoioTxt(s))}</div>`).join('')}</details>`;
+  if(j.updates.length)h+=`<div class="diffs">${j.updates.map(d=>{const n=typeof d.antes==='number'&&typeof d.depois==='number'?d.depois-d.antes:0;return `<span class="${n<0?'dn':n>0?'up':''}">${esc(d.alvo)} · ${esc(d.campo)}: ${esc(d.antes)} → ${esc(d.depois)}${n?` (${sinal(n)})`:''}${d.motivo?' | '+esc(d.motivo):''}</span>`}).join('')}</div>`;
+  if(j.codex.length)h+=`<div class="cdx">📖 ${j.codex.map(esc).join(' · ')}</div>`;
+  return h;
+}
+
 /* ================= ÓRGÃO 1 · CÉREBRO LÓGICO ================= */
-async function callBrain(um,before){
+async function callBrain(um,before,pool,codex){
   const sys=`Você é o CÉREBRO LÓGICO (Juiz de Consequências, XP, Memória & Revisão) de um motor de RPG narrativo. Calcule as consequências reais da ação do jogador. NÃO escreva prosa literária: entregue fatos objetivos.
 
 REGRAS:
@@ -447,9 +564,13 @@ REGRAS:
 
 ${worldSys()}
 
-Responda SOMENTE com JSON puro neste formato:
-{"texto_jogador_revisado":"string","resultado":"fatos objetivos do que acontece (ambiente, alvo, consequências)","efeitos_sensoriais":"o que o personagem vê, ouve, sente, cheira","local":"nome curto do local atual","hp_delta":0,"mp_delta":0,"xp_ganho":0,"nome_personagem":null,"novos_itens":[],"itens_removidos":[],"npcs_presentes":["nomes"],"fatos_adicionar":[],"fatos_remover":[],"pedir_teste":null,"ganho_atributos":null,"ganho_hp_max":0,"ganho_mp_max":0,"npcs_delta":[]}
+${juizPrompt(um,pool,codex)}
+
+Responda SOMENTE com JSON puro neste formato, com as chaves NESTA ORDEM:
+{"codex_triggers":["regras do Keyword Book ou do mundo aplicadas"],"main_roll":null,"support_rolls":[],"stat_updates":[],"achievement":null,"texto_jogador_revisado":"string","resultado":"fatos objetivos do que acontece (ambiente, alvo, consequências)","efeitos_sensoriais":"o que o personagem vê, ouve, sente, cheira","local":"nome curto do local atual","hp_delta":0,"mp_delta":0,"xp_ganho":0,"nome_personagem":null,"novos_itens":[],"itens_removidos":[],"npcs_presentes":["nomes"],"fatos_adicionar":[],"fatos_remover":[],"pedir_teste":null,"ganho_atributos":null,"ganho_hp_max":0,"ganho_mp_max":0,"npcs_delta":[]}
 "npcs_delta" é uma lista opcional de {"nome":"NPC presente","hp_delta":0,"mp_delta":0}: use em combate, dano, cura ou uso de habilidades por NPCs (negativo = perda), com base na FICHA de cada NPC (atributos, equipamentos, habilidades e custo de MP). NPC com HP 0 está caído. Vazio no modo Narração Livre.
+"main_roll" é null ou {"acao":"","dado":0,"modificador":0,"detalhe_modificador":"","total":0,"dc":0,"vantagem":"normal|vantagem|desvantagem","sucesso":false}.
+"support_rolls": [{"autor":"","tipo":"ataque|dano","formula":"","dado":0,"total":0,"resultado":""}]. "stat_updates": [{"alvo":"","campo":"HP|MP|Condição","antes":0,"depois":0,"motivo":""}]. "achievement" é null ou {"titulo":"","descricao":""}.
 "ganho_atributos" é null ou {"forca":0,"agilidade":0,"vigor":0,"inteligencia":0,"foco":0,"carisma":0}.
 "pedir_teste" é null ou {"habilidade":"string","cd":15,"dado":"d20"} (apenas no modo D&D).`;
   const user=`HISTÓRICO RECENTE:\n${histBlock(before)}\n\nTESTE PENDENTE PEDIDO ANTES: ${G.pending?JSON.stringify(G.pending):'nenhum'}\n\n${opsBlock(um.orig)}\n\nAÇÃO DO JOGADOR (texto bruto):\n${um.orig}`;
@@ -518,7 +639,7 @@ Responda SOMENTE com JSON puro:
   }
   return geminiJson({parts:[{text:user}],system:sys,temp:0.8,think:0});
 }
-function findNpc(nome){return G.npcs.find(n=>sameName(n.nome,nome))}
+function findNpc(nome){return G.npcs.find(n=>norm(n.nome)===norm(nome))||G.npcs.find(n=>sameName(n.nome,nome))}
 function addNpc(n){
   if(!n||!n.nome||findNpc(n.nome))return;
   const o=normalizeNpc(Object.assign({},n,{id:uid(),presente_na_cena:false,travado:false,manual:false,retrato:''}));
@@ -606,14 +727,14 @@ async function narrate(sys,user){
   if(!out)out=await gemini({parts:[{text:user}],system:sys,temp:0.95,think:0});
   UI.ticsN=0;return revisarModismos(sanitizarOperadoresNarracao(out.trim().replace(/^```[a-z]*\s*/i,'').replace(/```\s*$/,'').replace(/^(narrador|narrativa)\s*:\s*/i,'').trim()));
 }
-async function callNarrator(um,before,br,bus){
+async function callNarrator(um,before,br,bus,juiz,codex){
   const bb=(bus||[]).map(b=>`- ${b.nome}: sente ${b.sentimentos}; conflitos: ${b.conflitos}; microexpressões: ${b.microexpressoes}; vínculo: ${b.vinculo}`).join('\n')||'(nenhum NPC relevante)';
-  const user=`HISTÓRICO RECENTE:\n${histBlock(before)}\n\nAÇÃO DO JOGADOR:\n${um.text}\n\n${opsBlock(um.orig)}\n\nRESULTADO LÓGICO (fatos decididos — narre fielmente):\n${br.resultado}\n\nEFEITOS SENSORIAIS: ${br.efeitos_sensoriais||'(livre)'}\n\nTESTE PEDIDO: ${G.pending?`${G.pending.habilidade}, CD ${G.pending.cd}, ${G.pending.dado}`:'nenhum'}\n\nBÚSSOLA EMOCIONAL (guia interno; mostre por ações e falas, sem metagaming):\n${bb}\n\nEscreva a próxima cena.${evitarAberturas(before)}`;
+  const user=`HISTÓRICO RECENTE:\n${histBlock(before)}\n\nAÇÃO DO JOGADOR:\n${um.text}\n\n${opsBlock(um.orig)}\n\nRESULTADO LÓGICO (fatos decididos — narre fielmente):\n${br.resultado}\n\nEFEITOS SENSORIAIS: ${br.efeitos_sensoriais||'(livre)'}\n\nTESTE PEDIDO: ${G.pending?`${G.pending.habilidade}, CD ${G.pending.cd}, ${G.pending.dado}`:'nenhum'}\n\nBÚSSOLA EMOCIONAL (guia interno; mostre por ações e falas, sem metagaming):\n${bb}\n\nROLAGEM (o dado prevalece sobre qualquer outro texto): ${rolagemTxt(juiz.roll)}\nAPOIO: ${juiz.support.map(apoioTxt).join(' | ')||'nenhum'}\nMUDANÇAS DE STATUS: ${juiz.updates.map(d=>`${d.alvo} ${d.campo} ${d.antes}→${d.depois}`).join(' | ')||'nenhuma'}\nKEYWORD BOOK: ${codex.map(c=>c.nome+': '+c.regra).join(' | ')||'nada'}\n\nEscreva a próxima cena.${evitarAberturas(before)}`;
   return narrate(narratorSys(),user);
 }
 
 /* ================= GUIA & MENTOR ================= */
-function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.0, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
+function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.0.3, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
 
 ${OPERADORES}
 
@@ -770,15 +891,20 @@ async function runTurn(um){
     }else{
       setBusy('🧠 Cérebro e 💗 Coração pensando…');
       um.orig=marcarOperadoresJogador(um.orig);um.text=um.orig;
-      const [br,he]=await Promise.all([callBrain(um,before),callHeart(um,before).catch(e=>{console.warn('Coração:',e);return null})]);
-      applyBrain(um,br);
+      const pool=rollPool(),codex=codexDaCena(um,before),pend=clone(G.pending);
+      const [br,he]=await Promise.all([callBrain(um,before,pool,codex),callHeart(um,before).catch(e=>{console.warn('Coração:',e);return null})]);
       const bus=applyHeart(he);
+      const roll=julgarRolagem(br.main_roll,um,pool,pend);
+      const aplicado=aplicarStats(um,br);
       const names=[...(Array.isArray(br.npcs_presentes)?br.npcs_presentes:[]),...((he&&Array.isArray(he.presentes))?he.presentes:[])].filter(x=>typeof x==='string');
       marcarPresentes(names);
+      aplicado.novos.forEach(o=>o.presente_na_cena=true);
+      const juiz={roll,support:(G.studio.mode!=='livre'&&Array.isArray(br.support_rolls)?br.support_rolls:[]).filter(Boolean),updates:diffsDoTurno(aplicado),achievement:conquistar(br.achievement),
+        codex:[...new Map([...codex.map(c=>c.nome),...(Array.isArray(br.codex_triggers)?br.codex_triggers:[])].filter(x=>typeof x==='string'&&x.trim()).map(x=>[norm(x),x.trim().slice(0,60)])).values()]};
       renderStatus();renderChat(false);
       setBusy('📜 Narrador escrevendo…');
-      const txt=await callNarrator(um,before,br,bus);
-      {const nm={id:uid(),role:'ai',text:txt,heart:bus,presentes:G.npcs.filter(n=>n.presente_na_cena).map(n=>n.nome),levelUp:UI.levelUp,estilo:UI.ticsN||0,dbg:{resultado:br.resultado,sentidos:br.efeitos_sensoriais,hp:br.hp_delta,mp:br.mp_delta,xp:br.xp_ganho,teste:br.pedir_teste}};G.msgs.push(nm);anunciarNovaMsg(nm)}
+      const txt=await callNarrator(um,before,br,bus,juiz,codex);
+      {const nm={id:uid(),role:'ai',text:txt,juiz,heart:bus,presentes:G.npcs.filter(n=>n.presente_na_cena).map(n=>n.nome),levelUp:UI.levelUp,estilo:UI.ticsN||0,dbg:{resultado:br.resultado,sentidos:br.efeitos_sensoriais,hp:br.hp_delta,mp:br.mp_delta,xp:br.xp_ganho,teste:br.pedir_teste}};G.msgs.push(nm);anunciarNovaMsg(nm)}
     }
     save(true);
   }catch(e){restore(um.snap);UI.err=e.message||String(e)}
@@ -869,7 +995,7 @@ async function publishAdventure(hint){
     await buildStructure();
     setBusy('📜 Narrador escrevendo a Cena 1…');
     const txt=await writeScene1();
-    const c=G.char,t=calcularStatusTotais(c);c.hp=t.hp_max;c.mp=t.mp_max;c.xp=0;G.pending=null;G.summary='';G.sumN=0;
+    const c=G.char,t=calcularStatusTotais(c);c.hp=t.hp_max;c.mp=t.mp_max;c.xp=0;c.stats={};G.npcs.forEach(n=>n.stats={});G.achievements=[];G.pending=null;G.summary='';G.sumN=0;
     G.msgs=[{id:uid(),role:'ai',text:txt,scene1:true,presentes:G.npcs.filter(n=>n.presente_na_cena).map(n=>n.nome)}];anunciarNovaMsg(G.msgs[0]);
     UI.err=null;UI.show=20;autoTitle();save(true);return true;
   }catch(e){G=backup;await uiAlert('Falha ao publicar: '+(e.message||e));return false}
@@ -1169,6 +1295,7 @@ function msgHTML(m){
     h+=`<textarea id="edtxt" class="edta">${esc(m.text)}</textarea><div class="row">${isU?`<button class="btn sm pri" data-act="edsr">Salvar e Reenviar</button>`:''}<button class="btn sm" data-act="edsave">Salvar</button><button class="btn sm" data-act="edcancel">Cancelar</button></div></div>`;
     return h;
   }
+  if(!isU)h+=juizHTML(m);
   h+=`<div class="mb ${isU?'':'lit'}">${formatarTextoNarrativo(m.text)}</div>`;
   if(!isU){
     if(m.heart&&m.heart.length)h+=`<details class="heart"><summary>💗 Leitura do Coração</summary>${m.heart.map(b=>`<p><b>${esc(b.nome)}</b>${b.afinidade!==undefined?` <span class="mut">(afinidade ${esc(b.afinidade)})</span>`:''}<br>Sentimentos: ${esc(b.sentimentos)}<br>Conflitos: ${esc(b.conflitos)}<br>Microexpressões: ${esc(b.microexpressoes)}<br>Vínculo: ${esc(b.vinculo)}</p>`).join('')}</details>`;
@@ -1320,7 +1447,7 @@ const CFG_EXPORT=['gModel','narr','heart','grModel','orModel','autoRev','audit',
 function exportObj(){
   save(true);
   const cfg={};CFG_EXPORT.forEach(k=>cfg[k]=C[k]);
-  return {app:'isekai-engine',versao:'4.0',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',jogo:gameOf(id)}))};
+  return {app:'isekai-engine',versao:'4.0.3',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',jogo:gameOf(id)}))};
 }
 function addStoryFrom(h,kind){
   const g=migrate(h.jogo,'story'),id=h.novoId||uid();
@@ -1496,7 +1623,7 @@ const A={
   },
   exportone:async b=>{
     const id=b.dataset.id,g=gameOf(id),t=(IDX.meta[id]||{}).title||'historia';
-    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.0',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
+    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.0.3',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
     if(r!=='cancelado')toast('História '+r);
   },
   copyjson:async()=>{const ok=await copyText(JSON.stringify(exportObj()));toast(ok?'JSON copiado!':'Não foi possível copiar')},
@@ -1772,7 +1899,7 @@ function renderChar(){
   const c=G.char,t=calcularStatusTotais(c),k=UI.tab;
   $('#ftabs').innerHTML=TABS.map(([id,l])=>`<button class="tb ${id===k?'on':''}" data-act="tab" data-tab="${id}">${l}</button>`).join('');
   let h='';
-  if(k==='pers')h=`<div class="card"><b>${esc(c.nome||'Sem nome')}</b> · Nv ${c.nivel}${c.classe?' · '+esc(c.classe):''}<br>HP ${c.hp}/${t.hp_max} · MP ${c.mp}/${t.mp_max} · XP ${c.xp}/${c.nivel*100}<br><span class="mut">${ATRS.map(a=>ATR_INFO[a][0]+' '+t[a]).join(' · ')}</span></div>`+identidadeHTML();
+  if(k==='pers')h=`<div class="card"><b>${esc(c.nome||'Sem nome')}</b> · Nv ${c.nivel}${c.classe?' · '+esc(c.classe):''}<br>HP ${c.hp}/${t.hp_max} · MP ${c.mp}/${t.mp_max} · XP ${c.xp}/${c.nivel*100}<br><span class="mut">${ATRS.map(a=>ATR_INFO[a][0]+' '+t[a]).join(' · ')}</span>${statsTxt(c)?'<br>'+esc(statsTxt(c)):''}</div>`+identidadeHTML();
   else if(k==='atr')h=atributosHTML();
   else if(k==='hab')h=habilidadesHTML();
   else if(k==='inv')h=itensHTML();
@@ -1780,6 +1907,7 @@ function renderChar(){
   else if(k==='npc')h=npcsHTML();
   else if(k==='gal')h=galeriaHTML();
   const b=$('#charbody');b.innerHTML=h;hydrate(b);
+  $('#achlist').innerHTML=(G.achievements||[]).map(a=>`<div class="card"><b>🏆 ${esc(a.titulo)}</b><br><span class="mut">${esc(a.descricao)}</span></div>`).join('')||'<p class="mut">Nenhuma conquista ainda.</p>';
   $('#membody').hidden=k!=='mem'||G.kind==='guide';
   if(k==='mem'&&G.kind==='guide')b.innerHTML='<p class="mut">O Guia não usa crônica nem diário.</p>';
 }
@@ -2071,6 +2199,12 @@ document.addEventListener('change',e=>{
   else if(ds.pres){const n=G.npcs.find(x=>x.id===ds.pres);if(n){n.presente_na_cena=el.checked;n.travado=!el.checked;emSnaps(s=>upsert(s.npcs,n,'id'));save();refreshChar()}}
   else if(el.id==='datr'){$('#dmod').value=el.value?modD(calcularStatusTotais(G.char)[el.value]):0}
 });
+/* limpa nomes ao sair do campo (roda antes dos outros 'change') */
+document.addEventListener('change',e=>{
+  const el=e.target,ds=el.dataset;
+  if(!ds||!(ds.char==='nome'||/(^|\.)nome$/.test(ds.d||'')))return;
+  const v=trimNome(el.value);if(v!==el.value){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));if(ds.char)renderStatus()}
+},true);
 document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)UI.det[k]=e.target.open},true);
 $('#imgfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';importarImagem(f)});
 
@@ -2085,7 +2219,7 @@ const npcLivreAtr=d=>UI.npcLivre!==undefined?UI.npcLivre:(d.nivel>1||!dentroPB(d
 /* barras de status do NPC visíveis no card (nível, classe, HP e MP totais) */
 function npcStatusBars(n){
   const t=calcularStatusTotais(n);
-  return `<div class="mut" style="font-size:.8rem;margin:.2rem 0">Nv ${n.nivel}${n.classe?' · '+esc(n.classe):''}${n.hp<=0?' · <b style="color:var(--bad)">caído</b>':''}</div>${bar('HP',n.hp,t.hp_max,'hp')}${bar('MP',n.mp,t.mp_max,'mp')}`;
+  return `<div class="mut" style="font-size:.8rem;margin:.2rem 0">Nv ${n.nivel}${n.classe?' · '+esc(n.classe):''}${n.hp<=0?' · <b style="color:var(--bad)">caído</b>':''}${statsTxt(n)?' · '+esc(statsTxt(n)):''}</div>${bar('HP',n.hp,t.hp_max,'hp')}${bar('MP',n.mp,t.mp_max,'mp')}`;
 }
 function npcResumo(n){
   const t=calcularStatusTotais(n),eq=n.inventario.filter(i=>i.equipado);

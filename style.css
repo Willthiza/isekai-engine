@@ -181,3 +181,19 @@ body.mode-creator #chat,body.mode-creator #guidebar,body.mode-creator #dice,body
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
 code{background:#0b0d11;border:1px solid var(--line);border-radius:.3rem;padding:0 .25rem;font-size:.78rem;overflow-wrap:anywhere}
 #sh-router,#sh-export{z-index:60}
+
+/* ===== juiz D20 ===== */
+.ach{border:1px solid #d4a72c;background:#d4a72c22;border-radius:.6rem;padding:.4rem .6rem;font-size:.85rem;margin-bottom:.45rem}
+.roll{display:flex;align-items:center;gap:.6rem;border:1px solid var(--line);background:var(--panel2);border-radius:.7rem;padding:.5rem .6rem;margin-bottom:.4rem}
+.roll svg{width:2rem;height:2rem;flex:none;fill:none;stroke:var(--acc);stroke-width:1.5;stroke-linejoin:round}
+.roll>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.roll small{display:block;color:var(--mut)}
+.res{border-radius:99px;padding:.2rem .5rem;font-size:.68rem;font-weight:800;color:#0c0e16;background:var(--ok)}
+.res.no{background:var(--bad)}
+.sup{border:1px solid var(--line);border-radius:.6rem;padding:0 .6rem;font-size:.82rem}
+.sup summary{padding:.45rem 0}
+.sup div{border-top:1px solid var(--line);padding:.35rem 0;overflow-wrap:anywhere}
+.diffs{display:flex;flex-wrap:wrap;gap:.3rem;margin:.35rem 0}
+.diffs span{border:1px solid var(--line);border-radius:99px;padding:.1rem .5rem;font-size:.72rem;overflow-wrap:anywhere}
+.diffs .dn{border-color:var(--bad)}.diffs .up{border-color:var(--ok)}
+.cdx{color:var(--mut);font-size:.72rem;margin-bottom:.35rem}

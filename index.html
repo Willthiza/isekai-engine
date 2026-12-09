@@ -9,14 +9,14 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Isekai Engine V4.0</title>
+<title>Isekai Engine V4.0.3</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
   <div class="top">
     <div class="hdr">
-      <div class="ht"><h1>Isekai Engine <small>V4.0</small></h1><div class="sub" id="sub"></div></div>
+      <div class="ht"><h1>Isekai Engine <small>V4.0.3</small></h1><div class="sub" id="sub"></div></div>
       <button class="ib" data-act="fs" data-d="-1" aria-label="Diminuir fonte">A−</button>
       <button class="ib" data-act="fs" data-d="1" aria-label="Aumentar fonte">A+</button>
     </div>
@@ -98,6 +98,8 @@
     <label>Ambientação &amp; Lore do Mundo</label>
     <textarea data-bind="studio.lore" placeholder="Mundo, época, regras, facções, tom…"></textarea>
     <div class="row"><button class="btn sm" data-act="suglore">✨ Sugerir com IA</button></div>
+    <label>📖 Keyword Book (uma regra por linha)</label>
+    <textarea data-bind="studio.codex" placeholder="vampiro, sangue: Vampiros queimam sob o sol.&#10;guilda: Só membros pegam missões."></textarea>
     <label>Enredo</label>
     <textarea data-bind="studio.plot" placeholder="O arco geral da história"></textarea>
     <label>Premissa</label>
@@ -120,6 +122,8 @@
       <textarea class="big" data-bind="summary" placeholder="A IA condensa aqui as mensagens antigas para não esquecer a história."></textarea>
       <label>📌 Diário de Fatos Críticos (um por linha — editável)</label>
       <textarea class="big" data-bind="facts" placeholder="Tudo que você marca com **negrito** entra aqui automaticamente."></textarea>
+      <label>🏆 Conquistas</label>
+      <div id="achlist"></div>
       <div class="row"><button class="btn" data-act="novel" data-id="">📖 Exportar Novel desta história</button></div>
     </div>
   </div>
