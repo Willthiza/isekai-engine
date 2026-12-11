@@ -1,8 +1,9 @@
 /* =====================================================================
-   Isekai Engine v4.0 — creator-studio.js
+   Isekai Engine v4.1.0 — creator-studio.js
    MODO CREATOR / ESTÚDIO: criação guiada de storylines para o Isekai Zero e OOC.
    - ZERO chamadas de IA: tudo aqui é formulário, validação e gerador de texto.
-   - 4 abas de criação + aba Projeto (pastas locais, importar/exportar).
+   - Duas plataformas por projeto (targetPlatform): Isekai Zero ou OOC.
+   - Abas de criação + aba Projeto (pastas locais, importar/exportar).
    - Persistência: localStorage (rascunhos) + File System Access API (pastas no celular)
      com fallback de download de um único .json.
    Carregar DEPOIS de app.js (usa helpers globais: $, $$, esc, toast, copyText,
@@ -57,6 +58,7 @@ const novoChar = tipo => ({
 });
 const novoProj = nome => ({
   id: uid(), nome: nome || 'Novo Projeto', criado: Date.now(), atualizado: Date.now(),
+  targetPlatform: 'isekai_zero', ooc: novoOOC(),
   plot: '', guidelines: '', reminder: '', opening: '', hooks: '',
   modulos: [], npcs: [], player: Object.assign(novoChar('player'), { nome: '{{user}}' }),
   vis: { charId: 'player', estilo: 'anime', enquad: 'full', cena: '', clima: '', musica: '', instr: '', bpm: '', movimento: '' },
@@ -79,7 +81,10 @@ const P = () => S.projetos[S.ativo];
 function normalizar(p) {
   const b = novoProj(p && p.nome);
   const o = Object.assign(b, p || {});
-  o.vis = Object.assign(b.vis, o.vis || {}); o.assets = Object.assign(b.assets, o.assets || {});
+  const d = novoProj();   // padrões novos (b e o são o mesmo objeto)
+  o.vis = Object.assign(d.vis, o.vis || {}); o.assets = Object.assign(d.assets, o.assets || {});
+  o.targetPlatform = o.targetPlatform === 'ooc' ? 'ooc' : 'isekai_zero';
+  o.ooc = normalizarOOC(o.ooc);
   o.modulos = Array.isArray(o.modulos) ? o.modulos : []; o.npcs = Array.isArray(o.npcs) ? o.npcs : [];
   const fixC = c => { const n = Object.assign(novoChar(c.tipo || 'story'), c); n.ficha = Object.assign(novoChar().ficha, c.ficha || {}); const old = { forca: 'str', agilidade: 'dex', vigor: 'con', inteligencia: 'int', sabedoria: 'wis', carisma: 'cha' }, src = (c.ficha || {}).atr || {};
     n.ficha.atr = Object.assign(novoChar().ficha.atr); Object.keys(src).forEach(k => { n.ficha.atr[old[k] || k] = src[k]; });
@@ -104,17 +109,27 @@ function setMode(m) {
    4. RENDER — ESQUELETO E ABAS
    --------------------------------------------------------------- */
 const TABS = [['story', '📖 Storyline'], ['mods', '🎬 Módulos'], ['cast', '🎭 Elenco'], ['vis', '🎨 Visual/Áudio'], ['proj', '📁 Projeto']];
+const TABS_OOC = [['perfil', '🪪 Perfil/Publicar'], ['basico', '⚙️ Básico'], ['intros', '🚪 Intros'], ['stats', '📊 Stats'], ['kw', '🔑 Keywords'], ['finais', '🏁 Finais'], ['proj', '📁 Projeto']];
+const PLATAFORMAS = [['isekai_zero', '🔮 Isekai Zero'], ['ooc', '📜 OOC (Oficial)']];
+const ehOOC = () => P().targetPlatform === 'ooc';
+const abas = () => ehOOC() ? TABS_OOC : TABS;
 function renderAll() {
   const root = W('#creator'); if (!root) return;
-  root.innerHTML = `<div id="cs-tabs">${TABS.map(([id, l]) => `<button class="tb ${id === tab ? 'on' : ''}" data-cs-act="tab" data-v="${id}">${l}</button>`).join('')}</div>
+  if (!abas().some(t => t[0] === tab)) tab = abas()[0][0];
+  root.innerHTML = `<div id="cs-top"><div class="seg" role="group" aria-label="Plataforma alvo">${PLATAFORMAS.map(([v, l]) => `<button class="btn ${P().targetPlatform === v ? 'pri' : ''}" aria-pressed="${P().targetPlatform === v}" data-cs-act="platform" data-v="${v}">${l}</button>`).join('')}</div>
+  <div id="cs-tabs" style="overflow-x:auto">${abas().map(([id, l]) => `<button class="tb ${id === tab ? 'on' : ''}" data-cs-act="tab" data-v="${id}"${ehOOC() ? ' style="flex:0 0 auto;padding-left:.7rem;padding-right:.7rem"' : ''}>${l}</button>`).join('')}</div></div>
   <div id="cs-body" class="sb"></div>
   <div id="cs-bar"><button class="btn" data-cs-act="saveFolder">💾 Salvar</button><button class="btn pri" data-cs-act="export">📤 Exportar / Publicar</button></div>`;
   renderTab();
 }
-function renderTab() {
+function renderTab(manterRolagem) {
   const b = W('#cs-body'); if (!b) return;
+  const y = b.scrollTop;
   $$('#cs-tabs .tb').forEach(x => x.classList.toggle('on', x.dataset.v === tab));
-  b.innerHTML = ({ story: tStory, mods: tMods, cast: tCast, vis: tVis, proj: tProj }[tab] || tStory)();
+  const views = ehOOC() ? { perfil: oPerfil, basico: oBasico, intros: oIntros, stats: oStats, kw: oKeywords, finais: oFinais, proj: tProj }
+    : { story: tStory, mods: tMods, cast: tCast, vis: tVis, proj: tProj };
+  b.innerHTML = (views[tab] || views[abas()[0][0]])();
+  b.scrollTop = manterRolagem === true ? y : 0;
   if (tab === 'story') meters();
   if (tab === 'vis') renderVisOut();
   if (tab === 'proj') refreshFsStatus();
@@ -475,7 +490,285 @@ async function baixarMestre(msg) {
 }
 
 /* ---------------------------------------------------------------
-   6. EXPORTADORES (Isekai Zero via MCP  ·  OOC)
+   OOC (ooc.ai) — modelo, interface, checklist e exportação
+   Limites conferidos em help.ooc.ai (tutorial de Story).
+   Stats e Finais pertencem a cada cenário inicial (Intro).
+   --------------------------------------------------------------- */
+const LIM = { titMin: 2, tit: 50, linha: 50, desc: 1000, exemplos: 3, introNome: 25, sug: 3,
+  stats: 7, statNome: 20, num: 99999, unit: 6, niveis: 4, nivelNome: 20, nivelPrompt: 200,
+  finais: 10, finalTit: 40, turnos: 10, regras: 7, kwAtivas: 3, prompt: 3000 };
+const RARIDADES = ['N', 'R', 'SR', 'SSR'];
+const limRaridade = n => n <= 2 ? { SR: 0, SSR: 0 } : n <= 5 ? { SR: 1, SSR: 0 } : n <= 8 ? { SR: 2, SSR: 1 } : { SR: 2, SSR: 2 };
+
+const novoIntro = () => ({ id: uid(), nome: '', prologo: '', situacao: '', playGuide: '', sugestoes: ['', '', ''], stats: [], endings: [] });
+const novoStat = () => ({ id: uid(), nome: '', icone: '', cor: '', min: 0, max: 100, def: 0, unidade: '', regra: '', niveis: [] });
+const novoNivel = () => ({ id: uid(), levelName: '', op: '>=', valor: 0, levelPrompt: '' });
+const novoFinal = () => ({ id: uid(), titulo: '', raridade: 'N', turnos_min: LIM.turnos, condicao: '', regras: '', epilogo: '', dica: '' });
+const novaNota = () => ({ id: uid(), keyword: '', body: '', introScope: 'all', ativa: true });
+const novoExemplo = () => ({ usuario: '', resposta: '' });
+const novoOOC = () => ({ titulo: '', linha: '', descricao: '', genero: '', publico: '', modo: '', faixa: 'General', hashtags: '',
+  visibilidade: 'Private', comentarios: 'on', template: 'Default', detalhes: '', exemplos: [], intros: [novoIntro()], keywords: [] });
+
+/* completa o que faltar sem apagar nem cortar nada do que já existe */
+function normalizarOOC(src) {
+  const o = Object.assign(novoOOC(), src || {});
+  const lista = (a, fab) => (Array.isArray(a) ? a : []).map(x => Object.assign(fab(), x));
+  o.exemplos = lista(o.exemplos, novoExemplo);
+  o.keywords = lista(o.keywords, novaNota);
+  o.intros = lista(o.intros, novoIntro);
+  if (!o.intros.length) o.intros = [novoIntro()];
+  o.intros.forEach(i => {
+    i.sugestoes = Array.isArray(i.sugestoes) ? i.sugestoes.slice() : [];
+    while (i.sugestoes.length < LIM.sug) i.sugestoes.push('');
+    i.stats = lista(i.stats, novoStat);
+    i.stats.forEach(s => { s.niveis = lista(s.niveis, novoNivel); });
+    i.endings = lista(i.endings, novoFinal);
+  });
+  return o;
+}
+
+/* título do OOC: só letras (com acento), números e espaços */
+const limparTitulo = t => String(t || '').normalize('NFC').replace(/[︀-️⃣]/g, '').replace(/[^\p{L}\p{M}\p{N} ]/gu, '');
+const nomeIntro = (i, n) => clean(i.nome) || 'Cenário ' + (n + 1);
+
+/* ---- campos de formulário ---- */
+const contador = (v, max) => `<span style="color:${String(v).length > max ? 'var(--bad)' : 'var(--mut)'}">${String(v).length}/${max}</span>`;
+function C(label, path, o = {}) {
+  const v = String(getP(P(), path) ?? '');
+  const attrs = `data-cs="${path}" placeholder="${esc(o.ph || '')}"${o.max ? ` data-count="${o.max}"` : ''}${o.max && !o.soft ? ` maxlength="${o.max}"` : ''}${o.titulo ? ' data-titulo' : ''}`;
+  const ctl = o.rows ? `<textarea ${attrs} rows="${o.rows}">${esc(v)}</textarea>` : `<input ${attrs} value="${esc(v)}" autocomplete="off">`;
+  return `<label>${label}</label>${ctl}${o.max ? `<div class="meter">${contador(v, o.max)}</div>` : ''}${o.hint ? `<p class="hint">${o.hint}</p>` : ''}`;
+}
+const N = (label, path, min, max) => `<div><label>${label}</label><input type="number" data-cs="${path}" data-num min="${min}" max="${max}" value="${esc(getP(P(), path) ?? '')}"></div>`;
+const Sel = (label, path, opts, extra = '') => { const cur = String(getP(P(), path) ?? ''); return `<label>${label}</label><select data-cs="${path}" ${extra}>${opts.map(([v, t, off]) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''} ${off ? 'disabled' : ''}>${esc(t)}</option>`).join('')}</select>`; };
+const botoesLista = (path, i, ordena) => `<div class="row">${ordena ? `<button class="btn sm" data-cs-act="oocMv" data-p="${path}" data-i="${i}" data-d="-1" aria-label="Subir">⬆️</button><button class="btn sm" data-cs-act="oocMv" data-p="${path}" data-i="${i}" data-d="1" aria-label="Descer">⬇️</button>` : ''}<button class="btn sm" data-cs-act="oocRm" data-p="${path}" data-i="${i}" style="border-color:var(--bad);color:var(--bad)">🗑️ Remover</button></div>`;
+const botaoAdd = (txt, path, kind, cheio) => `<div class="row"><button class="btn pri" data-cs-act="oocAdd" data-p="${path}" data-k="${kind}" style="width:100%" ${cheio ? 'disabled' : ''}>➕ ${txt}</button></div>`;
+const rodapeOOC = () => `<div class="row"><button class="btn pri" data-cs-act="validate" style="width:100%">✅ Validar Checklist OOC</button></div><div id="cs-check"></div>`;
+
+/* ---- abas ---- */
+function oPerfil() {
+  return `<div class="card"><b>1 · Profile Settings</b>
+  ${C('Título da história (2 a 50; sem emojis nem símbolos)', 'ooc.titulo', { max: LIM.tit, titulo: 1 })}
+  ${C('Introdução de 1 linha', 'ooc.linha', { max: LIM.linha, hint: 'Aparece para os jogadores; não é enviada à IA.' })}
+  <p class="hint">A imagem de capa é obrigatória e você envia direto no site.</p></div>
+  <div class="card"><b>7 · Publish</b>
+  ${C('Descrição detalhada', 'ooc.descricao', { max: LIM.desc, rows: 6 })}
+  ${C('Gênero', 'ooc.genero', { ph: 'Como aparece na lista do site' })}
+  ${C('Público-alvo (Target Audience)', 'ooc.publico')}
+  ${C('Modo recomendado', 'ooc.modo')}
+  ${Sel('Faixa etária', 'ooc.faixa', [['General', 'General'], ['Adult', 'Adult']])}
+  <p class="hint">⚠️ A faixa etária não pode ser alterada depois de publicar.</p>
+  ${C('Hashtags', 'ooc.hashtags', { ph: '#fantasia #isekai' })}
+  ${Sel('Visibilidade', 'ooc.visibilidade', [['Public', 'Public'], ['Link Only', 'Link Only'], ['Private', 'Private']])}
+  ${Sel('Comentários', 'ooc.comentarios', [['on', 'Permitidos'], ['off', 'Desativados']])}</div>${rodapeOOC()}`;
+}
+function oBasico() {
+  const o = P().ooc;
+  return `<div class="row"><button class="btn sm" data-cs-act="oocImport" style="width:100%">⬇️ Aproveitar o texto do Isekai Zero (só preenche vazios)</button></div>
+  <div class="card"><b>2 · Basic Settings</b>
+  ${Sel('Prompt Template', 'ooc.template', [['Default', 'Default'], ['Custom', 'Custom']])}
+  ${C('Story Details', 'ooc.detalhes', { rows: 12, max: LIM.prompt, soft: 1, ph: 'Mundo, personagens, aparência, personalidade, tom de voz… Pode usar {{user}}.', hint: '3000 é a referência da ajuda do OOC para o prompt de personagem.' })}</div>
+  <h3 class="lh">💬 Plot Examples (${o.exemplos.length}/${LIM.exemplos})</h3>
+  ${o.exemplos.map((x, i) => `<div class="card"><b>Exemplo ${i + 1}</b>${C('Fala do jogador', `ooc.exemplos.${i}.usuario`, { rows: 2 })}${C('Resposta da história', `ooc.exemplos.${i}.resposta`, { rows: 4 })}${botoesLista('ooc.exemplos', i)}</div>`).join('')}
+  ${botaoAdd('Exemplo de diálogo', 'ooc.exemplos', 'exemplo', o.exemplos.length >= LIM.exemplos)}${rodapeOOC()}`;
+}
+function oIntros() {
+  const L = P().ooc.intros;
+  return `<p class="hint">Pelo menos 1 cenário inicial. Cada um tem seus próprios Stats e Finais.</p>
+  ${L.map((it, i) => { const b = 'ooc.intros.' + i; return `<div class="card"><span class="tag">Cenário ${i + 1}</span>
+    ${C('Nome', b + '.nome', { max: LIM.introNome })}
+    ${C('Prólogo', b + '.prologo', { rows: 7, ph: 'Texto de abertura. Imagens: {{img: Nome}}', hint: 'Cadastre a imagem com o mesmo nome na etapa Media do site.' })}
+    ${C('Opening Scene / situação inicial (opcional)', b + '.situacao', { rows: 3 })}
+    ${C('Play Guide (só o jogador vê; a IA não lê)', b + '.playGuide', { rows: 3 })}
+    ${it.sugestoes.slice(0, LIM.sug).map((s, k) => C('Sugestão de resposta ' + (k + 1), `${b}.sugestoes.${k}`)).join('')}
+    ${botoesLista('ooc.intros', i, 1)}<div class="row"><button class="btn sm" data-cs-act="oocDup" data-i="${i}">📑 Duplicar (com Stats e Finais)</button></div></div>`; }).join('')}
+  ${botaoAdd('Novo cenário inicial', 'ooc.intros', 'intro')}${rodapeOOC()}`;
+}
+let oocIntro = null;
+function introAtual() { const L = P().ooc.intros; let i = L.findIndex(x => x.id === oocIntro); if (i < 0) { i = 0; oocIntro = L[0].id; } return i; }
+function seletorIntro(campo) {
+  const L = P().ooc.intros, i = introAtual();
+  const outros = L[i][campo].length ? [] : L.map((x, k) => [x, k]).filter(([x, k]) => k !== i && x[campo].length);
+  return `<label>Cenário inicial</label><select data-cs-ooc="intro">${L.map((x, k) => `<option value="${x.id}" ${k === i ? 'selected' : ''}>${esc(nomeIntro(x, k))}</option>`).join('')}</select>
+  ${outros.map(([x, k]) => `<div class="row"><button class="btn sm" data-cs-act="oocCopiarDe" data-i="${k}" data-k="${campo}">📋 Copiar de "${esc(nomeIntro(x, k))}"</button></div>`).join('')}`;
+}
+function oStats() {
+  const seletor = seletorIntro('stats'), i = introAtual(), L = P().ooc.intros[i].stats, base = `ooc.intros.${i}.stats`;
+  return `${seletor}
+  ${L.map((s, k) => { const b = `${base}.${k}`; return `<div class="card"><span class="tag">Stat ${k + 1}/${LIM.stats}</span>
+    ${C('Nome', b + '.nome', { max: LIM.statNome })}
+    <div class="grid3">${N('Mín.', b + '.min', -LIM.num, LIM.num)}${N('Máx.', b + '.max', -LIM.num, LIM.num)}${N('Default', b + '.def', -LIM.num, LIM.num)}</div>
+    ${C('Unidade', b + '.unidade', { max: LIM.unit, ph: 'pts, %' })}
+    ${C('Ícone (anotação)', b + '.icone')}${C('Cor (anotação)', b + '.cor')}
+    ${C('Regra de alteração', b + '.regra', { rows: 4, ph: 'Se {{user}} for atingido, diminui de 8 a 12…' })}
+    <details ${s.niveis.length ? 'open' : ''}><summary>📶 Stat Levels (${s.niveis.length}/${LIM.niveis})</summary>
+    ${s.niveis.map((n, j) => { const q = `${b}.niveis.${j}`; return `<div class="card">${C('Level name', q + '.levelName', { max: LIM.nivelNome })}
+      <div class="grid3"><div>${Sel('Condição', q + '.op', [['>=', '≥'], ['<=', '≤']])}</div>${N('Valor', q + '.valor', -LIM.num, LIM.num)}</div>
+      ${C('Level prompt', q + '.levelPrompt', { max: LIM.nivelPrompt, rows: 3 })}${botoesLista(b + '.niveis', j, 1)}</div>`; }).join('')}
+    ${botaoAdd('Faixa de nível', b + '.niveis', 'nivel', s.niveis.length >= LIM.niveis)}</details>
+    ${botoesLista(base, k, 1)}</div>`; }).join('')}
+  ${botaoAdd('Novo stat', base, 'stat', L.length >= LIM.stats)}${rodapeOOC()}`;
+}
+function oKeywords() {
+  const o = P().ooc, escopos = [['all', 'Todos os cenários']].concat(o.intros.map((x, k) => [x.id, nomeIntro(x, k)]));
+  let ativas = 0;
+  const cards = o.keywords.map((n, i) => { const b = 'ooc.keywords.' + i, pos = n.ativa ? ++ativas : 0;
+    const selo = !n.ativa ? '⏸️ Inativa' : pos <= LIM.kwAtivas ? `⭐ Prioridade ${pos}` : `⚠️ ${pos}ª ativa · fica de fora se 3 acima dispararem`;
+    return `<div class="card"><span class="tag" ${pos > LIM.kwAtivas ? 'style="color:var(--bad)"' : ''}>${selo}</span>
+    ${C('Keyword', b + '.keyword')}${C('Body (informação lembrada)', b + '.body', { rows: 4 })}
+    ${Sel('Intro scope', b + '.introScope', escopos)}
+    ${Sel('Estado (neste rascunho)', b + '.ativa', [['true', 'Ativa'], ['false', 'Inativa (não exportar)']], 'data-bool')}
+    ${botoesLista('ooc.keywords', i, 1)}</div>`; }).join('');
+  return `<div class="card"><b>⚠️ Máximo de 3 notas ativas ao mesmo tempo</b><p class="hint">Quando várias disparam juntas, vale a ordem da lista. Deixe as mais importantes no topo.</p></div>
+  ${cards || '<p class="mut">Nenhuma nota ainda (opcional).</p>'}${botaoAdd('Nova nota', 'ooc.keywords', 'nota')}${rodapeOOC()}`;
+}
+function oFinais() {
+  const seletor = seletorIntro('endings'), i = introAtual(), L = P().ooc.intros[i].endings, base = `ooc.intros.${i}.endings`;
+  const lim = limRaridade(L.length), qt = r => L.filter(f => f.raridade === r).length;
+  return `${seletor}
+  <p class="hint">Com ${L.length} final(is): SR ${qt('SR')}/${lim.SR} · SSR ${qt('SSR')}/${lim.SSR}. N e R livres. Máximo de ${LIM.finais} por cenário.</p>
+  ${L.map((f, k) => { const b = `${base}.${k}`; return `<div class="card"><span class="tag">Final ${k + 1} · ${esc(f.raridade)}</span>
+    ${C('Título', b + '.titulo', { max: LIM.finalTit })}
+    ${Sel('Raridade', b + '.raridade', RARIDADES.map(r => [r, r, r in lim && f.raridade !== r && qt(r) >= lim[r]]))}
+    <div class="grid3">${N('Turnos mín.', b + '.turnos_min', LIM.turnos, 9999)}</div>
+    ${C('Condição (prompt do final)', b + '.condicao', { rows: 4 })}
+    ${C('Regras de stat (opcional, uma por linha, máx. 7)', b + '.regras', { rows: 2, ph: 'Afinidade >= 80' })}
+    ${C('Epílogo', b + '.epilogo', { rows: 5 })}${C('Dica para o jogador', b + '.dica', { rows: 2 })}
+    ${botoesLista(base, k, 1)}</div>`; }).join('')}
+  ${botaoAdd('Novo final', base, 'final', L.length >= LIM.finais)}${rodapeOOC()}`;
+}
+
+/* ---- checklist ---- */
+function validarOOC() {
+  const o = P().ooc, R = [];
+  const bad = t => R.push({ st: 'bad', txt: t }), warn = t => R.push({ st: 'warn', txt: t });
+  const req = (v, nome) => { if (!clean(v)) bad(nome + ': obrigatório.'); };
+  const max = (v, n, nome) => { if (String(v || '').length > n) bad(`${nome}: passa de ${n} caracteres.`); };
+  const t = clean(o.titulo);
+  if (t.length < LIM.titMin || t.length > LIM.tit) bad('Título precisa ter de 2 a 50 caracteres.');
+  if (t !== limparTitulo(t).trim()) bad('Título contém emoji ou caractere especial.');
+  req(o.linha, 'Introdução de 1 linha'); max(o.linha, LIM.linha, 'Introdução de 1 linha');
+  if (/\n/.test(o.linha)) bad('Introdução deve ter uma única linha.');
+  req(o.descricao, 'Descrição detalhada'); max(o.descricao, LIM.desc, 'Descrição detalhada');
+  req(o.genero, 'Gênero'); req(o.publico, 'Público-alvo'); req(o.modo, 'Modo recomendado');
+  if (!clean(o.hashtags)) warn('Sem hashtags (opcional, ajuda na busca).');
+  req(o.detalhes, 'Story Details'); if (o.detalhes.length > LIM.prompt) warn(`Story Details com ${o.detalhes.length} caracteres (referência: ${LIM.prompt}).`);
+  if (o.exemplos.length > LIM.exemplos) bad('Máximo de 3 Plot Examples.');
+  if (!o.intros.length) bad('Crie ao menos 1 cenário inicial.');
+  const rep = (a, f) => { const n = a.map(x => clean(x[f]).toLowerCase()).filter(Boolean); return new Set(n).size !== n.length; };
+  if (rep(o.intros, 'nome')) bad('Há cenários com o mesmo nome.');
+  o.intros.forEach((it, i) => {
+    const c = nomeIntro(it, i);
+    req(it.nome, c + ' · nome'); max(it.nome, LIM.introNome, c + ' · nome'); req(it.prologo, c + ' · prólogo');
+    if (it.sugestoes.filter(clean).length > LIM.sug) bad(c + ': máximo de 3 sugestões.');
+    if (it.stats.length > LIM.stats) bad(c + ': máximo de 7 stats.');
+    if (rep(it.stats, 'nome')) warn(c + ': há stats com o mesmo nome.');
+    it.stats.forEach((s, k) => {
+      const q = `${c} · stat ${clean(s.nome) || k + 1}`, num = v => v !== '' && v != null && Number.isFinite(+v);
+      req(s.nome, q + ' · nome'); max(s.nome, LIM.statNome, q + ' · nome'); max(s.unidade, LIM.unit, q + ' · unidade');
+      if (![s.min, s.max, s.def].every(num)) bad(q + ': preencha mín., máx. e default.');
+      else {
+        if ([s.min, s.max, s.def].some(v => Math.abs(+v) > LIM.num)) bad(q + ': valores devem ficar entre -99999 e 99999.');
+        if (+s.min >= +s.max) bad(q + ': mín. deve ser menor que máx.');
+        else if (+s.def < +s.min || +s.def > +s.max) bad(q + ': default fora do intervalo.');
+      }
+      if (!clean(s.regra)) warn(q + ': sem regra de alteração.');
+      if (s.niveis.length > LIM.niveis) bad(q + ': máximo de 4 faixas.');
+      s.niveis.forEach((n, j) => { const z = `${q} · nível ${j + 1}`;
+        req(n.levelName, z + ' · nome'); max(n.levelName, LIM.nivelNome, z + ' · nome'); req(n.levelPrompt, z + ' · prompt'); max(n.levelPrompt, LIM.nivelPrompt, z + ' · prompt');
+        if (!num(n.valor) || +n.valor < +s.min || +n.valor > +s.max) bad(z + ': valor vazio ou fora do intervalo do stat.'); });
+    });
+    const F_ = it.endings, lim = limRaridade(F_.length), qt = r => F_.filter(f => f.raridade === r).length;
+    if (F_.length > LIM.finais) bad(c + ': máximo de 10 finais.');
+    ['SR', 'SSR'].forEach(r => { if (qt(r) > lim[r]) bad(`${c}: ${qt(r)} final(is) ${r}, mas com ${F_.length} finais o limite é ${lim[r]}.`); });
+    if (qt('SSR') > qt('SR') || qt('SR') > qt('R') + qt('N')) warn(c + ': raridades altas devem ser menos numerosas que as baixas.');
+    F_.forEach((f, k) => { const q = `${c} · final ${k + 1}`;
+      req(f.titulo, q + ' · título'); max(f.titulo, LIM.finalTit, q + ' · título'); req(f.condicao, q + ' · condição'); req(f.epilogo, q + ' · epílogo');
+      if (!(+f.turnos_min >= LIM.turnos)) bad(q + ': turnos mínimos devem ser 10 ou mais.');
+      if (lines(f.regras).length > LIM.regras) bad(q + ': máximo de 7 regras de stat.');
+      if (!clean(f.dica)) warn(q + ': sem dica.'); });
+  });
+  const ativas = o.keywords.filter(n => n.ativa);
+  ativas.forEach((n, i) => { if (!clean(n.keyword) || !clean(n.body)) bad(`Nota ativa ${i + 1}: preencha keyword e body.`); });
+  if (ativas.length > LIM.kwAtivas) warn(`${ativas.length} notas ativas: só 3 funcionam ao mesmo tempo, na ordem da lista.`);
+  const nb = R.filter(r => r.st === 'bad').length, nw = R.length - nb;
+  return `<div class="card"><b>${nb ? '❌ ' + nb + ' item(ns) a corrigir' : '✅ Checklist OOC OK'}${nw ? ' · ⚠️ ' + nw + ' aviso(s)' : ''}</b>
+    ${R.map(r => `<div class="ck ${r.st}">${r.st === 'bad' ? '❌' : '⚠️'} ${esc(r.txt)}</div>`).join('')}
+    <p class="hint">Confira no site: imagem de capa e imagens citadas no prólogo. A aprovação final é da moderação.</p></div>`;
+}
+
+/* ---- aproveitar conteúdo do Isekai Zero (nunca sobrescreve) ---- */
+function importarDoIZ(p) {
+  const o = p.ooc; let n = 0;
+  const set = (obj, k, v) => { if (!clean(obj[k]) && clean(v)) { obj[k] = clean(v); n++; } };
+  set(o, 'titulo', limparTitulo(p.nome).trim().slice(0, LIM.tit));
+  const mods = p.modulos.map(m => `- ${m.nome}: ${m.acontece} (quando: ${m.gatilho})`).join('\n');
+  set(o, 'detalhes', [p.plot, p.guidelines, p.reminder, mods && 'Eventos:\n' + mods].map(clean).filter(Boolean).join('\n\n'));
+  set(o.intros[0], 'prologo', p.opening);
+  lines(p.hooks).slice(0, LIM.sug).forEach((h, k) => set(o.intros[0].sugestoes, k, h));
+  if (!o.keywords.length) p.npcs.filter(c => clean(c.nome)).forEach(c => {
+    o.keywords.push(Object.assign(novaNota(), { keyword: c.nome, body: [c.papel, c.aparencia, c.personalidade, c.contradicao, lines(c.falas).join(' | ')].map(clean).filter(Boolean).join('\n') })); n++;
+  });
+  return n;
+}
+
+/* ---- exportação: uma única fonte para o .txt e para os botões Copiar ---- */
+function secoesOOC(p) {
+  const o = p.ooc || novoOOC(), S_ = [];
+  const sec = titulo => { const s = { titulo, campos: [] }; S_.push(s); return (label, valor) => s.campos.push({ label, valor: clean(valor == null ? '' : String(valor)) }); };
+  let f = sec('1. Profile Settings'); f('Story Name', String(o.titulo || '').replace(/ {2,}/g, ' ')); f('One-line Introduction', o.linha);
+  f = sec('2. Basic Settings'); f('Prompt Template', o.template); f('Story Details', o.detalhes);
+  o.exemplos.forEach((x, i) => { f(`Plot Example ${i + 1} · jogador`, x.usuario); f(`Plot Example ${i + 1} · resposta`, x.resposta); });
+  f = sec('3. Intros');
+  o.intros.forEach((it, i) => { const c = `[${nomeIntro(it, i)}] `;
+    f(c + 'Starting Scenario Name', it.nome); f(c + 'Prologue', it.prologo);
+    if (clean(it.situacao)) f(c + 'Opening Scene', it.situacao);
+    if (clean(it.playGuide)) f(c + 'Play Guide', it.playGuide);
+    it.sugestoes.filter(clean).forEach((s, k) => f(c + 'Response Suggestion ' + (k + 1), s)); });
+  f = sec('4. Stat Settings');
+  o.intros.forEach((it, i) => it.stats.forEach((s, k) => { const c = `[${nomeIntro(it, i)}] Stat ${k + 1} · `;
+    f(c + 'Name', s.nome); if (clean(s.icone)) f(c + 'Icon', s.icone); if (clean(s.cor)) f(c + 'Color', s.cor);
+    f(c + 'Min', s.min); f(c + 'Max', s.max); f(c + 'Default', s.def); if (clean(s.unidade)) f(c + 'Unit', s.unidade); f(c + 'Description', s.regra);
+    s.niveis.forEach((n, j) => { const z = c + `Level ${j + 1} `; f(z + 'Name', n.levelName); f(z + 'Condition', n.op + ' ' + n.valor); f(z + 'Prompt', n.levelPrompt); }); }));
+  f = sec('5. Keyword Book');
+  o.keywords.filter(n => n.ativa).forEach((n, i) => { const c = `Nota ${i + 1} · `, k = o.intros.findIndex(x => x.id === n.introScope);
+    f(c + 'Keyword', n.keyword); f(c + 'Body', n.body); f(c + 'Intro Scope', k < 0 ? 'All Intros' : nomeIntro(o.intros[k], k)); });
+  f = sec('6. Endings');
+  o.intros.forEach((it, i) => it.endings.forEach((e, k) => { const c = `[${nomeIntro(it, i)}] Final ${k + 1} · `;
+    f(c + 'Name', e.titulo); f(c + 'Rarity', e.raridade); f(c + 'Turn Count', e.turnos_min); if (clean(e.regras)) f(c + 'Stat Rules', e.regras);
+    f(c + 'Prompt', e.condicao); f(c + 'Epilogue', e.epilogo); f(c + 'Hint', e.dica); }));
+  f = sec('7. Publish'); f('Detailed Description', o.descricao); f('Genre', o.genero); f('Target Audience', o.publico); f('Recommended Mode', o.modo);
+  f('Age Restriction', o.faixa); f('Hashtags', o.hashtags); f('Visibility', o.visibilidade); f('Disable Comments', o.comentarios === 'off' ? 'Yes' : 'No');
+  return S_;
+}
+function compilarOOC(p) {
+  return secoesOOC(p).map(s => `══════════ ${s.titulo} ══════════\n\n` + (s.campos.map(c => `▸ ${c.label}\n${c.valor || '(vazio)'}\n`).join('\n') || '(nada cadastrado)\n')).join('\n');
+}
+
+const novoItem = { intro: novoIntro, stat: novoStat, nivel: novoNivel, final: novoFinal, nota: novaNota, exemplo: novoExemplo };
+const mudou = () => { persist(); renderTab(true); };
+const ACT_OOC = {
+  platform: b => { if (P().targetPlatform === b.dataset.v) return; P().targetPlatform = b.dataset.v; persist(true); if (tab !== 'proj') tab = ''; renderAll(); },
+  oocAdd: b => { const x = novoItem[b.dataset.k](); getP(P(), b.dataset.p).push(x); if (b.dataset.k === 'intro') oocIntro = x.id; mudou(); },
+  oocMv: b => { const L = getP(P(), b.dataset.p), i = +b.dataset.i, j = i + +b.dataset.d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; mudou(); },
+  oocRm: async b => {
+    const path = b.dataset.p, L = getP(P(), path), item = L[+b.dataset.i];
+    if (path === 'ooc.intros' && L.length < 2) return toast('Mantenha ao menos 1 cenário');
+    if (!(await uiConfirm(path === 'ooc.intros' ? 'Remover o cenário com seus Stats e Finais? Notas ligadas a ele ficam inativas.' : 'Remover este item?', 'Remover'))) return;
+    const i = L.indexOf(item); if (i < 0) return; L.splice(i, 1);
+    if (path === 'ooc.intros') P().ooc.keywords.forEach(n => { if (n.introScope === item.id) { n.introScope = 'all'; n.ativa = false; } });
+    mudou();
+  },
+  oocDup: b => {
+    const L = P().ooc.intros, c = JSON.parse(JSON.stringify(L[+b.dataset.i]));
+    c.id = uid(); c.nome = (c.nome + ' 2').trim().slice(0, LIM.introNome); L.splice(+b.dataset.i + 1, 0, c); mudou();
+  },
+  oocCopiarDe: b => { const L = P().ooc.intros, k = b.dataset.k; L[introAtual()][k] = JSON.parse(JSON.stringify(L[+b.dataset.i][k])); mudou(); },
+  oocImport: () => { const n = importarDoIZ(P()); persist(true); renderTab(true); toast(n ? `${n} campo(s) preenchido(s)` : 'Nada novo para aproveitar'); }
+};
+
+/* ---------------------------------------------------------------
+   6. EXPORTADORES (Isekai Zero via MCP)
    --------------------------------------------------------------- */
 const tipoNome = t => (MOD_TIPOS.find(x => x[0] === t) || [0, t])[1];
 function compilarMCP(p) {
@@ -517,41 +810,25 @@ ${L(A.trilhas, '  - trilha .mp3 / .ogg loopável (ainda não vinculada)')}
 ${L(A.animacoes, '  - video_cover.mp4 (loop SFW, ainda não vinculado)')}
 `;
 }
-function compilarOOC(p) {
-  const u = (t, r) => String(t || '').replace(/\{\{\s*user\s*\}\}/gi, r);
-  const fich = c => { const f = c.ficha, sg = x => x.name + ' ' + x.base + (x.modifier ? ' (' + (x.modifier > 0 ? '+' : '') + x.modifier + ')' : ''), j = charJson(c);
-    return `Nome: ${u(c.nome, 'Jogador')}\nStats: ${j.stats.map(sg).join(' · ')}\nInventário:\n${j.inventory.map(i => `- ${i.name} x${i.quantity}${i.equipped ? ' [equipado]' : ''}: ${i.description.replace(/\n/g, ' ')}`).join('\n') || '-'}\nHabilidades:\n${j.skills.map(k => `- ${k.name}: ${k.description.replace(/\n/g, ' · ')}`).join('\n') || '-'}\nRegras:\n${j.custom.trim() || '-'}`; };
-  return `═══ CENÁRIO ═══
-${u(p.plot, 'o jogador')}
-
-═══ REGRAS DO NARRADOR ═══
-${u(p.guidelines, 'o jogador')}
-Lembrete final: ${u(p.reminder, 'o jogador')}
-
-═══ MÓDULOS / EVENTOS ═══
-${p.modulos.map((m, i) => `${i + 1}. [${tipoNome(m.tipo)}] ${m.nome}\n   Acontece: ${m.acontece}\n   Gatilho: ${m.gatilho}`).join('\n') || '-'}
-
-═══ PERSONAGENS ═══
-${p.npcs.map(n => `• ${n.nome} (${n.papel || 'NPC'})\n  ${n.aparencia}\n  Personalidade: ${n.personalidade}\n  Contradição: ${n.contradicao}\n  Falas: ${lines(n.falas).join(' | ')}\n${fich(n).split('\n').map(l => '  ' + l).join('\n')}`).join('\n\n') || '-'}
-
-═══ FICHA DO JOGADOR ═══
-${fich(p.player)}
-
-═══ ABERTURA ═══
-${u(p.opening, 'você')}
-${lines(p.hooks).length ? '\nOpções iniciais:\n' + lines(p.hooks).map((h, i) => `${i + 1}) ${h}`).join('\n') : ''}
-`;
-}
-let expDest = 'mcp';
 function renderExport() {
-  const p = P(), txt = expDest === 'mcp' ? compilarMCP(p) : compilarOOC(p);
+  const p = P(), ooc = ehOOC(), txt = ooc ? compilarOOC(p) : compilarMCP(p);
   OUT.export = txt;
   const b = W('#exportbody'); if (!b) return;
-  b.innerHTML = `<div class="seg"><button class="btn ${expDest === 'mcp' ? 'pri' : ''}" data-cs-act="expDest" data-v="mcp">🔮 Isekai Zero (Comando MCP)</button><button class="btn ${expDest === 'ooc' ? 'pri' : ''}" data-cs-act="expDest" data-v="ooc">📜 OOC (RPG Textual)</button></div>
-  <p class="hint">${expDest === 'mcp' ? 'Cole este comando no Claude conectado ao servidor MCP do Isekai Zero. Ele cria o rascunho (ou devolve os campos prontos para colar, se a conta for só leitura) e lista os arquivos que você sobe à mão.' : 'Bloco limpo de cenário, regras, ficha e abertura. Áudio e vídeo são ignorados.'}</p>
-  <textarea id="cs-exp" class="big" readonly style="min-height:40vh">${esc(txt)}</textarea>
+  let corpo;
+  if (ooc) {
+    let n = 0;
+    corpo = `<p class="hint">Copie campo por campo e cole no site do OOC, na ordem das etapas. Rode o "Validar Checklist" antes.</p>`
+      + secoesOOC(p).map(s => `<h3 class="lh">${esc(s.titulo)}</h3>` + (s.campos.map(c => {
+        const id = 'ooc' + (n++); OUT[id] = c.valor;
+        return `<div class="card"><b>${esc(c.label)}</b>${c.valor ? `<pre class="pre" style="max-height:9rem;overflow:auto;white-space:pre-wrap">${esc(c.valor)}</pre><div class="row"><button class="btn sm pri" data-cs-act="copy" data-v="${id}">📋 Copiar</button></div>` : '<p class="hint">(vazio)</p>'}</div>`;
+      }).join('') || '<p class="mut">Nada cadastrado.</p>')).join('');
+  } else {
+    corpo = `<p class="hint">Cole este comando no Claude conectado ao servidor MCP do Isekai Zero. Ele cria o rascunho (ou devolve os campos prontos para colar, se a conta for só leitura) e lista os arquivos que você sobe à mão.</p>
+  <textarea id="cs-exp" class="big" readonly style="min-height:40vh">${esc(txt)}</textarea>`;
+  }
+  b.innerHTML = `${corpo}
   <p class="hint">${txt.length} caracteres · ~${tok(txt)} tokens</p>
-  <div class="row"><button class="btn pri" data-cs-act="copy" data-v="export">📋 Copiar</button><button class="btn" data-cs-act="expDl">⬇️ Baixar .txt</button></div>`;
+  <div class="row"><button class="btn pri" data-cs-act="copy" data-v="export">📋 Copiar tudo</button><button class="btn" data-cs-act="expDl">⬇️ Baixar .txt</button></div>`;
 }
 
 /* ---------------------------------------------------------------
@@ -585,12 +862,13 @@ function gameCharToCS(c, tipo) {
 }
 function gameNpcToCS(n) {
   const o = gameCharToCS(n, 'story');   // NPC do jogo tem a mesma ficha completa do jogador (V4.0)
-  Object.assign(o, { nome: n.nome, papel: n.papel || '', aparencia: n.descricao_pt || '', visual_en: n.visual_en || '', personalidade: n.personalidade || '', contradicao: n.motivacao_ou_trauma || '' });
+  Object.assign(o, { nome: n.nome, papel: n.papel || '', aparencia: n.descricao_pt || '', visual_en: n.visual_en || '', personalidade: n.personalidade || '', contradicao: n.motivacao_ou_trauma || '', falas: n.falas || '' });
   return o;
 }
 const emCampanha = () => { if (typeof G === 'undefined' || !G || G.kind === 'guide') { toast('Abra uma campanha (não o Guia) para usar isto'); return false; } return true; };
 async function irParaElenco() {
   ['char', 'studio'].forEach(id => { const e = W('#sh-' + id); if (e && e.classList.contains('open')) closeSheet(id, true); });
+  P().targetPlatform = 'isekai_zero'; persist(true);   // elenco e Paste Schema são do Isekai Zero
   tab = 'cast'; setMode('creator');
 }
 async function enviarChar(c) {
@@ -601,7 +879,7 @@ async function enviarChar(c) {
 }
 async function enviarNpc(n) {
   const p = P(), novo = gameNpcToCS(n), i = p.npcs.findIndex(x => x.nome.trim().toLowerCase() === n.nome.trim().toLowerCase());
-  if (i >= 0) { if (!(await uiConfirm(`"${n.nome}" já está no elenco do Creator. Atualizar com os dados da campanha?`, 'Atualizar'))) return; novo.id = p.npcs[i].id; novo.ficha = p.npcs[i].ficha; novo.idade = p.npcs[i].idade; novo.genero = p.npcs[i].genero; p.npcs[i] = novo; }
+  if (i >= 0) { if (!(await uiConfirm(`"${n.nome}" já está no elenco do Creator. Atualizar com os dados da campanha?`, 'Atualizar'))) return; if (!novo.falas) novo.falas = p.npcs[i].falas; novo.id = p.npcs[i].id; novo.ficha = p.npcs[i].ficha; novo.idade = p.npcs[i].idade; novo.genero = p.npcs[i].genero; p.npcs[i] = novo; }
   else p.npcs.push(novo);
   persist(true); toast(`NPC "${n.nome}" enviado — complete idade (18+) e ficha`); await irParaElenco();
 }
@@ -609,7 +887,7 @@ async function enviarNpc(n) {
 const ACT = {
   tab: b => { tab = b.dataset.v; renderTab(); },
   baseRules: async () => { const p = P(); if (clean(p.guidelines) && !(await uiConfirm('Substituir as Guidelines atuais pelas regras-base?', 'Substituir'))) return; p.guidelines = REGRAS_BASE; persist(); renderTab(); },
-  validate: () => { const e = W('#cs-check'); if (e) { e.innerHTML = validar(); e.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } },
+  validate: () => { const e = W('#cs-check'); if (e) { e.innerHTML = ehOOC() ? validarOOC() : validar(); e.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } },
   addMod: () => { P().modulos.push({ id: uid(), tipo: 'core', nome: '', acontece: '', gatilho: '' }); persist(); renderTab(); },
   delMod: b => { P().modulos.splice(+b.dataset.i, 1); persist(); renderTab(); },
   upMod: b => mv(+b.dataset.i, -1), dnMod: b => mv(+b.dataset.i, 1),
@@ -624,8 +902,8 @@ const ACT = {
   copyJson: async b => { const ok = await copyText(JSON.stringify(charJson(getP(P(), b.dataset.p)), null, 2)); toast(ok ? 'Paste Schema JSON copiado' : 'Falha ao copiar'); },
   copyCast: async () => { const ok = await copyText(JSON.stringify(P().npcs.map(charFull), null, 2)); toast(ok ? 'Elenco copiado' : 'Falha ao copiar'); },
   copy: async b => { const ok = await copyText(OUT[b.dataset.v] || ''); toast(ok ? 'Copiado ✓' : 'Falha ao copiar'); },
-  newProj: async () => { const n = await uiModal({ msg: 'Nome do novo projeto:', input: true, def: '', buttons: [{ t: 'Cancelar', v: false, cancel: 1 }, { t: 'Criar', v: true, pri: 1 }] }); if (!n || !String(n).trim()) return; const p = novoProj(String(n).trim()); S.projetos[p.id] = p; S.ativo = p.id; persist(true); tab = 'story'; renderAll(); },
-  delProj: async () => { if (Object.keys(S.projetos).length < 2) return toast('Mantenha ao menos um projeto'); if (!(await uiConfirm(`Excluir o rascunho "${P().nome}" deste aparelho? (A pasta no celular não é apagada.)`, 'Excluir'))) return; delete S.projetos[S.ativo]; S.ativo = Object.keys(S.projetos)[0]; persist(true); renderTab(); },
+  newProj: async () => { const n = await uiModal({ msg: 'Nome do novo projeto:', input: true, def: '', buttons: [{ t: 'Cancelar', v: false, cancel: 1 }, { t: 'Criar', v: true, pri: 1 }] }); if (!n || !String(n).trim()) return; const p = novoProj(String(n).trim()); p.targetPlatform = P().targetPlatform; S.projetos[p.id] = p; S.ativo = p.id; persist(true); tab = 'story'; renderAll(); },
+  delProj: async () => { if (Object.keys(S.projetos).length < 2) return toast('Mantenha ao menos um projeto'); if (!(await uiConfirm(`Excluir o rascunho "${P().nome}" deste aparelho? (A pasta no celular não é apagada.)`, 'Excluir'))) return; delete S.projetos[S.ativo]; S.ativo = Object.keys(S.projetos)[0]; persist(true); renderAll(); },
   pickBase: async () => { try { const h = await getBase(true); if (h) toast('Pasta base: ' + h.name); } catch (e) { toast('Não foi possível acessar a pasta'); } refreshFsStatus(); },
   saveFolder: async () => { try { await salvarPasta(); } catch (e) { console.warn(e); await baixarMestre('Pasta bloqueada (' + ((e && e.message) || e) + ') — baixei o .json único.'); } refreshFsStatus(); },
   loadFolder: async () => { try { await listarProjetos(); } catch (e) { toast('Não foi possível ler a pasta'); } },
@@ -635,9 +913,9 @@ const ACT = {
   linkImages: async () => { try { if (FS.ok() && !FS.base) await getBase(false); } catch (e) {} mostrarGaleria(); },
   addImages: () => W('#cs-imgin').click(),
   export: () => { renderExport(); openSheet('export'); },
-  expDest: b => { expDest = b.dataset.v; renderExport(); },
-  expDl: async () => { const r = await deliverFile(new Blob([OUT.export || ''], { type: 'text/plain;charset=utf-8' }), safeName(P().nome) + (expDest === 'mcp' ? '_comando_mcp.txt' : '_ooc.txt')); if (r !== 'cancelado') toast('⬇️ Arquivo gerado'); }
+  expDl: async () => { const r = await deliverFile(new Blob([OUT.export || ''], { type: 'text/plain;charset=utf-8' }), safeName(P().nome) + (ehOOC() ? '_ooc.txt' : '_comando_mcp.txt')); if (r !== 'cancelado') toast('⬇️ Arquivo gerado'); }
 };
+Object.assign(ACT, ACT_OOC);
 function mv(i, d) { const L = P().modulos, j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; persist(); renderTab(); }
 
 function bind() {
@@ -647,15 +925,23 @@ function bind() {
   });
   document.addEventListener('input', e => {
     const el = e.target; if (!el.dataset || !el.dataset.cs) return;
+    if (el.dataset.titulo !== undefined && !e.isComposing) filtrarTitulo(el);
     let v = el.value; if (el.dataset.num !== undefined) v = v === '' ? '' : Number(v);
+    if (el.dataset.bool !== undefined) v = v === 'true';
     setP(P(), el.dataset.cs, v); persist();
+    if (el.dataset.count) { const m = el.nextElementSibling; if (m && m.classList.contains('meter')) m.innerHTML = contador(el.value, +el.dataset.count); }
     if (tab === 'story') meters();
     if (/^vis\./.test(el.dataset.cs)) renderVisOut();
     if (el.dataset.cs === 'nome') { const s = W('#sub'); if (s) s.textContent = '🛠️ Modo Creator · ' + v; }
   });
+  const filtrarTitulo = el => { const v = limparTitulo(el.value); if (v !== el.value) { el.value = v; toast('Título: use só letras, números e espaços'); } };
+  document.addEventListener('compositionend', e => { const el = e.target; if (el.dataset && el.dataset.titulo !== undefined) { filtrarTitulo(el); setP(P(), el.dataset.cs, el.value); persist(); } });
   document.addEventListener('change', e => {
     const el = e.target;
-    if (el.dataset && el.dataset.csSel === 'proj') { S.ativo = el.value; persist(true); renderTab(); }
+    if (el.dataset && el.dataset.titulo !== undefined) { filtrarTitulo(el); setP(P(), el.dataset.cs, el.value); persist(); }
+    if (el.dataset && el.dataset.csOoc === 'intro') { oocIntro = el.value; renderTab(); }
+    if (el.dataset && /^ooc\..*\.(raridade|ativa)$/.test(el.dataset.cs || '')) { if (el.dataset.bool !== undefined) setP(P(), el.dataset.cs, el.value === 'true'); else setP(P(), el.dataset.cs, el.value); mudou(); }
+    if (el.dataset && el.dataset.csSel === 'proj') { S.ativo = el.value; persist(true); renderAll(); }
     if (el.id === 'cs-imgin' && el.files.length) { addImagens(el.files).catch(err => toast('Erro: ' + err.message)); el.value = ''; }
     if (el.id === 'cs-mastin' && el.files[0]) { el.files[0].text().then(t => importar(JSON.parse(t))).catch(err => uiAlert('Arquivo inválido: ' + err.message)); el.value = ''; }
     if (el.dataset && /^(npcs\.\d+\.tipo|vis\.charId)$/.test(el.dataset.cs || '') ) { if (tab === 'cast') renderTab(); }
@@ -669,5 +955,5 @@ loadS(); S.projetos = Object.fromEntries(Object.entries(S.projetos).map(([k, v])
 bind();
 let m0 = 'game'; try { m0 = localStorage.getItem(LS_MODE) === 'creator' ? 'creator' : 'game'; } catch (e) {}
 setMode(m0);
-window.CreatorStudio = { setMode, compilarMCP, compilarOOC, validar, charJson, charFull };
+window.CreatorStudio = { setMode, compilarMCP, compilarOOC, validar, validarOOC, charJson, charFull };
 })();

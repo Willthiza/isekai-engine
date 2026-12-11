@@ -197,3 +197,26 @@ code{background:#0b0d11;border:1px solid var(--line);border-radius:.3rem;padding
 .diffs span{border:1px solid var(--line);border-radius:99px;padding:.1rem .5rem;font-size:.72rem;overflow-wrap:anywhere}
 .diffs .dn{border-color:var(--bad)}.diffs .up{border-color:var(--ok)}
 .cdx{color:var(--mut);font-size:.72rem;margin-bottom:.35rem}
+
+/* ===== v4.1 — dificuldade, finais e cartas ===== */
+#charrules[hidden]{display:none}
+#charrules label{margin-top:0}
+.sb #charrules select{font-size:14px;padding:.55rem .2rem}
+.ecard{max-height:90dvh;overflow-y:auto;border:2px solid var(--acc)}
+.ecard h3{margin:.5rem 0;overflow-wrap:anywhere}
+.ecard figure img{max-height:38dvh;object-fit:contain}
+.echead{display:flex;align-items:center;gap:.5rem;font-size:.8rem}
+.ectxt{line-height:1.6;margin-top:.6rem;overflow-wrap:anywhere}
+.ecbtns{display:grid;gap:.45rem;margin-top:1rem}
+.seloR{display:inline-block;border-radius:.4rem;padding:.1rem .55rem;font-weight:800;font-size:.8rem;color:#0c0e16;background:#aab2c8}
+.seloR.r-R{background:#6db8ff}
+.seloR.r-SR{background:#c59bff}
+.seloR.r-SSR{background:linear-gradient(90deg,#ffd35e,#ff9ecb,#8fe3ff)}
+.arcfim{border-color:var(--acc);text-align:center;flex:none}
+.arcfim .row{justify-content:center}
+
+/* ===== v4.2 — sugestões de resposta ===== */
+.sugs{display:grid;gap:.35rem;margin-top:.6rem}
+.sugs button{text-align:left;background:var(--panel2);border:1px dashed var(--acc);border-radius:.7rem;padding:.45rem .65rem;font-size:.82rem;line-height:1.35;overflow-wrap:anywhere}
+#status .diffs{margin:.3rem 0 0}
+.vbar{flex-wrap:wrap}

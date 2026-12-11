@@ -1,4 +1,4 @@
-/* Isekai Engine v4.0 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
+/* Isekai Engine v4.2.2 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
 'use strict';
 /* ================= UTIL ================= */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -47,6 +47,7 @@ window.addEventListener('popstate',()=>{
   const id=OV.pop();if(!id)return;
   if(id==='modal'){if(modalRes)modalRes.cancel()}
   else if(id==='viewer')$('#viewer').hidden=true;
+  else if(id==='endcard')$('#endcard').hidden=true;
   else{const e=$('#sh-'+id);if(e)e.classList.remove('open');if(id==='set')checkKey();if(id==='char')UI.draft=null}
 });
 
@@ -139,7 +140,7 @@ function normalizeNpc(n){
   const nivel=Math.max(1,int(n.nivel,1)),auto=n.auto_recursos!==undefined?!!n.auto_recursos:(n.hp_max===undefined&&n.mp_max===undefined);
   const rb=recursosBase(a),hp_max=Math.max(1,int(n.hp_max,rb.hp+(nivel-1)*10)),mp_max=Math.max(0,int(n.mp_max,rb.mp+(nivel-1)*5));
   return {id:String(n.id||hashId('n_',nome)),nome,papel:String(n.papel||''),personalidade:String(n.personalidade||''),motivacao_ou_trauma:String(n.motivacao_ou_trauma||''),estado_emocional:String(n.estado_emocional||''),afinidade:clamp(int(n.afinidade),-100,100),
-    descricao_pt:String(n.descricao_pt||''),visual_en:String(n.visual_en||n.visual||''),presente_na_cena:!!(n.presente_na_cena!==undefined?n.presente_na_cena:n.presente),travado:!!n.travado,manual:!!n.manual,retrato:String(n.retrato||''),
+    descricao_pt:String(n.descricao_pt||''),visual_en:String(n.visual_en||n.visual||''),falas:Array.isArray(n.falas)?n.falas.filter(Boolean).join('\n'):String(n.falas||''),presente_na_cena:!!(n.presente_na_cena!==undefined?n.presente_na_cena:n.presente),travado:!!n.travado,manual:!!n.manual,retrato:String(n.retrato||''),
     nivel,classe:String(n.classe||''),modo_isekai:!!n.modo_isekai,auto_recursos:auto,atributos_base:a,hp_max,mp_max,hp:Math.max(0,int(n.hp,hp_max)),mp:Math.max(0,int(n.mp,mp_max)),
     stats:Object.assign({},n.stats),habilidades:normHabs(n.habilidades),inventario:(Array.isArray(n.inventario)?n.inventario:[]).map(normalizeItem).filter(Boolean)};
 }
@@ -181,11 +182,310 @@ const CAT_RAW={
 const CATALOGO={};
 Object.entries(CAT_RAW).forEach(([cl,s])=>{CATALOGO[cl]=s.split(';').map((x,i)=>{const [nome,mp,descricao]=x.split('|');return {nome,nivel_minimo:[1,1,3,5,8,12][i],tipo:'Ativa',custo_mp:+mp,descricao,classe:cl}})});
 
+/* ================= V4.1 · CAMPANHA, DIFICULDADE, FINAIS, GATILHOS E CENÁRIOS ================= */
+const END_MODES=['sandbox','campaign','postgame'];
+const RARIDADES=['N','R','SR','SSR'];
+const TURNOS_MIN=10;
+const DIFS={
+  '1.0':['Normal','Inimigos padrão, que cometem erros táticos. CDs, HP e dano normais.'],
+  '1.5':['Veterano','Inimigos usam cobertura, trabalham em equipe e exploram fraquezas. Aumente levemente as CDs (+1 a +2) e o HP de inimigos novos (cerca de 1,5x).'],
+  '2.5':['Pesadelo','Inimigos têm contramedidas contra as principais habilidades do jogador e o ambiente é hostil. Multiplique o HP e o dano das ameaças novas por cerca de 2,5x.'],
+  '4.0':['Divino/Caos','Ameaças de nível calamidade, inteligência tática implacável e consequências extremas. Multiplique o HP e o dano das ameaças novas por cerca de 4x.']
+};
+const normDif=v=>{const k=Number(v).toFixed(1);return DIFS[k]?k:'1.0'};
+const normEnding=e=>({id:String(e.id||uid()),titulo:String(e.titulo||''),raridade:RARIDADES.includes(e.raridade)?e.raridade:'N',turnos_min:Math.max(TURNOS_MIN,int(e.turnos_min,TURNOS_MIN)),condicao:String(e.condicao||''),epilogo:String(e.epilogo||''),dica:String(e.dica||'')});
+const normIntro=i=>({id:String(i.id||uid()),nome:String(i.nome||''),premissa:String(i.premissa||''),cena1:String(i.cena1||'')});
+const objetos=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object');
+function migrate41(g,j){
+  const s=g.studio;
+  s.endMode=END_MODES.includes(s.endMode)?s.endMode:'sandbox';
+  s.difficulty=normDif(s.difficulty);
+  s.endings=objetos(s.endings).map(normEnding);
+  s.intros=objetos(s.intros).map(normIntro);
+  s.statRules=String(s.statRules||'');
+  g.unlockedEndings=objetos(j.unlockedEndings).filter(e=>e.titulo!==undefined);
+  g.arcEnded=j.arcEnded&&typeof j.arcEnded==='object'?j.arcEnded:null;
+  g.run=int(j.run);
+  return g;
+}
+
+/* ---- dificuldade e modo de finalização no prompt ---- */
+function dificuldadePrompt(){
+  const k=normDif(G.studio.difficulty),[nome,regra]=DIFS[k];
+  return `DIFICULDADE ATUAL: ${k}x (${nome}). ${regra}
+- Aplique o multiplicador só a ameaças que surgirem de agora em diante; não altere o HP de inimigos já registrados. O d20 do jogador não muda.
+- Quando um inimigo novo aparecer, registre-o em "stat_updates" com campo "HP", sendo "antes" o HP inicial já ajustado.`;
+}
+function arcoContext(){
+  const m=G.studio.endMode;
+  if(m==='campaign')return '\n\nMODO DE FINALIZAÇÃO — HISTÓRIA COM FIM: conduza os acontecimentos como um arco com começo, escalada e desfecho. Não anuncie finais nem condições ao jogador.';
+  if(m==='postgame'){
+    const f=(G.unlockedEndings||[]).filter(e=>e.run===G.run).map(e=>e.titulo).join('; ');
+    return `\n\nMODO DE FINALIZAÇÃO — PÓS-JOGO: o arco principal já foi concluído${f?' ('+f+')':''}. Preserve nível, itens, relações e acontecimentos; abra novos desafios que escalem com o nível do personagem e a dificuldade atual.`;
+  }
+  return '';
+}
+
+/* ---- gatilhos por status (silenciosos) ---- */
+const STAT_ALIAS={hp:'hp',pv:'hp',vida:'hp',mp:'mp',pm:'mp',mana:'mp',xp:'xp',nivel:'nivel',lvl:'nivel',level:'nivel',afinidade:'afinidade',for:'forca',forca:'forca',agi:'agilidade',agilidade:'agilidade',vig:'vigor',vigor:'vigor',int:'inteligencia',inteligencia:'inteligencia',foc:'foco',foco:'foco',car:'carisma',carisma:'carisma'};
+const MAX_REGRAS=4;
+function lerStatRules(txt){
+  const ok=[],erros=[];
+  String(txt||'').split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
+    const m=l.match(/^([^<>=≤≥:]+?)\s*(<=|>=|≤|≥|<|>|=)\s*(-?\d+(?:[.,]\d+)?)\s*(%?)\s*:\s*(.+)$/);
+    const meu=m&&(G.studio.attrs||[]).find(a=>norm(a.nome)===norm(m[1]));
+    const campo=m&&(STAT_ALIAS[norm(m[1]).trim()]||(meu&&'x:'+meu.id));
+    if(!campo||(m[4]&&campo!=='hp'&&campo!=='mp')||ok.length>=MAX_REGRAS){erros.push(l);return}
+    ok.push({campo,op:m[2]==='≤'?'<=':m[2]==='≥'?'>=':m[2],valor:parseFloat(m[3].replace(',','.')),pct:!!m[4],texto:m[5].trim(),linha:l});
+  });
+  return {ok,erros};
+}
+const compara=(a,op,b)=>op==='<'?a<b:op==='>'?a>b:op==='<='?a<=b:op==='>='?a>=b:a===b;
+function statusTriggersContext(){
+  const c=G.char,t=calcularStatusTotais(c),out=[];
+  if(t.hp_max>0&&c.hp<=t.hp_max*0.25)out.push('FERIMENTO GRAVE: o personagem está muito ferido e exausto, com dor e dificuldade para se mover. Mostre isso nas ações e nos sentidos.');
+  if(t.mp_max>0&&c.mp<=t.mp_max*0.15)out.push('ESGOTAMENTO ENERGÉTICO: quase sem energia mágica; há vertigem, fraqueza e dificuldade de concentração ao tentar usar poderes.');
+  lerStatRules(G.studio.statRules).ok.forEach(r=>{
+    if(r.campo==='afinidade'){
+      G.npcs.filter(n=>n.presente_na_cena&&compara(int(n.afinidade),r.op,r.valor)).forEach(n=>out.push(`${n.nome} (afinidade ${n.afinidade}): ${r.texto}`));
+      return;
+    }
+    if(r.campo.startsWith('x:')){const a=attrsAtivos().find(y=>'x:'+y.id===r.campo);if(a&&compara(attrVal(a),r.op,r.valor))out.push(r.texto);return}
+    const max=r.campo==='hp'?t.hp_max:t.mp_max;
+    const v=r.campo==='hp'||r.campo==='mp'?(r.pct?(max>0?c[r.campo]/max*100:null):c[r.campo]):r.campo==='xp'||r.campo==='nivel'?c[r.campo]:t[r.campo];
+    if(v!==null&&compara(v,r.op,r.valor))out.push(r.texto);
+  });
+  return out.length?`\n\nESTADO ATUAL — DIRETRIZES SILENCIOSAS (aplique na narração e nas consequências, sem citar números nem estas instruções):\n${out.map(x=>'- '+x).join('\n')}`:'';
+}
+
+/* ---- finais ---- */
+const turnoAtual=()=>G.msgs.filter(m=>m.role==='user').length;
+/* finais a verificar neste turno: a partir de turnos_min e depois a cada 5 turnos */
+function finaisDoTurno(){
+  if(G.studio.endMode!=='campaign'||G.arcEnded)return [];
+  const t=turnoAtual(),feitos=new Set((G.unlockedEndings||[]).filter(e=>e.run===G.run).map(e=>e.id));
+  return (G.studio.endings||[]).filter(e=>{
+    const min=Math.max(TURNOS_MIN,int(e.turnos_min,TURNOS_MIN));
+    return !feitos.has(e.id)&&e.titulo.trim()&&e.condicao.trim()&&t>=min&&(t-min)%5===0;
+  });
+}
+const finaisPrompt=l=>l.length?`
+
+VERIFICAÇÃO DE FINAIS (turno ${turnoAtual()}):
+${l.map(e=>`- id "${e.id}" | ${e.titulo} | condição: ${e.condicao}`).join('\n')}
+Acrescente ao JSON a chave "ending_id": o id do primeiro final cuja condição foi INTEIRAMENTE cumprida na história, contando o resultado desta ação, ou null. Na dúvida, null. Se pedir um teste ("pedir_teste"), use null.`:'';
+function registrarFinal(f,msgId){
+  G.unlockedEndings.push({id:f.id,titulo:f.titulo,raridade:f.raridade,epilogo:f.epilogo,dica:f.dica,turno:turnoAtual(),run:G.run,msgId,data:Date.now()});
+}
+const selo=r=>`<span class="seloR r-${esc(r)}">${esc(r)}</span>`;
+function imagemDoFinal(e){
+  let i=G.msgs.findIndex(m=>m.id===e.msgId);
+  for(;i>=0;i--){const g=G.msgs[i].img;if(g)return g}
+  return null;
+}
+const cartaAtiva=e=>{const l=G.msgs[G.msgs.length-1];return !!l&&l.id===e.msgId&&!G.arcEnded&&G.studio.endMode==='campaign'};
+function renderCarta(){
+  const e=(G.unlockedEndings||[]).find(x=>x.msgId===UI.carta);if(!e)return false;
+  const box=$('#endbox'),g=imagemDoFinal(e);
+  if(UI.cartaDif){
+    box.innerHTML=`<h3>⚔️ Escolha a nova dificuldade</h3><p class="hint">Nível, itens, NPCs e crônica continuam como estão.</p><div class="ecbtns">${Object.entries(DIFS).map(([k,[n]])=>`<button class="btn ${G.studio.difficulty===k?'pri':''}" data-act="endDiff" data-v="${k}">${k}x · ${n}</button>`).join('')}</div>`;
+    return true;
+  }
+  box.innerHTML=`<div class="echead">${selo(e.raridade)}<span class="mut">Final alcançado no turno ${e.turno}</span></div><h3>${esc(e.titulo)}</h3>${g?`<figure>${g.ref?imgTag(g.ref,'','Última cena'):`<img src="${esc(g.url)}" alt="Última cena">`}</figure>`:''}<div class="ectxt lit">${formatarTextoNarrativo(e.epilogo||'(sem epílogo)')}</div><div class="ecbtns">${cartaAtiva(e)?`<button class="btn pri" data-act="endPost">Continuar no Pós-Jogo (Sandbox Escalável)</button><button class="btn" data-act="endSave">Salvar Carta e Encerrar História</button><button class="btn" data-act="endKeep">Continuar Jogando sem Alterar Modo</button>`:`<button class="btn pri" data-act="endKeep">Fechar</button>`}</div>`;
+  hydrate(box);
+  return true;
+}
+function abrirCarta(msgId){
+  UI.carta=msgId;UI.cartaDif=false;if(!renderCarta())return;
+  const m=$('#endcard');if(m.hidden){m.hidden=false;ovOpen('endcard')}
+  $('#endbox').scrollTop=0;
+}
+function fecharCarta(){const m=$('#endcard');if(m.hidden)return;m.hidden=true;ovClose('endcard',true)}
+const bannerFim=()=>G.arcEnded?`<div class="card arcfim"><b>🏁 Arco encerrado</b><div class="mut">A carta está em 👥 Ficha → Memória.</div><div class="row"><button class="btn sm" data-act="endReopen">↩️ Reabrir história</button></div></div>`:'';
+const cartasHTML=()=>(G.unlockedEndings||[]).slice().reverse().map(e=>`<div class="card">${selo(e.raridade)} <b>${esc(e.titulo)}</b> <span class="mut">· turno ${e.turno}</span><div class="row"><button class="btn sm" data-act="endOpen" data-id="${esc(e.msgId)}">🃏 Ver carta</button></div></div>`).join('')||'<p class="mut">Nenhum final alcançado ainda.</p>';
+
+/* ---- Estúdio: finais, cenários e validação dos gatilhos ---- */
+const opt=(v,t,cur)=>`<option value="${v}" ${v===cur?'selected':''}>${t}</option>`;
+function renderEndings(){
+  const e=$('#endbody');if(!e)return;
+  const l=G.studio.endings||[];
+  $('#endn').textContent=l.length;
+  e.innerHTML=l.map((f,i)=>`<div class="card"><label>Título</label><input data-end="${i}" data-f="titulo" value="${esc(f.titulo)}" autocomplete="off">
+<div class="grid g2"><div><label>Raridade</label><select data-end="${i}" data-f="raridade">${RARIDADES.map(r=>opt(r,r,f.raridade)).join('')}</select></div><div><label>Turno mínimo</label><input type="number" inputmode="numeric" min="${TURNOS_MIN}" data-end="${i}" data-f="turnos_min" value="${esc(f.turnos_min)}"></div></div>
+<label>Condição</label><textarea data-end="${i}" data-f="condicao" placeholder="O que precisa ter acontecido">${esc(f.condicao)}</textarea>
+<label>Epílogo</label><textarea data-end="${i}" data-f="epilogo">${esc(f.epilogo)}</textarea>
+<label>Dica</label><input data-end="${i}" data-f="dica" value="${esc(f.dica)}" autocomplete="off">
+<div class="row"><button class="btn sm" data-act="endDel" data-i="${i}">🗑️ Remover</button></div></div>`).join('')||'<p class="hint">Nenhum final cadastrado.</p>';
+}
+const introEmUso=c=>c.premissa.trim()===String(G.studio.premise||'').trim()&&c.cena1.trim()===String(G.studio.scene1||'').trim();
+function renderIntros(){
+  const e=$('#introbody');if(!e)return;
+  const l=G.studio.intros||[];
+  $('#intron').textContent=l.length;
+  e.innerHTML=l.map((c,i)=>`<div class="card ${introEmUso(c)?'act':''}"><label>Nome do cenário</label><input data-intro="${i}" data-f="nome" value="${esc(c.nome)}" autocomplete="off">
+<label>Premissa</label><textarea data-intro="${i}" data-f="premissa">${esc(c.premissa)}</textarea>
+<label>Cena 1</label><textarea data-intro="${i}" data-f="cena1">${esc(c.cena1)}</textarea>
+<div class="row"><button class="btn sm pri" data-act="introUse" data-i="${i}">▶️ Usar este</button><button class="btn sm" data-act="introDel" data-i="${i}">🗑️ Remover</button></div></div>`).join('')||'<p class="hint">Nenhum cenário salvo.</p>';
+}
+function renderStatHint(){
+  const e=$('#statst');if(!e)return;
+  const {ok,erros}=lerStatRules(G.studio.statRules);
+  e.textContent=ok.length||erros.length?`${ok.length}/${MAX_REGRAS} gatilho(s) ativo(s)${erros.length?' · ignorado(s): '+erros.join(' | '):''}`:'';
+}
+function renderStudio41(){renderEndings();renderIntros();renderStatHint()}
+
+/* ================= V4.2 · EVENTOS, REGRAS, SUGESTÕES, ATRIBUTOS E REFERÊNCIAS VISUAIS ================= */
+const MAX_ATTRS=5,MAX_CENARIOS=3,EVENTO_PAUSA=3;
+const normEvento=e=>({id:String(e.id||uid()),nome:String(e.nome||''),gatilho:String(e.gatilho||''),acontece:String(e.acontece||''),repete:e.repete===true||e.repete==='sim'?'sim':'nao'});
+function normAttr(a){
+  const min=int(a.min,0),max=Math.max(min+1,int(a.max,100));
+  return {id:String(a.id||uid()),nome:String(a.nome||''),min,max,inicial:clamp(int(a.inicial,min),min,max),regra:String(a.regra||''),faixas:String(a.faixas||'')};
+}
+const REF_USOS=['estilo','personagem','npc','cenario'];
+const normRef=r=>({img:String(r.img||''),uso:REF_USOS.includes(r.uso)?r.uso:'cenario',alvo:String(r.alvo||''),nome:String(r.nome||''),desc:String(r.desc||'')});
+function migrate42(g,j){
+  const s=g.studio;
+  s.rules=String(s.rules||'');s.reminder=String(s.reminder||'');
+  s.suggest=s.suggest==='off'?'off':'on';
+  s.events=objetos(s.events).map(normEvento);
+  s.attrs=objetos(s.attrs).slice(0,MAX_ATTRS).map(normAttr);
+  s.refs=objetos(s.refs).filter(r=>r.img).map(normRef);
+  g.firedEvents=objetos(j.firedEvents);
+  g.attrValues=j.attrValues&&typeof j.attrValues==='object'?Object.assign({},j.attrValues):{};
+  return g;
+}
+
+/* ---- regras de narração e lembrete ---- */
+const regrasContext=()=>String(G.studio.rules||'').trim()?`\n\nREGRAS DE NARRAÇÃO DO CRIADOR (siga em toda a história):\n${G.studio.rules.trim()}`:'';
+const lembreteTxt=()=>String(G.studio.reminder||'').trim()?`\n\nLEMBRETE DO CRIADOR (prioridade de tom neste turno): ${G.studio.reminder.trim()}`:'';
+const contarFrases=t=>String(t||'').split(/[.!?…]+(?:\s|$)/).filter(x=>x.trim()).length;
+
+/* ---- atributos personalizados ---- */
+const attrsAtivos=()=>(G.studio.attrs||[]).filter(a=>a.nome.trim());
+const attrVal=a=>clamp(int(G.attrValues[a.id],a.inicial),a.min,Math.max(a.min+1,a.max));
+function faixaDe(a,v){
+  let r=null;
+  String(a.faixas||'').split('\n').forEach(l=>{const m=l.match(/^\s*(-?\d+)\s*:\s*(.+)$/);if(m&&v>=+m[1]&&(!r||+m[1]>=r.de))r={de:+m[1],texto:m[2].trim()}});
+  return r?r.texto:'';
+}
+function attrsContext(){
+  const l=attrsAtivos();if(!l.length)return '';
+  return `\n\nATRIBUTOS PERSONALIZADOS DO PERSONAGEM (reflita a faixa atual na narração, sem citar números):\n${l.map(a=>{const v=attrVal(a),f=faixaDe(a,v);return `- ${a.nome}: ${v} (de ${a.min} a ${a.max})${f?' | faixa atual: '+f:''}${a.regra.trim()?' | como muda: '+a.regra.trim():''}`}).join('\n')}`;
+}
+function aplicarAttrs(b){
+  const out=[],eu=G.char.nome||'Você';
+  (Array.isArray(b.attr_deltas)?b.attr_deltas:[]).filter(Boolean).forEach(x=>{
+    const a=attrsAtivos().find(y=>norm(y.nome)===norm(x.nome)),d=int(x.delta);if(!a||!d)return;
+    const antes=attrVal(a),depois=clamp(antes+d,a.min,a.max);if(antes===depois)return;
+    G.attrValues[a.id]=depois;out.push({alvo:eu,campo:a.nome,antes,depois,motivo:String(x.motivo||'').slice(0,80)});
+  });
+  return out;
+}
+const attrChips=()=>attrsAtivos().length?`<div class="diffs">${attrsAtivos().map(a=>{const v=attrVal(a),f=faixaDe(a,v).split(/\s+[—–-]\s+/)[0];return `<span>${esc(a.nome)} ${v}/${a.max}${f&&f.length<=24?' · '+esc(f):''}</span>`}).join('')}</div>`:'';
+const attrValoresHTML=()=>attrsAtivos().length?`<h3 class="lh">🧿 Atributos personalizados</h3><div class="grid g2">${attrsAtivos().map(a=>`<div><label>${esc(a.nome)} (${a.min}–${a.max})</label><input type="number" inputmode="numeric" data-attrv="${esc(a.id)}" value="${attrVal(a)}"></div>`).join('')}</div>`:'';
+
+/* ---- eventos com gatilho ---- */
+function eventosPendentes(){
+  const t=turnoAtual();
+  return (G.studio.events||[]).filter(e=>{
+    if(!e.gatilho.trim()||!e.acontece.trim())return false;
+    const ult=G.firedEvents.filter(f=>f.id===e.id&&f.run===G.run).pop();
+    return !ult||(e.repete==='sim'&&t-ult.turno>=EVENTO_PAUSA);
+  });
+}
+function extrasPrompt(eventos){
+  let h='';
+  if(eventos.length)h+=`
+
+EVENTOS PLANEJADOS PELO CRIADOR (secretos; turno atual: ${turnoAtual()}):
+${eventos.map(e=>`- id "${e.id}" | quando: ${e.gatilho} | o que acontece: ${e.acontece}`).join('\n')}
+Acrescente ao JSON a chave "evento_id": o id de UM evento cujo "quando" se cumpriu neste turno, ou null. Se ativar um evento, incorpore o que acontece ao "resultado". Nunca antecipe eventos não ativados. Se pedir um teste, use null.`;
+  if(attrsAtivos().length)h+='\n\nAcrescente ao JSON a chave "attr_deltas": [{"nome":"nome exato do atributo personalizado","delta":0,"motivo":"curto"}], só quando os acontecimentos deste turno justificarem (lista vazia se nada mudar).';
+  if(G.studio.suggest!=='off')h+='\n\nAcrescente ao JSON a chave "sugestoes": 3 ações curtas e bem diferentes entre si que o jogador poderia fazer a seguir, escritas na primeira pessoa (máximo de 90 caracteres cada), coerentes com o "resultado", sem revelar segredos nem eventos futuros. Falas vão entre aspas. Não use asteriscos.';
+  return h;
+}
+const lerSugestoes=b=>(Array.isArray(b.sugestoes)?b.sugestoes:[]).filter(x=>typeof x==='string'&&x.trim()).slice(0,3).map(x=>x.replace(/\*/g,'').trim().slice(0,160));
+const sugestoesHTML=m=>m.sugestoes&&m.sugestoes.length&&m===G.msgs[G.msgs.length-1]&&G.studio.suggest!=='off'?`<div class="sugs">${m.sugestoes.map((s,i)=>`<button data-act="sug" data-id="${m.id}" data-i="${i}">${esc(s)}</button>`).join('')}</div>`:'';
+
+/* ---- referências visuais do Diretor de Arte ---- */
+const refUtil=r=>r&&r.desc.trim();
+function refsAtivas(){
+  const l=(G.studio.refs||[]).filter(refUtil);
+  return {estilo:l.find(r=>r.uso==='estilo'),char:l.find(r=>r.uso==='personagem'),npc:id=>l.find(r=>r.uso==='npc'&&r.alvo===id),cenarios:l.filter(r=>r.uso==='cenario')};
+}
+const estiloArte=()=>{const e=refsAtivas().estilo;return e?e.desc.trim().replace(/[.\s]+$/,'').slice(0,260):STYLE};
+const rotuloRef=r=>r.uso==='estilo'?'🎨 Estilo da história':r.uso==='personagem'?'⭐ '+(G.char.nome||'Meu personagem'):r.uso==='npc'?'👤 '+((G.npcs.find(n=>n.id===r.alvo)||{}).nome||'NPC removido'):'🏞️ '+(r.nome||'Cenário');
+const PEDIDO_REF={
+  estilo:'Descreva SOMENTE o estilo artístico da imagem (técnica, traço, sombreamento, paleta, iluminação, acabamento), sem citar o assunto retratado. Máximo de 220 caracteres.',
+  personagem:'Descreva SOMENTE os traços visuais estáveis do personagem: idade aparente, cabelo, olhos, pele, corpo, roupas, acessórios e marcas marcantes. Não descreva fundo, pose nem estilo. Máximo de 350 caracteres.',
+  cenario:'Descreva SOMENTE o lugar: arquitetura ou paisagem, elementos marcantes, paleta e iluminação. Ignore personagens. Máximo de 300 caracteres.'
+};
+async function analisarRef(r){
+  if(busyGuard())return;
+  const myG=G;UI.run=true;setBusy('🔎 Diretor de Arte estudando a referência…');
+  try{
+    const blob=await Img.get(r.img);if(!blob)throw new Error('imagem indisponível');
+    const data=(await shrinkToDataURL(blob,768,.85)).split(',')[1];
+    const j=await geminiJson({parts:[{text:`${PEDIDO_REF[r.uso==='npc'?'personagem':r.uso]}\nResponda em INGLÊS, em tags separadas por vírgula. Não identifique pessoas reais. Devolva SOMENTE JSON: {"descricao":""}`},{inlineData:{mimeType:'image/jpeg',data}}],temp:0.2,think:0});
+    const d=String(j.descricao||'').trim();if(!d)throw new Error('sem descrição');
+    if(G===myG){r.desc=d.slice(0,400);save(true);toast('Referência pronta')}
+  }catch(e){toast('Não consegui analisar a imagem: '+(e.message||e)+'. Escreva a descrição à mão ou toque em Reanalisar.')}
+  finally{UI.run=false;setBusy('');if(G===myG)refreshChar()}
+}
+async function escolherRef(){
+  const img=UI.view;if(G.kind==='guide'){toast('Abra uma campanha para usar referências');return}
+  const npcs=G.npcs.slice();
+  const i=await uiChoice('Usar esta imagem como referência de quê?',['🎨 Estilo de arte da história','🏞️ Um cenário','⭐ '+(G.char.nome||'Meu personagem'),...npcs.map(n=>'👤 '+n.nome),'Cancelar']);
+  if(i<0||i>2+npcs.length)return;
+  const r=normRef({img,uso:i===0?'estilo':i===1?'cenario':i===2?'personagem':'npc',alvo:i>2?npcs[i-3].id:''});
+  const refs=G.studio.refs;
+  if(r.uso==='cenario'){
+    if(refs.filter(x=>x.uso==='cenario').length>=MAX_CENARIOS){uiAlert(`Já há ${MAX_CENARIOS} cenários de referência. Remova um antes.`);return}
+    const nome=await uiPrompt('Nome desse local:',G.local||'');if(nome===null)return;
+    r.nome=String(nome).trim().slice(0,60)||'Cenário';
+  }
+  G.studio.refs=[...refs.filter(x=>r.uso==='cenario'?!(x.uso==='cenario'&&x.img===img):!(x.uso===r.uso&&x.alvo===r.alvo)),r];
+  Img.update(img,{gal:true});save(true);closeViewer(true);refreshChar();
+  await analisarRef(r);
+}
+function refsHTML(){
+  const l=G.studio.refs||[];
+  return det('refs',`🎯 Referências do Diretor de Arte (${l.length})`,`<p class="hint">Toque numa imagem da galeria e em "🎯 Referência". O Diretor de Arte descreve a imagem e usa a descrição nas próximas ilustrações. Edite o texto à vontade.</p>`
+   +l.map((r,i)=>`<div class="card"><div class="nh">${avatar(r.img,rotuloRef(r))}<b>${esc(rotuloRef(r))}</b></div><textarea data-ref="${i}" placeholder="Descrição em inglês">${esc(r.desc)}</textarea><div class="row"><button class="btn sm" data-act="refRedo" data-i="${i}">🔄 Reanalisar</button><button class="btn sm" data-act="refDel" data-i="${i}">✕ Remover</button></div></div>`).join(''),true);
+}
+
+/* ---- Estúdio: eventos e atributos ---- */
+function renderEvents(){
+  const e=$('#evbody');if(!e)return;
+  const l=G.studio.events||[];$('#evn').textContent=l.length;
+  e.innerHTML=l.map((v,i)=>`<div class="card"><label>Nome</label><input data-ev="${i}" data-f="nome" value="${esc(v.nome)}" autocomplete="off">
+<label>Quando acontece (gatilho)</label><textarea data-ev="${i}" data-f="gatilho" placeholder="Quando eu chegar à capital / a partir do turno 8">${esc(v.gatilho)}</textarea>
+<label>O que acontece</label><textarea data-ev="${i}" data-f="acontece">${esc(v.acontece)}</textarea>
+<label>Repetição</label><select data-ev="${i}" data-f="repete">${opt('nao','Uma vez só',v.repete)}${opt('sim','Pode repetir (pausa de '+EVENTO_PAUSA+' turnos)',v.repete)}</select>
+<div class="row"><button class="btn sm" data-act="evDel" data-i="${i}">🗑️ Remover</button></div></div>`).join('')||'<p class="hint">Nenhum evento cadastrado.</p>';
+}
+function renderAttrs(){
+  const e=$('#atbody');if(!e)return;
+  const l=G.studio.attrs||[];$('#atn').textContent=l.length;
+  const num_=(i,f,v,r)=>`<div><label>${r}</label><input type="number" inputmode="numeric" data-atx="${i}" data-f="${f}" value="${v}"></div>`;
+  e.innerHTML=l.map((a,i)=>`<div class="card"><label>Nome</label><input data-atx="${i}" data-f="nome" value="${esc(a.nome)}" placeholder="Sanidade, Suspeita, Reputação…" maxlength="20" autocomplete="off">
+<div class="grid">${num_(i,'min',a.min,'Mínimo')}${num_(i,'max',a.max,'Máximo')}${num_(i,'inicial',a.inicial,'Inicial')}</div>
+<label>Como muda</label><textarea data-atx="${i}" data-f="regra" placeholder="Cai ao ver horrores; sobe ao descansar.">${esc(a.regra)}</textarea>
+<label>Faixas (a partir de qual valor: comportamento)</label><textarea data-atx="${i}" data-f="faixas" placeholder="0: Quebrado — alucina&#10;30: Abalado — fala sozinho&#10;70: Sereno — pensa com clareza">${esc(a.faixas)}</textarea>
+<div class="row"><button class="btn sm" data-act="atDel" data-i="${i}">🗑️ Remover</button></div></div>`).join('')||'<p class="hint">Nenhum atributo personalizado.</p>';
+}
+function renderReminderHint(){
+  const e=$('#remst');if(!e)return;
+  const n=contarFrases(G.studio.reminder);
+  e.textContent=n>2?`⚠️ ${n} frases. O ideal é até 2, para o lembrete não perder força.`:'Até 2 frases. É reforçado no fim de cada turno.';
+}
+function renderStudio42(){renderEvents();renderAttrs();renderReminderHint()}
+
 /* ================= ESTADO ================= */
 const LS_IDX='isekai_engine_v33_idx',LS_S='isekai_engine_v33_s_',LS_C='isekai_engine_v33_cfg';
 const LS_C32='isekai_engine_v32_cfg',LS_G32='isekai_engine_v32_game',LS_IK='ik_v3';
 const GUIDE_ID='guide',GUIDE_TITLE='📘 Guia & Mentor do Isekai Engine';
-const DEF_CFG={gKey:'',gModel:'gemini-3.5-flash-lite',narr:'gemini',heart:'gemini',grKey:'',grModel:'llama-3.3-70b-versatile',orKey:'',orModel:'openrouter/free',autoRev:true,audit:true,imgPri:'auto',hfKey:'',hfModel:'black-forest-labs/FLUX.1-schnell',hordeKey:'',togKey:'',togImgModel:'black-forest-labs/FLUX.1-schnell-Free',rwKey:'',rwModel:'runware:100@1',typing:true,typeSpd:'normal',anchor:true,tics:true,fs:17};
+const DEF_CFG={gKey:'',gModel:'gemini-3.5-flash-lite',narr:'gemini',heart:'gemini',grKey:'',grModel:'llama-3.3-70b-versatile',orKey:'',orModel:'openrouter/free',autoRev:true,audit:true,imgPri:'auto',pollKey:'',hfKey:'',hfModel:'black-forest-labs/FLUX.1-schnell',hordeKey:'',togKey:'',togImgModel:'black-forest-labs/FLUX.1-schnell-Free',rwKey:'',rwModel:'runware:100@1',typing:true,typeSpd:'normal',anchor:true,tics:true,fs:17};
 
 const GUIDE_WELCOME=`**🧭 Bem-vindo à Isekai Engine!**
 
@@ -208,7 +508,7 @@ Quando quiser a campanha oficial, use ➕ Criar Minha História no Estúdio. Eu 
 Vamos fazer um teste rápido antes de você criar sua campanha oficial: **você acorda dentro do seu mundo ou história favoritos — onde você está e o que faz primeiro?**`;
 const welcomeMsg=()=>({id:uid(),role:'ai',text:GUIDE_WELCOME,guideWelcome:true,presentes:[]});
 const newGame=(kind='story')=>{
-  const g={v:'3.4',kind,studio:{reality:'hibrido',mode:'livre',agency:'estrito',lore:'',plot:'',premise:'',scene1:''},char:newChar(),npcs:[],msgs:[],local:'',pending:null,sceneDir:'',summary:'',sumN:0,facts:[],achievements:[]};
+  const g={v:'3.4',kind,studio:{reality:'hibrido',mode:'livre',agency:'estrito',lore:'',plot:'',premise:'',scene1:'',endMode:'sandbox',difficulty:'1.0',endings:[],intros:[],statRules:'',rules:'',reminder:'',suggest:'on',events:[],attrs:[],refs:[]},char:newChar(),npcs:[],msgs:[],local:'',pending:null,sceneDir:'',summary:'',sumN:0,facts:[],achievements:[],unlockedEndings:[],arcEnded:null,run:0,firedEvents:[],attrValues:{}};
   if(kind==='guide')g.msgs=[welcomeMsg()];
   return g;
 };
@@ -227,7 +527,7 @@ function migrate(j,kind){
   g.achievements=(Array.isArray(j.achievements)?j.achievements:[]).filter(a=>a&&a.titulo);
   g.kind=kind;
   if(kind==='guide'&&!g.msgs.length)g.msgs=[welcomeMsg()];
-  return g;
+  return migrate42(migrate41(g,j),j);
 }
 /* ---- configuração (migra V3.2 e ik_v3 sem apagar nada) ---- */
 function ikCfg(c){
@@ -318,8 +618,8 @@ function save(now){
 }
 const saveCfg=()=>{try{localStorage.setItem(LS_C,JSON.stringify(C))}catch(e){}};
 const byId=id=>G.msgs.find(m=>m.id===id);
-const snap=()=>({char:clone(G.char),npcs:clone(G.npcs),local:G.local,pending:clone(G.pending||null),facts:clone(G.facts),achievements:clone(G.achievements||[])});
-function restore(s){if(!s)return;G.char=normalizeChar(clone(s.char));G.npcs=(clone(s.npcs)||[]).map(normalizeNpc);G.local=s.local;G.pending=clone(s.pending||null);if(s.facts)G.facts=clone(s.facts);if(s.achievements)G.achievements=clone(s.achievements)}
+const snap=()=>({char:clone(G.char),npcs:clone(G.npcs),local:G.local,pending:clone(G.pending||null),facts:clone(G.facts),achievements:clone(G.achievements||[]),unlockedEndings:clone(G.unlockedEndings||[]),arcEnded:clone(G.arcEnded||null),firedEvents:clone(G.firedEvents||[]),attrValues:clone(G.attrValues||{})});
+function restore(s){if(!s)return;G.char=normalizeChar(clone(s.char));G.npcs=(clone(s.npcs)||[]).map(normalizeNpc);G.local=s.local;G.pending=clone(s.pending||null);if(s.facts)G.facts=clone(s.facts);if(s.achievements)G.achievements=clone(s.achievements);if(s.firedEvents)G.firedEvents=clone(s.firedEvents);if(s.attrValues)G.attrValues=clone(s.attrValues);if(s.unlockedEndings){const desfez=(G.unlockedEndings||[]).length>s.unlockedEndings.length;G.unlockedEndings=clone(s.unlockedEndings);G.arcEnded=clone(s.arcEnded||null);if(desfez&&G.studio.endMode==='postgame')G.studio.endMode='campaign'}}
 
 /* ================= OS 4 OPERADORES (REGRA SOBERANA) ================= */
 const OPERADORES=`OS 4 OPERADORES OFICIAIS DE HISTÓRIA (REGRA SOBERANA — valem em toda mensagem do jogador e em toda narração, acima de qualquer outra convenção):
@@ -373,9 +673,9 @@ function fichaNpcTxt(n){
 }
 function npcBlock(){
   const l=G.npcs.filter(n=>!n.travado||n.presente_na_cena),rpg=G.studio.mode!=='livre';
-  return l.length?l.map(n=>n.presente_na_cena?`- ${n.nome} (${n.papel}) [PRESENTE] | aparência: ${n.descricao_pt||n.visual_en||'—'} | personalidade: ${n.personalidade} | motivação/trauma: ${n.motivacao_ou_trauma} | emoção: ${n.estado_emocional} | afinidade ${n.afinidade}${rpg?'\n    FICHA: '+fichaNpcTxt(n):''}`:`- ${n.nome} (${n.papel}) [fora de cena] | ${clip(n.personalidade,100)} | afinidade ${n.afinidade}`).join('\n'):'(nenhum NPC disponível)';
+  return l.length?l.map(n=>n.presente_na_cena?`- ${n.nome} (${n.papel}) [PRESENTE] | aparência: ${n.descricao_pt||n.visual_en||'—'} | personalidade: ${n.personalidade} | motivação/trauma: ${n.motivacao_ou_trauma} | emoção: ${n.estado_emocional} | afinidade ${n.afinidade}${n.falas?' | jeito de falar (imite a voz sem repetir as frases): '+n.falas.replace(/\n/g,' / ').slice(0,240):''}${rpg?'\n    FICHA: '+fichaNpcTxt(n):''}`:`- ${n.nome} (${n.papel}) [fora de cena] | ${clip(n.personalidade,100)} | afinidade ${n.afinidade}`).join('\n'):'(nenhum NPC disponível)';
 }
-function worldSys(){const s=G.studio;return `${OPERADORES}\n\nAMBIENTAÇÃO & LORE:\n${s.lore||'(livre)'}\n\nENREDO: ${s.plot||'—'}\nPREMISSA: ${s.premise||'—'}\n\nCRÔNICA CUMULATIVA (resumo do que já aconteceu):\n${G.summary||'(ainda vazia)'}\n\nDIÁRIO DE FATOS CRÍTICOS (memória ativa — nunca esqueça):\n${G.facts.length?G.facts.map(f=>'- '+f).join('\n'):'(vazio)'}\n\nPERFIL DE REALIDADE — ${REAL[s.reality]}\nMODO — ${MODES[s.mode]}\nAGÊNCIA — ${AGENCY[s.agency]}\n\nPERSONAGEM DO JOGADOR:\n${charBlock()}\n\nNPCs CONHECIDOS:\n${npcBlock()}\n\nLOCAL ATUAL: ${G.local||'(definir pela cena)'}`}
+function worldSys(){const s=G.studio;return `${OPERADORES}\n\nAMBIENTAÇÃO & LORE:\n${s.lore||'(livre)'}\n\nENREDO: ${s.plot||'—'}\nPREMISSA: ${s.premise||'—'}\n\nCRÔNICA CUMULATIVA (resumo do que já aconteceu):\n${G.summary||'(ainda vazia)'}\n\nDIÁRIO DE FATOS CRÍTICOS (memória ativa — nunca esqueça):\n${G.facts.length?G.facts.map(f=>'- '+f).join('\n'):'(vazio)'}\n\nPERFIL DE REALIDADE — ${REAL[s.reality]}\nMODO — ${MODES[s.mode]}\nAGÊNCIA — ${AGENCY[s.agency]}\n\nPERSONAGEM DO JOGADOR:\n${charBlock()}\n\nNPCs CONHECIDOS:\n${npcBlock()}\n\nLOCAL ATUAL: ${G.local||'(definir pela cena)'}${arcoContext()}${attrsContext()}${statusTriggersContext()}${regrasContext()}`}
 const HIST_WIN=8;
 const histBlock=(arr,n=HIST_WIN)=>arr.slice(-n).map(m=>`${m.role==='user'?'JOGADOR':'NARRADOR'}: ${clip(m.text,1200)}`).join('\n\n')||'(início da aventura)';
 
@@ -455,6 +755,7 @@ function juizPrompt(um,pool,codex){
     :`DADOS DO TURNO (não invente d20): jogador ${pool.jogador.join(' e ')} (normal = o primeiro; vantagem = o maior; desvantagem = o menor). Preencha "main_roll" só se a ação tiver risco ou incerteza; senão null.`;
   return `JUIZ D20 — decida a mecânica ANTES do "resultado", na ordem das chaves do JSON.
 ${regra}
+${dificuldadePrompt()}
 - main_roll: modificador = modificador do atributo pertinente (+ bônus justificado); total = dado + modificador; sucesso = total >= dc. "resultado" DEVE obedecer a esse sucesso ou falha.
 - support_rolls: contra-ataques e dano. Ataques de inimigos usam, na ordem, estes d20: ${pool.apoio.join(', ')}.
 - stat_updates: só mudanças reais de HP, MP ou Condição, com o nome exato do alvo. Para o personagem do jogador, os valores devem bater com hp_delta/mp_delta. Para NPCs, os valores devem bater com "npcs_delta". Para inimigo novo, "antes" é o HP inicial.
@@ -484,7 +785,7 @@ function acharAlvo(nome){
 const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:null};
 const somaDelta=l=>l.reduce((s,u)=>num(u.antes)!==null&&num(u.depois)!==null?s+num(u.depois)-num(u.antes):s,0);
 /* junta stat_updates com hp_delta/mp_delta/npcs_delta (nada é aplicado duas vezes) e devolve o "antes" real */
-function aplicarStats(um,b){
+function aplicarStats(um,b,conhecidos){
   const lista=listaStats(b),c=G.char,novos=[];
   const deltas=(Array.isArray(b.npcs_delta)?b.npcs_delta:[]).filter(Boolean).map(x=>Object.assign({},x,{nome:(acharAlvo(trimNome(x.nome))||{}).nome||trimNome(x.nome)}));
   lista.forEach(u=>{
@@ -496,6 +797,7 @@ function aplicarStats(um,b){
       if(ini>0){o.auto_recursos=false;o.hp_max=o.hp=Math.round(ini)}
       G.npcs.push(o);novos.push(o);
     }
+    if(o&&conhecidos&&!conhecidos.has(o.id)&&u.campo==='HP'&&G.studio.difficulty!=='1.0'&&num(u.antes)>calcularStatusTotais(o).hp_max){o.auto_recursos=false;o.hp_max=o.hp=Math.round(num(u.antes))}
     u.npc=o;if(o)u.alvo=o.nome;
   });
   ['HP','MP'].forEach(k=>{
@@ -548,7 +850,7 @@ function juizHTML(m){
 }
 
 /* ================= ÓRGÃO 1 · CÉREBRO LÓGICO ================= */
-async function callBrain(um,before,pool,codex){
+async function callBrain(um,before,pool,codex,finais=[],eventos=[]){
   const sys=`Você é o CÉREBRO LÓGICO (Juiz de Consequências, XP, Memória & Revisão) de um motor de RPG narrativo. Calcule as consequências reais da ação do jogador. NÃO escreva prosa literária: entregue fatos objetivos.
 
 REGRAS:
@@ -572,8 +874,8 @@ Responda SOMENTE com JSON puro neste formato, com as chaves NESTA ORDEM:
 "main_roll" é null ou {"acao":"","dado":0,"modificador":0,"detalhe_modificador":"","total":0,"dc":0,"vantagem":"normal|vantagem|desvantagem","sucesso":false}.
 "support_rolls": [{"autor":"","tipo":"ataque|dano","formula":"","dado":0,"total":0,"resultado":""}]. "stat_updates": [{"alvo":"","campo":"HP|MP|Condição","antes":0,"depois":0,"motivo":""}]. "achievement" é null ou {"titulo":"","descricao":""}.
 "ganho_atributos" é null ou {"forca":0,"agilidade":0,"vigor":0,"inteligencia":0,"foco":0,"carisma":0}.
-"pedir_teste" é null ou {"habilidade":"string","cd":15,"dado":"d20"} (apenas no modo D&D).`;
-  const user=`HISTÓRICO RECENTE:\n${histBlock(before)}\n\nTESTE PENDENTE PEDIDO ANTES: ${G.pending?JSON.stringify(G.pending):'nenhum'}\n\n${opsBlock(um.orig)}\n\nAÇÃO DO JOGADOR (texto bruto):\n${um.orig}`;
+"pedir_teste" é null ou {"habilidade":"string","cd":15,"dado":"d20"} (apenas no modo D&D).${finaisPrompt(finais)}${extrasPrompt(eventos)}`;
+  const user=`HISTÓRICO RECENTE:\n${histBlock(before)}\n\nTESTE PENDENTE PEDIDO ANTES: ${G.pending?JSON.stringify(G.pending):'nenhum'}\n\n${opsBlock(um.orig)}\n\nAÇÃO DO JOGADOR (texto bruto):\n${um.orig}${lembreteTxt()}`;
   const b=await geminiJson({parts:[{text:user}],system:sys,temp:0.6,think:1024});
   if(!b||typeof b.resultado!=='string'||!b.resultado.trim())throw new Error('O Cérebro não retornou o resultado da ação. Tente novamente.');
   return b;
@@ -624,14 +926,14 @@ async function callHeart(um,before){
   const sys=`Você é o CORAÇÃO: Diretor Emocional & Psicologia de NPCs de um RPG narrativo. Trabalhe em paralelo ao Cérebro lógico.
 TAREFAS:
 1) "presentes": nomes dos NPCs que estarão na cena após a ação.
-2) "novos_npcs": crie a ficha automática de qualquer NPC marcante que apareça ou interaja e ainda não esteja registrado (nome, papel, personalidade, motivacao_ou_trauma, estado_emocional, afinidade inteira de -100 a +100 em relação ao personagem do jogador, descricao_pt: aparência em português; visual_en: tags curtas em INGLÊS com idade aparente, cabelo, olhos, corpo, roupas e detalhes marcantes para ilustração anime; e uma ficha de RPG enxuta: nivel (1 a ${G.char.nivel+2}, coerente com o papel), classe, atributos_base (Point Buy de 27 pontos, cada atributo de 8 a 15), 2 a 4 habilidades e 1 a 2 itens equipados com modificadores modestos de -2 a +3). Todos os personagens são adultos.
+2) "novos_npcs": crie a ficha automática de qualquer NPC marcante que apareça ou interaja e ainda não esteja registrado (nome, papel, personalidade, motivacao_ou_trauma, estado_emocional, afinidade inteira de -100 a +100 em relação ao personagem do jogador, falas: 2 frases curtas que mostrem o jeito único de esse NPC falar; descricao_pt: aparência em português; visual_en: tags curtas em INGLÊS com idade aparente, cabelo, olhos, corpo, roupas e detalhes marcantes para ilustração anime; e uma ficha de RPG enxuta: nivel (1 a ${G.char.nivel+2}, coerente com o papel), classe, atributos_base (Point Buy de 27 pontos, cada atributo de 8 a 15), 2 a 4 habilidades e 1 a 2 itens equipados com modificadores modestos de -2 a +3). Todos os personagens são adultos.
 3) "bussola": para cada NPC presente, uma Bússola Emocional profunda: sentimentos internos, conflitos morais, microexpressões visíveis e vínculo com o jogador. Isso é guia interno do narrador: NPCs não leem a mente do jogador, e pensamentos «...» do jogador só são percebidos por quem for alvo de telepatia (sem metagaming). Atualize "estado_emocional" e "afinidade".
 Se não houver NPCs, devolva listas vazias.
 
 ${worldSys()}
 
 Responda SOMENTE com JSON puro:
-{"presentes":["nome"],"novos_npcs":[{"nome":"","papel":"","personalidade":"","motivacao_ou_trauma":"","estado_emocional":"","afinidade":0,"descricao_pt":"","visual_en":"","nivel":1,"classe":"","atributos_base":{"forca":10,"agilidade":10,"vigor":10,"inteligencia":10,"foco":10,"carisma":10},"habilidades":[{"nome":"","tipo":"Ativa","custo_mp":0,"descricao":""}],"inventario":[{"nome":"","descricao":"","modificadores":{"forca":0},"habilidades":[]}]}],"bussola":[{"nome":"","sentimentos":"","conflitos":"","microexpressoes":"","vinculo":"","estado_emocional":"","afinidade":0}]}`;
+{"presentes":["nome"],"novos_npcs":[{"nome":"","papel":"","personalidade":"","motivacao_ou_trauma":"","estado_emocional":"","afinidade":0,"descricao_pt":"","visual_en":"","falas":["",""],"nivel":1,"classe":"","atributos_base":{"forca":10,"agilidade":10,"vigor":10,"inteligencia":10,"foco":10,"carisma":10},"habilidades":[{"nome":"","tipo":"Ativa","custo_mp":0,"descricao":""}],"inventario":[{"nome":"","descricao":"","modificadores":{"forca":0},"habilidades":[]}]}],"bussola":[{"nome":"","sentimentos":"","conflitos":"","microexpressoes":"","vinculo":"","estado_emocional":"","afinidade":0}]}`;
   const user=`HISTÓRICO RECENTE:\n${histBlock(before,6)}\n\n${opsBlock(um.orig)}\n\nAÇÃO DO JOGADOR:\n${um.orig}`;
   if(C.heart==='groq'&&cleanKey(C.grKey)){
     try{return parseJsonLoose(await openaiChat('https://api.groq.com/openai/v1/chat/completions',C.grKey,C.grModel,sys,user,'Groq',null,true))}
@@ -727,19 +1029,21 @@ async function narrate(sys,user){
   if(!out)out=await gemini({parts:[{text:user}],system:sys,temp:0.95,think:0});
   UI.ticsN=0;return revisarModismos(sanitizarOperadoresNarracao(out.trim().replace(/^```[a-z]*\s*/i,'').replace(/```\s*$/,'').replace(/^(narrador|narrativa)\s*:\s*/i,'').trim()));
 }
-async function callNarrator(um,before,br,bus,juiz,codex){
+async function callNarrator(um,before,br,bus,juiz,codex,final,evento){
   const bb=(bus||[]).map(b=>`- ${b.nome}: sente ${b.sentimentos}; conflitos: ${b.conflitos}; microexpressões: ${b.microexpressoes}; vínculo: ${b.vinculo}`).join('\n')||'(nenhum NPC relevante)';
-  const user=`HISTÓRICO RECENTE:\n${histBlock(before)}\n\nAÇÃO DO JOGADOR:\n${um.text}\n\n${opsBlock(um.orig)}\n\nRESULTADO LÓGICO (fatos decididos — narre fielmente):\n${br.resultado}\n\nEFEITOS SENSORIAIS: ${br.efeitos_sensoriais||'(livre)'}\n\nTESTE PEDIDO: ${G.pending?`${G.pending.habilidade}, CD ${G.pending.cd}, ${G.pending.dado}`:'nenhum'}\n\nBÚSSOLA EMOCIONAL (guia interno; mostre por ações e falas, sem metagaming):\n${bb}\n\nROLAGEM (o dado prevalece sobre qualquer outro texto): ${rolagemTxt(juiz.roll)}\nAPOIO: ${juiz.support.map(apoioTxt).join(' | ')||'nenhum'}\nMUDANÇAS DE STATUS: ${juiz.updates.map(d=>`${d.alvo} ${d.campo} ${d.antes}→${d.depois}`).join(' | ')||'nenhuma'}\nKEYWORD BOOK: ${codex.map(c=>c.nome+': '+c.regra).join(' | ')||'nada'}\n\nEscreva a próxima cena.${evitarAberturas(before)}`;
+  const user=`HISTÓRICO RECENTE:\n${histBlock(before)}\n\nAÇÃO DO JOGADOR:\n${um.text}\n\n${opsBlock(um.orig)}\n\nRESULTADO LÓGICO (fatos decididos — narre fielmente):\n${br.resultado}\n\nEFEITOS SENSORIAIS: ${br.efeitos_sensoriais||'(livre)'}\n\nTESTE PEDIDO: ${G.pending?`${G.pending.habilidade}, CD ${G.pending.cd}, ${G.pending.dado}`:'nenhum'}\n\nBÚSSOLA EMOCIONAL (guia interno; mostre por ações e falas, sem metagaming):\n${bb}\n\nROLAGEM (o dado prevalece sobre qualquer outro texto): ${rolagemTxt(juiz.roll)}\nAPOIO: ${juiz.support.map(apoioTxt).join(' | ')||'nenhum'}\nMUDANÇAS DE STATUS: ${juiz.updates.map(d=>`${d.alvo} ${d.campo} ${d.antes}→${d.depois}`).join(' | ')||'nenhuma'}\nKEYWORD BOOK: ${codex.map(c=>c.nome+': '+c.regra).join(' | ')||'nada'}\n\n${final?`DESFECHO: a condição do final "${final.titulo}" foi cumprida. Conduza esta cena ao clímax e ao encerramento do arco, sem decidir falas ou ações do jogador (o epílogo é exibido à parte).\n\n`:''}${evento?`EVENTO DESTE TURNO (faça acontecer nesta cena): ${evento.acontece}\n\n`:''}Escreva a próxima cena.${evitarAberturas(before)}${lembreteTxt()}`;
   return narrate(narratorSys(),user);
 }
 
 /* ================= GUIA & MENTOR ================= */
-function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.0.3, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
+function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.2.2, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
 
 ${OPERADORES}
 
 O QUE O APP FAZ (use para tirar dúvidas):
 - 📚 Histórias: lista com este Guia fixo no topo (não pode ser excluído, só reiniciado) e as campanhas do jogador, que podem ser renomeadas, excluídas, exportadas em .json ou em 📖 Novel (.txt, com opção de polir como capítulo com IA). ➕ Criar Minha História no Estúdio cria uma nova. 📥 Importar de Outro App traz uma história de outra plataforma (texto colado, arquivo .txt/.md ou link público) e a IA estrutura uma campanha pronta.
+- ✨ Novidades 4.2: no 📖 Estúdio há Regras de narração, Lembrete da IA, Eventos com gatilho, Atributos personalizados (até 5, com faixas) e Sugestões de resposta em botões; NPCs têm Exemplos de fala; em 👥 Ficha → 🖼️ Galeria, toque numa imagem e em 🎯 Referência para o Diretor de Arte seguir o estilo, personagens e cenários.
+- 🏁 Novidades 4.1 (no 📖 Estúdio): Modo de Finalização (Sandbox, História com Fim ou Pós-Jogo) e Dificuldade 1.0x a 4.0x (também no topo da 👥 Ficha); cadastro de Finais com raridade N/R/SR/SSR, verificados a partir do turno mínimo e a cada 5 turnos no modo História com Fim; Gatilhos por status (até 4, ex.: HP < 30%: fica irritadiço); Cenários de início alternativos.
 - 📖 Estúdio: Ajuste na Realidade (Fantasia Livre/Sobrenatural; Híbrido/Isekai & Sci-Fi; Realismo Estrito; Simulação Histórica Fiel), Modo de Jogo (1 Narração Livre; 2 Narração com Sistema de RPG com HP/MP/XP/Nível; 3 RPG Dirigido Estilo D&D, com testes de CD 5–25 e rolador d20/d12/d10/d8/d6/d4), Agência (Controle Estrito ou Expansão Guiada), Nome do Personagem, ✨ Criar Personagem com IA, Ambientação & Lore do Mundo (com ✨ Sugerir com IA), Enredo, Premissa, Cena 1 e o botão Gerar Estrutura & Publicar Cena 1.
 - 👥 Ficha (abas): Personagem (porta-retrato, descrição em português + prompt visual em inglês, ✨ Gerar Build Híbrida com IA, 💡 Sugerir Sinergias); Atributos (FOR, AGI, VIG, INT, FOC, CAR com Point Buy de 27 pontos, presets e seleção de até 3 classes com distribuição híbrida automática); Habilidades (📚 Catálogo de Classes com 18 arquétipos e 🔓 Modo Isekai); Itens (Equipados e Mochila, com modificadores e habilidades); Hab. de Equipamentos; NPCs (adicionar, editar, excluir, presença na cena); 🖼️ Galeria (salvar na pasta do celular, definir retrato); Memória (Crônica Cumulativa e Diário de Fatos Críticos).
 - Barra de status: ▼ mostra equipamentos e habilidades (toque para inserir no chat) e — recolhe para a pílula 📊.
@@ -879,7 +1183,7 @@ function aplicarDigitacao(){
 /* ================= TURNO ================= */
 async function runTurn(um){
   if(UI.run)return;
-  UI.run=true;UI.err=null;UI.levelUp='';$('#send').disabled=true;limparDigitacao();
+  UI.run=true;UI.err=null;UI.levelUp='';UI.abrirFinal=null;$('#send').disabled=true;limparDigitacao();
   const before=G.msgs.slice(0,G.msgs.indexOf(um));
   if(!um.snap)um.snap=snap();
   try{
@@ -891,29 +1195,35 @@ async function runTurn(um){
     }else{
       setBusy('🧠 Cérebro e 💗 Coração pensando…');
       um.orig=marcarOperadoresJogador(um.orig);um.text=um.orig;
-      const pool=rollPool(),codex=codexDaCena(um,before),pend=clone(G.pending);
-      const [br,he]=await Promise.all([callBrain(um,before,pool,codex),callHeart(um,before).catch(e=>{console.warn('Coração:',e);return null})]);
+      const pool=rollPool(),codex=codexDaCena(um,before),pend=clone(G.pending),finais=finaisDoTurno(),eventos=eventosPendentes();
+      const [br,he]=await Promise.all([callBrain(um,before,pool,codex,finais,eventos),callHeart(um,before).catch(e=>{console.warn('Coração:',e);return null})]);
+      const conhecidos=new Set(G.npcs.map(n=>n.id));
       const bus=applyHeart(he);
       const roll=julgarRolagem(br.main_roll,um,pool,pend);
-      const aplicado=aplicarStats(um,br);
+      const aplicado=aplicarStats(um,br,conhecidos);
+      const final=G.pending?null:finais.find(f=>f.id===br.ending_id)||null;
+      const evento=G.pending?null:eventos.find(e=>e.id===br.evento_id)||null;
+      if(evento)G.firedEvents.push({id:evento.id,turno:turnoAtual(),run:G.run});
+      const mudancas=aplicarAttrs(br);
       const names=[...(Array.isArray(br.npcs_presentes)?br.npcs_presentes:[]),...((he&&Array.isArray(he.presentes))?he.presentes:[])].filter(x=>typeof x==='string');
       marcarPresentes(names);
       aplicado.novos.forEach(o=>o.presente_na_cena=true);
-      const juiz={roll,support:(G.studio.mode!=='livre'&&Array.isArray(br.support_rolls)?br.support_rolls:[]).filter(Boolean),updates:diffsDoTurno(aplicado),achievement:conquistar(br.achievement),
+      const juiz={roll,support:(G.studio.mode!=='livre'&&Array.isArray(br.support_rolls)?br.support_rolls:[]).filter(Boolean),updates:[...diffsDoTurno(aplicado),...mudancas],achievement:conquistar(br.achievement),
         codex:[...new Map([...codex.map(c=>c.nome),...(Array.isArray(br.codex_triggers)?br.codex_triggers:[])].filter(x=>typeof x==='string'&&x.trim()).map(x=>[norm(x),x.trim().slice(0,60)])).values()]};
       renderStatus();renderChat(false);
       setBusy('📜 Narrador escrevendo…');
-      const txt=await callNarrator(um,before,br,bus,juiz,codex);
-      {const nm={id:uid(),role:'ai',text:txt,juiz,heart:bus,presentes:G.npcs.filter(n=>n.presente_na_cena).map(n=>n.nome),levelUp:UI.levelUp,estilo:UI.ticsN||0,dbg:{resultado:br.resultado,sentidos:br.efeitos_sensoriais,hp:br.hp_delta,mp:br.mp_delta,xp:br.xp_ganho,teste:br.pedir_teste}};G.msgs.push(nm);anunciarNovaMsg(nm)}
+      const txt=await callNarrator(um,before,br,bus,juiz,codex,final,evento);
+      {const nm={id:uid(),role:'ai',text:txt,juiz,heart:bus,presentes:G.npcs.filter(n=>n.presente_na_cena).map(n=>n.nome),levelUp:UI.levelUp,estilo:UI.ticsN||0,dbg:{resultado:br.resultado,sentidos:br.efeitos_sensoriais,hp:br.hp_delta,mp:br.mp_delta,xp:br.xp_ganho,teste:br.pedir_teste}};if(evento)nm.evento=evento.nome||'Evento';if(G.studio.suggest!=='off'&&!G.pending&&!final)nm.sugestoes=lerSugestoes(br);if(final){nm.ending=final.id;registrarFinal(final,nm.id);UI.abrirFinal=nm.id}G.msgs.push(nm);anunciarNovaMsg(nm)}
     }
     save(true);
   }catch(e){restore(um.snap);UI.err=e.message||String(e)}
-  finally{UI.run=false;setBusy('');$('#send').disabled=false;renderAll();if(!UI.err)condenseMemory()}
+  finally{UI.run=false;setBusy('');$('#send').disabled=false;renderAll();if(!UI.err){if(UI.abrirFinal)abrirCarta(UI.abrirFinal);condenseMemory()}}
 }
 function send(){
   if(UI.run)return;
   const t=$('#inp'),v=t.value.trim();if(!v)return;
   if(!G.msgs.length){uiAlert('Abra o Estúdio 📖 e publique a Cena 1 antes de jogar.');return}
+  if(G.arcEnded){A41.endReopen();return}
   const um={id:uid(),role:'user',text:v,orig:v,snap:snap()};
   G.msgs.push(um);t.value='';autoSize();save(true);limparDigitacao();renderChat();runTurn(um);
 }
@@ -995,7 +1305,7 @@ async function publishAdventure(hint){
     await buildStructure();
     setBusy('📜 Narrador escrevendo a Cena 1…');
     const txt=await writeScene1();
-    const c=G.char,t=calcularStatusTotais(c);c.hp=t.hp_max;c.mp=t.mp_max;c.xp=0;c.stats={};G.npcs.forEach(n=>n.stats={});G.achievements=[];G.pending=null;G.summary='';G.sumN=0;
+    const c=G.char,t=calcularStatusTotais(c);c.hp=t.hp_max;c.mp=t.mp_max;c.xp=0;c.stats={};G.npcs.forEach(n=>n.stats={});G.achievements=[];G.run=(G.run||0)+1;G.arcEnded=null;G.firedEvents=[];G.attrValues={};if(G.studio.endMode==='postgame'&&G.studio.endings.length)G.studio.endMode='campaign';G.pending=null;G.summary='';G.sumN=0;
     G.msgs=[{id:uid(),role:'ai',text:txt,scene1:true,presentes:G.npcs.filter(n=>n.presente_na_cena).map(n=>n.nome)}];anunciarNovaMsg(G.msgs[0]);
     UI.err=null;UI.show=20;autoTitle();save(true);return true;
   }catch(e){G=backup;await uiAlert('Falha ao publicar: '+(e.message||e));return false}
@@ -1172,8 +1482,8 @@ async function shrinkToDataURL(blob,max,q){
   const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
   c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q);
 }
-async function cascade(prompt,start,onStatus){
-  const L=motoresOrdem();
+async function cascade(prompt,start,onStatus,lista){
+  const L=lista||motoresOrdem();
   for(let k=0;k<L.length;k++){
     const i=(start+k)%L.length,E=L[i];
     onStatus(`🎨 Tentando ${E.nome}…`);
@@ -1186,7 +1496,7 @@ async function cascade(prompt,start,onStatus){
       return {blob:b,i,motor:E.nome,w:d.w,h:d.h};
     }catch(e){console.warn(E.nome,e.message)}
   }
-  throw new Error('Nenhum ilustrador gratuito respondeu agora. Tente de novo em instantes.');
+  throw new Error('Nenhum ilustrador respondeu agora. Tente de novo em instantes.');
 }
 function presentNpcsFor(m){
   const names=m.presentes||[],atual=m===[...G.msgs].reverse().find(x=>x.role==='ai');
@@ -1198,53 +1508,77 @@ function presentNpcsFor(m){
 }
 async function artDirector(m,fix){
   const pres=presentNpcsFor(m);
+  const R=refsAtivas(),estilo=estiloArte(),fiel=r=>`REFERÊNCIA VISUAL (siga fielmente): ${r.desc}`;
   const sys=`Você é o DIRETOR DE ARTE de um RPG narrativo. Transforme a cena em UM prompt de ilustração em INGLÊS.
 REGRAS:
-- Estilo obrigatório: o prompt DEVE iniciar com "${STYLE}". Evite 3D escuro, realismo fotográfico ou estilo genérico.
+- Estilo obrigatório: o prompt DEVE iniciar com "${estilo}". ${R.estilo?'Não acrescente outro estilo artístico.':'Evite 3D escuro, realismo fotográfico ou estilo genérico.'}
+- Onde houver REFERÊNCIA VISUAL, copie os traços descritos nela; ela prevalece sobre qualquer outra descrição de aparência.
 - Descreva claramente: o personagem principal (use o visual_en dele e os equipamentos vestidos), TODOS os NPCs presentes (use o visual_en de cada um, com posição e ação), armas e roupas, o cenário completo (Ambientação/Lore, Perfil de Realidade e local) e a iluminação/atmosfera, com composição de key visual.
-- Máximo de 700 caracteres, sem texto na imagem, sem nomes próprios entre aspas.
+- Máximo de ${R.estilo||R.char||pres.some(n=>R.npc(n.id))?850:700} caracteres, sem texto na imagem, sem nomes próprios entre aspas.
 Devolva SOMENTE JSON: {"prompt_visual":"..."}`;
-  const user=`CENA:\n${clip(clean(m.text),2500)}\n\nPERSONAGEM PRINCIPAL (${G.char.nome||'protagonista'}): ${G.char.visual_en||G.char.descricao_pt||'(inferir pela cena)'}\nEQUIPAMENTOS VESTIDOS: ${G.char.inventario.filter(i=>i.equipado).map(i=>i.nome).join(', ')||'—'}\n\nNPCs PRESENTES:\n${pres.map(n=>`- ${n.nome} (${n.papel}): ${n.visual_en||n.descricao_pt||'(inferir pelo papel)'}`).join('\n')||'(nenhum)'}\n\nAMBIENTAÇÃO/LORE:\n${clip(G.studio.lore,1200)||'—'}\nPERFIL DE REALIDADE: ${REAL[G.studio.reality]}\nLOCAL: ${G.local||'—'}${fix?`\n\nO PROMPT ANTERIOR FOI REPROVADO NA AUDITORIA. Escreva um prompt corretivo.\nPROMPT ANTERIOR: ${fix.prev}\nPROBLEMAS: ${(fix.problemas||[]).join('; ')}\nCORREÇÃO SUGERIDA: ${fix.correcao||''}`:''}`;
+  const user=`CENA:\n${clip(clean(m.text),2500)}\n\nPERSONAGEM PRINCIPAL (${G.char.nome||'protagonista'}): ${R.char?fiel(R.char):G.char.visual_en||G.char.descricao_pt||'(inferir pela cena)'}\nEQUIPAMENTOS VESTIDOS: ${G.char.inventario.filter(i=>i.equipado).map(i=>i.nome).join(', ')||'—'}\n\nNPCs PRESENTES:\n${pres.map(n=>`- ${n.nome} (${n.papel}): ${R.npc(n.id)?fiel(R.npc(n.id)):n.visual_en||n.descricao_pt||'(inferir pelo papel)'}`).join('\n')||'(nenhum)'}\n\nAMBIENTAÇÃO/LORE:\n${clip(G.studio.lore,1200)||'—'}\nPERFIL DE REALIDADE: ${REAL[G.studio.reality]}\nLOCAL: ${G.local||'—'}${R.cenarios.length?`\n\nREFERÊNCIAS DE CENÁRIO (use somente se a cena se passar nesse local):\n${R.cenarios.map(r=>`- ${r.nome}: ${r.desc}`).join('\n')}`:''}${fix?`\n\nO PROMPT ANTERIOR FOI REPROVADO NA AUDITORIA. Escreva um prompt corretivo.\nPROMPT ANTERIOR: ${fix.prev}\nPROBLEMAS: ${(fix.problemas||[]).join('; ')}\nCORREÇÃO SUGERIDA: ${fix.correcao||''}`:''}`;
   const j=await geminiJson({parts:[{text:user}],system:sys,temp:0.7,think:0});
   let p=String(j.prompt_visual||'').trim();
   if(!p)throw new Error('O Diretor de Arte não gerou o prompt.');
-  if(!p.toLowerCase().startsWith(STYLE.toLowerCase().slice(0,30)))p=STYLE+', '+p;
+  if(!p.toLowerCase().startsWith(estilo.toLowerCase().slice(0,30)))p=estilo+', '+p;
   return p.slice(0,900);
 }
 async function auditImage(blob,m){
-  const pres=presentNpcsFor(m).map(n=>n.nome);
+  const pres=presentNpcsFor(m).map(n=>n.nome),R=refsAtivas();
   const esperados=[G.char.nome||'protagonista',...pres].join(', ');
   const data=(await shrinkToDataURL(blob,896,.85)).split(',')[1];
-  const txt=`Você é auditor de arte. Avalie esta ilustração de 0 a 10 considerando: (1) estilo anime 2D com lineart e cel shading (penalize 3D, realismo fotográfico ou aparência genérica); (2) presença de todos os personagens esperados (${esperados}) e dos itens/cenário descritos; (3) ausência de distorções (mãos, rostos, membros extras) e de texto/banners de erro.\nCENA: ${clip(clean(m.text),600)}\nDevolva SOMENTE JSON: {"nota":0,"problemas":["..."],"correcao":"instruções curtas para corrigir o prompt"}`;
-  const j=await geminiJson({parts:[{text:txt},{inlineData:{mimeType:'image/jpeg',data}}],temp:0.2,think:0});
+  const txt=`Você é auditor de arte. Avalie esta ilustração de 0 a 10 considerando: (1) ${R.estilo?'mesmo estilo artístico da REFERÊNCIA DE ESTILO enviada':'estilo anime 2D com lineart e cel shading (penalize 3D, realismo fotográfico ou aparência genérica)'}; (2) presença de todos os personagens esperados (${esperados}) e dos itens/cenário descritos; (3) ausência de distorções (mãos, rostos, membros extras) e de texto/banners de erro; (4) fidelidade às imagens de REFERÊNCIA, se houver (cabelo, olhos, roupas e traços). A primeira imagem é a avaliada.\nCENA: ${clip(clean(m.text),600)}\nDevolva SOMENTE JSON: {"nota":0,"problemas":["..."],"correcao":"instruções curtas para corrigir o prompt"}`;
+  const parts=[{text:txt},{inlineData:{mimeType:'image/jpeg',data}}];
+  const npcRef=presentNpcsFor(m).map(n=>R.npc(n.id)).find(Boolean);
+  for(const r of [R.estilo,R.char,npcRef].filter(Boolean)){
+    try{
+      const rb=await Img.get(r.img);if(!rb)continue;
+      parts.push({text:r.uso==='estilo'?'REFERÊNCIA DE ESTILO (avalie só o estilo):':`REFERÊNCIA do personagem ${rotuloRef(r)}:`},{inlineData:{mimeType:'image/jpeg',data:(await shrinkToDataURL(rb,448,.8)).split(',')[1]}});
+    }catch(e){console.warn('referência:',e.message)}
+  }
+  const j=await geminiJson({parts,temp:0.2,think:0});
   const nota=Number(j.nota);if(isNaN(nota))throw new Error('nota inválida');
   return {nota:clamp(Math.round(nota*10)/10,0,10),problemas:Array.isArray(j.problemas)?j.problemas.map(String):[],correcao:String(j.correcao||'')};
 }
+const MAX_RECUSAS=3,NOTA_MINIMA=7;
 async function illustrate(id,mode){
   const m=byId(id);if(!m||m.illustrating||G.kind==='guide')return;
   const myG=G,myId=IDX.active;
   m.illustrating=true;m.imgErr=null;m.imgStatus='🎨 Diretor de Arte lendo a cena…';renderChat(false);
   const st=t=>{m.imgStatus=t;const e=document.querySelector(`[data-imgst="${id}"]`);if(e)e.textContent=t};
   try{
+    const camadas=motoresCamadas();
+    const base=camadas.base.length?camadas.base:camadas.reserva,reserva=camadas.base.length?camadas.reserva:[];
     let prompt=m.img&&m.img.prompt,start=0;
     if(mode==='new'||!prompt){st('🎨 Diretor de Arte escrevendo o prompt…');prompt=await artDirector(m)}
-    else start=((m.img.i??-1)+1)%motoresOrdem().length;
-    let res=await cascade(prompt,start,st),a=null;
-    if(C.audit){st('🔍 Auditoria Vision…');try{a=await auditImage(res.blob,m)}catch(e){console.warn('auditoria',e.message)}}
-    if(a&&a.nota<7){
-      st(`Nota ${a.nota}/10 — Diretor reescrevendo o prompt…`);
-      try{
-        const p2=await artDirector(m,{prev:prompt,problemas:a.problemas,correcao:a.correcao});
-        const res2=await cascade(p2,(res.i+1)%motoresOrdem().length,st);
-        st('🔍 Auditoria Vision (retentativa)…');
-        let a2=null;try{a2=await auditImage(res2.blob,m)}catch(e){console.warn(e.message)}
-        if(!a2||a2.nota>=a.nota){res=res2;prompt=p2;a=a2}
-      }catch(e){console.warn('retentativa',e.message)}
+    else start=((m.img.i??-1)+1)%base.length;
+    /* gratuitos até o Diretor aprovar ou recusar MAX_RECUSAS vezes; guarda sempre a melhor imagem */
+    let melhor=null,recusas=0,aprovada=false,erro=null,p=prompt;
+    const gerar=async(lista,inicio)=>{
+      const r=await cascade(p,inicio,st,lista);let a=null;
+      if(C.audit){st('🔍 Auditoria Vision…');try{a=await auditImage(r.blob,m)}catch(e){console.warn('auditoria',e.message)}}
+      if(!melhor||!a||!melhor.a||a.nota>=melhor.a.nota)melhor={res:r,a,prompt:p,reserva:lista===reserva};
+      return {r,a};
+    };
+    while(recusas<MAX_RECUSAS){
+      let t;try{t=await gerar(base,start)}catch(e){erro=e;break}
+      if(!t.a||t.a.nota>=NOTA_MINIMA){aprovada=true;break}   /* sem auditoria, aceita a imagem */
+      recusas++;start=(t.r.i+1)%base.length;
+      if(recusas>=MAX_RECUSAS&&!reserva.length)break;
+      st(`Recusa ${recusas}/${MAX_RECUSAS} (nota ${t.a.nota}/10) — Diretor reescrevendo o prompt…`);
+      try{p=await artDirector(m,{prev:p,problemas:t.a.problemas,correcao:t.a.correcao})}catch(e){console.warn('retentativa',e.message);break}
     }
+    /* reserva paga: uma única imagem, só após 3 recusas ou se nenhum gratuito respondeu */
+    if(!aprovada&&reserva.length&&(recusas>=MAX_RECUSAS||!melhor)){
+      st('💳 Acionando a reserva (consome créditos)…');
+      try{await gerar(reserva,0)}catch(e){erro=e;console.warn('reserva',e.message)}
+    }
+    if(!melhor)throw erro||new Error('Nenhum ilustrador respondeu agora.');
+    const res=melhor.res,a=melhor.a;prompt=melhor.prompt;
     const velho=m.img&&m.img.ref,sid=myId;
     const ref=await Img.put(res.blob,{tipo:'cena',gal:false,historia:sid,nome:'Cena'});
     if(velho){const x=Img.meta()[velho];if(x&&!x.gal)Img.del(velho)}
-    m.img={ref,w:res.w,h:res.h,nota:a?a.nota:null,motor:res.motor,i:res.i,prompt};
+    m.img={ref,w:res.w,h:res.h,nota:a?a.nota:null,motor:res.motor,i:melhor.reserva?-1:res.i,prompt};
   }catch(e){m.imgErr=e.message||String(e)}
   finally{m.illustrating=false;if(G===myG){save(true);renderChat(false)}else{try{if(IDX.meta[myId])localStorage.setItem(LS_S+myId,JSON.stringify(myG))}catch(_){}}}
 }
@@ -1279,6 +1613,7 @@ function renderStatus(){
   }
   const y=$('#quick')?$('#quick').scrollTop:0;
   sb.innerHTML=`<div class="stl"><span data-act="hudChar">${avatar(c.retrato,c.nome,'s')}</span><span class="nm"><b>${esc(c.nome||'—')}</b> <span class="mut">LVL ${c.nivel}${G.local?' · '+esc(G.local):''}</span></span><button class="ib" data-act="hudExp" aria-label="Expandir">${UI.stOpen?'▲':'▼'}</button><button class="ib" data-act="hudMin" aria-label="Minimizar">—</button></div><div class="bars">${bar('HP',c.hp,t.hp_max,'hp')}${bar('MP',c.mp,t.mp_max,'mp')}${livre?'':bar('XP',c.xp,c.nivel*100,'xp')}</div>${q}`;
+  const br_=sb.querySelector('.bars');if(br_)br_.insertAdjacentHTML('afterend',attrChips());
   if($('#quick'))$('#quick').scrollTop=y;
   hydrate(sb);
 }
@@ -1295,7 +1630,7 @@ function msgHTML(m){
     h+=`<textarea id="edtxt" class="edta">${esc(m.text)}</textarea><div class="row">${isU?`<button class="btn sm pri" data-act="edsr">Salvar e Reenviar</button>`:''}<button class="btn sm" data-act="edsave">Salvar</button><button class="btn sm" data-act="edcancel">Cancelar</button></div></div>`;
     return h;
   }
-  if(!isU)h+=juizHTML(m);
+  if(!isU)h+=(m.evento?`<div class="cdx">📌 Evento: ${esc(m.evento)}</div>`:'')+juizHTML(m);
   h+=`<div class="mb ${isU?'':'lit'}">${formatarTextoNarrativo(m.text)}</div>`;
   if(!isU){
     if(m.heart&&m.heart.length)h+=`<details class="heart"><summary>💗 Leitura do Coração</summary>${m.heart.map(b=>`<p><b>${esc(b.nome)}</b>${b.afinidade!==undefined?` <span class="mut">(afinidade ${esc(b.afinidade)})</span>`:''}<br>Sentimentos: ${esc(b.sentimentos)}<br>Conflitos: ${esc(b.conflitos)}<br>Microexpressões: ${esc(b.microexpressoes)}<br>Vínculo: ${esc(b.vinculo)}</p>`).join('')}</details>`;
@@ -1306,10 +1641,11 @@ function msgHTML(m){
     if(m.illustrating)h+=`<div class="imgst" data-imgst="${m.id}">${esc(m.imgStatus||'')}</div>`;
     if(m.imgErr)h+=`<div class="imgst" style="color:var(--bad)">${esc(m.imgErr)}</div>`;
   }
+  if(m.ending&&(G.unlockedEndings||[]).some(e=>e.msgId===m.id))h+=`<div class="row"><button class="btn sm pri" data-act="endOpen" data-id="${m.id}">🃏 Ver carta de final</button></div>`;
   h+=`<div class="row">`;
   if(!isU&&!guide)h+=`<button class="btn sm" data-act="illus" data-id="${m.id}" ${m.illustrating?'disabled':''}>🎨 Ilustrar</button>`+(m.img?'':`<button class="btn sm" data-act="imgup" data-id="${m.id}" ${m.illustrating?'disabled':''}>📤 Enviar imagem</button>`);
   if(!isU&&last&&!m.guideWelcome)h+=`<button class="btn sm" data-act="reroll">🔄 Re-rolar</button>`;
-  h+=`<button class="btn sm" data-act="edit" data-id="${m.id}">✏️ Editar</button></div></div>`;
+  h+=`<button class="btn sm" data-act="edit" data-id="${m.id}">✏️ Editar</button></div>${isU?'':sugestoesHTML(m)}</div>`;
   return h;
 }
 function renderChat(scroll=true){
@@ -1319,6 +1655,7 @@ function renderChat(scroll=true){
     const start=Math.max(0,G.msgs.length-UI.show);
     el.innerHTML=(start>0?`<button class="btn sm more" data-act="more">⬆️ Carregar anteriores (${start})</button>`:'')+G.msgs.slice(start).map(msgHTML).join('');
   }
+  if(G.arcEnded)el.insertAdjacentHTML('beforeend',bannerFim());
   if(UI.err)el.insertAdjacentHTML('beforeend',`<div class="msg sys"><div class="mb">⚠️ ${esc(UI.err)}</div><div class="row"><button class="btn sm" data-act="retry">Tentar de novo</button></div></div>`);
   hydrate(el);
   aplicarDigitacao();
@@ -1338,6 +1675,7 @@ function setP(p,v){const k=p.split('.'),last=k.pop();const o=k.reduce((a,x)=>a[x
 const LISTS=['facts'];
 function fillStudio(){
   $$('[data-bind]').forEach(el=>{let v=getP(el.dataset.bind);if(LISTS.includes(el.dataset.bind))v=(v||[]).join('\n');el.value=v==null?'':v});
+  renderStudio41();renderStudio42();
 }
 function fillCfg(){try{updPuterSt()}catch(e){}
   $$('[data-cfg]').forEach(el=>{const k=el.dataset.cfg;if(el.type==='checkbox')el.checked=!!C[k];else el.value=C[k]==null?'':C[k]});
@@ -1447,7 +1785,7 @@ const CFG_EXPORT=['gModel','narr','heart','grModel','orModel','autoRev','audit',
 function exportObj(){
   save(true);
   const cfg={};CFG_EXPORT.forEach(k=>cfg[k]=C[k]);
-  return {app:'isekai-engine',versao:'4.0.3',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',jogo:gameOf(id)}))};
+  return {app:'isekai-engine',versao:'4.2.2',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',jogo:gameOf(id)}))};
 }
 function addStoryFrom(h,kind){
   const g=migrate(h.jogo,'story'),id=h.novoId||uid();
@@ -1623,7 +1961,7 @@ const A={
   },
   exportone:async b=>{
     const id=b.dataset.id,g=gameOf(id),t=(IDX.meta[id]||{}).title||'historia';
-    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.0.3',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
+    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.2.2',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
     if(r!=='cancelado')toast('História '+r);
   },
   copyjson:async()=>{const ok=await copyText(JSON.stringify(exportObj()));toast(ok?'JSON copiado!':'Não foi possível copiar')},
@@ -1884,13 +2222,13 @@ function habEquipHTML(){
 function npcsHTML(){
   if(UI.draft&&UI.draft.type==='npc')return editorNpc();
   let h=`<div class="row"><button class="btn pri" data-act="npcNew" style="width:100%">➕ Adicionar Novo NPC</button></div>`;
-  h+=G.npcs.length?G.npcs.map(n=>`<div class="card"><div class="nh">${avatar(n.retrato,n.nome)}<div><b>${esc(n.nome)}</b> ${n.presente_na_cena?'<span class="tag">presente</span>':''}${n.travado?' <span class="tag lk">🔒 fora</span>':''}<div class="mut">${esc(n.papel)}</div></div></div>${npcStatusBars(n)}<div class="aff"><i style="width:${(n.afinidade+100)/2}%"></i></div>Afinidade ${n.afinidade} · ${esc(n.estado_emocional)}<label class="chk"><input type="checkbox" data-pres="${esc(n.id)}" ${n.presente_na_cena?'checked':''}> Presente na cena</label>${det('npc-'+n.id,'Detalhes',`Personalidade: ${esc(n.personalidade)}<br>Motivação/Trauma: ${esc(n.motivacao_ou_trauma)}<br>Descrição: ${esc(n.descricao_pt||'—')}<br><span class="mut">Visual (EN): ${esc(n.visual_en||'—')}</span><br>${npcResumo(n)}`)}<div class="row"><button class="btn sm" data-act="npcEdit" data-id="${esc(n.id)}">✏️ Editar</button><button class="btn sm" data-act="npcDel" data-id="${esc(n.id)}">🗑️ Excluir</button><button class="btn sm" data-cs-act="izNpcCopy" data-id="${esc(n.id)}">📤 JSON Isekai Zero</button><button class="btn sm" data-cs-act="izNpcSend" data-id="${esc(n.id)}">🛠️ Enviar ao Creator</button></div></div>`).join(''):'<p class="mut">Nenhum NPC ainda. O Coração cria fichas durante o jogo, ou adicione manualmente.</p>';
+  h+=G.npcs.length?G.npcs.map(n=>`<div class="card"><div class="nh">${avatar(n.retrato,n.nome)}<div><b>${esc(n.nome)}</b> ${n.presente_na_cena?'<span class="tag">presente</span>':''}${n.travado?' <span class="tag lk">🔒 fora</span>':''}<div class="mut">${esc(n.papel)}</div></div></div>${npcStatusBars(n)}<div class="aff"><i style="width:${(n.afinidade+100)/2}%"></i></div>Afinidade ${n.afinidade} · ${esc(n.estado_emocional)}<label class="chk"><input type="checkbox" data-pres="${esc(n.id)}" ${n.presente_na_cena?'checked':''}> Presente na cena</label>${det('npc-'+n.id,'Detalhes',`Personalidade: ${esc(n.personalidade)}<br>Motivação/Trauma: ${esc(n.motivacao_ou_trauma)}<br>Descrição: ${esc(n.descricao_pt||'—')}<br>Falas: ${esc(n.falas||'—')}<br><span class="mut">Visual (EN): ${esc(n.visual_en||'—')}</span><br>${npcResumo(n)}`)}<div class="row"><button class="btn sm" data-act="npcEdit" data-id="${esc(n.id)}">✏️ Editar</button><button class="btn sm" data-act="npcDel" data-id="${esc(n.id)}">🗑️ Excluir</button><button class="btn sm" data-cs-act="izNpcCopy" data-id="${esc(n.id)}">📤 JSON Isekai Zero</button><button class="btn sm" data-cs-act="izNpcSend" data-id="${esc(n.id)}">🛠️ Enviar ao Creator</button></div></div>`).join(''):'<p class="mut">Nenhum NPC ainda. O Coração cria fichas durante o jogo, ou adicione manualmente.</p>';
   return h;
 }
 function editorNpc(){
   if(UI.sub)return npcSubEditor();
   const d=UI.draft.data;
-  return `<h3 class="lh">${UI.draft.novo?'Novo':'Editar'} NPC</h3>`+portrait('draft',d)+campo('Nome','nome',d.nome)+campo('Papel','papel',d.papel)+area('Personalidade','personalidade',d.personalidade)+area('Motivação ou trauma','motivacao_ou_trauma',d.motivacao_ou_trauma)+campo('Estado emocional','estado_emocional',d.estado_emocional)
+  return `<h3 class="lh">${UI.draft.novo?'Novo':'Editar'} NPC</h3>`+portrait('draft',d)+campo('Nome','nome',d.nome)+campo('Papel','papel',d.papel)+area('Personalidade','personalidade',d.personalidade)+area('Motivação ou trauma','motivacao_ou_trauma',d.motivacao_ou_trauma)+campo('Estado emocional','estado_emocional',d.estado_emocional)+area('Exemplos de fala (um por linha)','falas',d.falas)
    +`<label>Afinidade: <b data-affv>${d.afinidade}</b></label><input type="range" min="-100" max="100" step="1" data-d="afinidade" value="${d.afinidade}"><label class="chk"><input type="checkbox" data-d="presente_na_cena" ${d.presente_na_cena?'checked':''}> Presente na cena</label><p class="hint">Desligar aqui trava o NPC fora de cena até você religar.</p>`
    +bilingue('draft',d,'data-d')+npcFichaHTML(d)+rodapeEditor();
 }
@@ -1899,8 +2237,8 @@ function renderChar(){
   const c=G.char,t=calcularStatusTotais(c),k=UI.tab;
   $('#ftabs').innerHTML=TABS.map(([id,l])=>`<button class="tb ${id===k?'on':''}" data-act="tab" data-tab="${id}">${l}</button>`).join('');
   let h='';
-  if(k==='pers')h=`<div class="card"><b>${esc(c.nome||'Sem nome')}</b> · Nv ${c.nivel}${c.classe?' · '+esc(c.classe):''}<br>HP ${c.hp}/${t.hp_max} · MP ${c.mp}/${t.mp_max} · XP ${c.xp}/${c.nivel*100}<br><span class="mut">${ATRS.map(a=>ATR_INFO[a][0]+' '+t[a]).join(' · ')}</span>${statsTxt(c)?'<br>'+esc(statsTxt(c)):''}</div>`+identidadeHTML();
-  else if(k==='atr')h=atributosHTML();
+  if(k==='pers')h=`<div class="card"><b>${esc(c.nome||'Sem nome')}</b> · Nv ${c.nivel}${c.classe?' · '+esc(c.classe):''}<br>HP ${c.hp}/${t.hp_max} · MP ${c.mp}/${t.mp_max} · XP ${c.xp}/${c.nivel*100}<br><span class="mut">${ATRS.map(a=>ATR_INFO[a][0]+' '+t[a]).join(' · ')}</span>${statsTxt(c)?'<br>'+esc(statsTxt(c)):''}${attrChips()}</div>`+identidadeHTML();
+  else if(k==='atr')h=atributosHTML()+attrValoresHTML();
   else if(k==='hab')h=habilidadesHTML();
   else if(k==='inv')h=itensHTML();
   else if(k==='heq')h=habEquipHTML();
@@ -1908,6 +2246,8 @@ function renderChar(){
   else if(k==='gal')h=galeriaHTML();
   const b=$('#charbody');b.innerHTML=h;hydrate(b);
   $('#achlist').innerHTML=(G.achievements||[]).map(a=>`<div class="card"><b>🏆 ${esc(a.titulo)}</b><br><span class="mut">${esc(a.descricao)}</span></div>`).join('')||'<p class="mut">Nenhuma conquista ainda.</p>';
+  $('#endlist').innerHTML=cartasHTML();
+  $('#charrules').hidden=G.kind==='guide';
   $('#membody').hidden=k!=='mem'||G.kind==='guide';
   if(k==='mem'&&G.kind==='guide')b.innerHTML='<p class="mut">O Guia não usa crônica nem diário.</p>';
 }
@@ -2031,7 +2371,8 @@ async function gerarRetrato(t){
   const myG=G,sid=IDX.active;UI.run=true;
   try{
     if(!o.visual_en.trim()){setBusy('✨ Traduzindo descrição…');o.visual_en=await traduzirVisual(o.descricao_pt)}
-    const res=await cascade(`${STYLE}, character portrait, head and shoulders, centered face, simple background, ${o.visual_en}`.slice(0,900),0,setBusy);
+    const R=refsAtivas(),rf=o===G.char?R.char:R.npc(o.id);
+    const res=await cascade(`${estiloArte()}, character portrait, head and shoulders, centered face, simple background, ${rf?rf.desc:o.visual_en}`.slice(0,900),0,setBusy);
     if(G!==myG)return;
     const id=await Img.put(await resizeBlob(res.blob,768,'image/jpeg',0.88),Object.assign(infoRetrato(t,o),{historia:sid}));
     definirRetrato(o,id);toast('Retrato pronto');
@@ -2044,13 +2385,13 @@ const FILTROS=[['todas','Todas'],['cena','Cenas'],['personagem','Personagem'],['
 const galItens=f=>Img.list(IDX.active).filter(x=>x.gal&&(f==='todas'||x.tipo===f));
 function galeriaHTML(){
   const l=galItens(UI.filtro);
-  return `<div class="row">${FILTROS.map(([id,n])=>`<button class="btn sm ${UI.filtro===id?'pri':''}" data-act="filtro" data-f="${id}">${n}</button>`).join('')}</div><div class="row"><button class="btn pri" data-act="folder" style="flex:1">📂 Salvar na Pasta do Celular</button><button class="btn" data-act="pimport" data-t="gal">📁 Importar</button></div>`
+  return (G.kind==='guide'?'':refsHTML())+`<div class="row">${FILTROS.map(([id,n])=>`<button class="btn sm ${UI.filtro===id?'pri':''}" data-act="filtro" data-f="${id}">${n}</button>`).join('')}</div><div class="row"><button class="btn pri" data-act="folder" style="flex:1">📂 Salvar na Pasta do Celular</button><button class="btn" data-act="pimport" data-t="gal">📁 Importar</button></div>`
    +(l.length?`<div class="gal">${l.map(x=>`<button class="gi" data-act="view" data-id="${x.id}">${imgTag(x.id,'',x.nome)}<span>${esc(x.nome||x.tipo)}</span></button>`).join('')}</div>`:'<p class="mut">Nenhuma imagem aqui. Gere retratos, importe fotos ou toque em 📌 nas cenas ilustradas.</p>');
 }
 function openViewer(id){
   if(!Img.meta()[id]){toast('Imagem indisponível');return}
   UI.view=id;const v=$('#viewer');
-  v.innerHTML=`<div class="vimg">${imgTag(id,'','Imagem')}</div><div class="row vbar"><button class="btn sm pri" data-act="vset">🖼️ Definir como Retrato</button><button class="btn sm" data-act="vshare">⬇️ Salvar</button><button class="btn sm" data-act="vdel">🗑️ Excluir</button><button class="btn sm" data-act="vclose">✕ Fechar</button></div>`;
+  v.innerHTML=`<div class="vimg">${imgTag(id,'','Imagem')}</div><div class="row vbar"><button class="btn sm pri" data-act="vset">🖼️ Definir como Retrato</button><button class="btn sm pri" data-act="vref">🎯 Referência</button><button class="btn sm" data-act="vshare">⬇️ Salvar</button><button class="btn sm" data-act="vdel">🗑️ Excluir</button><button class="btn sm" data-act="vclose">✕ Fechar</button></div>`;
   hydrate(v);if(v.hidden){v.hidden=false;ovOpen('viewer')}
 }
 function closeViewer(user){$('#viewer').hidden=true;ovClose('viewer',user)}
@@ -2166,6 +2507,7 @@ const A34={
     [G.char,...G.npcs].forEach(o=>{if(o.retrato===id)o.retrato=''});
     emSnaps(s=>[s.char,...s.npcs].forEach(o=>{if(o.retrato===id)o.retrato=''}));
     G.msgs.forEach(m=>{if(m.img&&m.img.ref===id)m.img=null});
+    G.studio.refs=(G.studio.refs||[]).filter(r=>r.img!==id);
     await Img.del(id);save(true);closeViewer(true);refreshChar();renderChat(false);
   },
   folder:()=>salvarNaPasta(),
@@ -2338,6 +2680,84 @@ const A40={
   }
 };
 Object.assign(A,A40);
+
+
+/* ================= V4.1 · AÇÕES ================= */
+const A41={
+  endOpen:b=>abrirCarta(b.dataset.id),
+  endKeep:()=>fecharCarta(),
+  endPost:()=>{
+    G.studio.endMode='postgame';G.arcEnded=null;save(true);fillStudio();
+    UI.cartaDif=true;renderCarta();
+  },
+  endDiff:b=>{G.studio.difficulty=normDif(b.dataset.v);save(true);fillStudio();fecharCarta();renderChat(false);toast(`Pós-Jogo ativado · dificuldade ${G.studio.difficulty}x`)},
+  endSave:()=>{
+    const e=G.unlockedEndings.find(x=>x.msgId===UI.carta);if(!e)return;
+    G.arcEnded={id:e.id,turno:e.turno};save(true);fecharCarta();renderChat();toast('Carta salva · arco encerrado');
+  },
+  endReopen:async()=>{
+    if(!(await uiConfirm('Este arco foi encerrado. Reabrir a história para continuar jogando?','Reabrir')))return;
+    G.arcEnded=null;save(true);renderChat();
+  },
+  endAdd:()=>{G.studio.endings.push(normEnding({}));save();renderEndings()},
+  endDel:async b=>{const f=G.studio.endings[+b.dataset.i];if(!f||!(await uiConfirm(`Remover o final "${f.titulo||'sem título'}"?`,'Remover')))return;G.studio.endings=G.studio.endings.filter(x=>x!==f);save();renderEndings()},
+  introAdd:()=>{const s=G.studio;s.intros.push(normIntro({nome:'Cenário '+(s.intros.length+1),premissa:s.premise,cena1:s.scene1}));save();renderIntros()},
+  introUse:async b=>{
+    const s=G.studio,c=s.intros[+b.dataset.i];if(!c)return;
+    const naoSalvo=(String(s.premise||'').trim()||String(s.scene1||'').trim())&&!s.intros.some(introEmUso);
+    if(naoSalvo&&!(await uiConfirm('A Premissa e a Cena 1 atuais não estão salvas em nenhum cenário. Substituir mesmo assim?','Substituir')))return;
+    s.premise=c.premissa;s.scene1=c.cena1;save(true);fillStudio();toast(`Cenário "${c.nome||'sem nome'}" carregado`);
+  },
+  introDel:async b=>{const c=G.studio.intros[+b.dataset.i];if(!c||!(await uiConfirm(`Remover o cenário "${c.nome||'sem nome'}"?`,'Remover')))return;G.studio.intros=G.studio.intros.filter(x=>x!==c);save();renderIntros()}
+};
+Object.assign(A,A41);
+document.addEventListener('input',e=>{
+  const el=e.target,ds=el.dataset;if(!ds)return;
+  if(ds.end!==undefined){const f=G.studio.endings[+ds.end];if(f){f[ds.f]=el.value;save()}}
+  else if(ds.intro!==undefined){const c=G.studio.intros[+ds.intro];if(c){c[ds.f]=el.value;save()}}
+  else if(ds.bind==='studio.statRules')renderStatHint();
+  else if(ds.bind==='studio.endMode'||ds.bind==='studio.difficulty'){
+    if(ds.bind==='studio.endMode'&&G.studio.endMode!=='campaign')G.arcEnded=null;
+    $$(`[data-bind="${ds.bind}"]`).forEach(x=>{x.value=el.value});save(true);renderChat(false);
+  }
+});
+document.addEventListener('change',e=>{
+  const el=e.target,ds=el.dataset;if(!ds)return;
+  if(ds.end!==undefined&&ds.f==='turnos_min'){const f=G.studio.endings[+ds.end];if(f){f.turnos_min=el.value=Math.max(TURNOS_MIN,int(el.value,TURNOS_MIN));save()}}
+  else if(ds.intro!==undefined&&ds.f!=='nome')renderIntros();
+});
+
+
+/* ================= V4.2 · AÇÕES ================= */
+const A42={
+  sug:b=>{
+    const m=byId(b.dataset.id),s=m&&m.sugestoes&&m.sugestoes[+b.dataset.i];if(!s)return;
+    const i=$('#inp');i.value=i.value.trim()?i.value.trimEnd()+' '+s:s;
+    i.dispatchEvent(new Event('input',{bubbles:true}));i.focus();
+  },
+  evAdd:()=>{G.studio.events.push(normEvento({}));save();renderEvents()},
+  evDel:async b=>{const v=G.studio.events[+b.dataset.i];if(!v||!(await uiConfirm(`Remover o evento "${v.nome||'sem nome'}"?`,'Remover')))return;G.studio.events=G.studio.events.filter(x=>x!==v);save();renderEvents()},
+  atAdd:()=>{if(G.studio.attrs.length>=MAX_ATTRS){toast(`Máximo de ${MAX_ATTRS} atributos`);return}G.studio.attrs.push(normAttr({}));save();renderAttrs()},
+  atDel:async b=>{const a=G.studio.attrs[+b.dataset.i];if(!a||!(await uiConfirm(`Remover o atributo "${a.nome||'sem nome'}"?`,'Remover')))return;G.studio.attrs=G.studio.attrs.filter(x=>x!==a);delete G.attrValues[a.id];save();renderAttrs();renderStatus()},
+  vref:()=>escolherRef(),
+  refRedo:b=>{const r=G.studio.refs[+b.dataset.i];if(r)analisarRef(r)},
+  refDel:b=>{const r=G.studio.refs[+b.dataset.i];if(!r)return;G.studio.refs=G.studio.refs.filter(x=>x!==r);save(true);refreshChar()}
+};
+Object.assign(A,A42);
+document.addEventListener('input',e=>{
+  const el=e.target,ds=el.dataset;if(!ds)return;
+  if(ds.ev!==undefined){const v=G.studio.events[+ds.ev];if(v){v[ds.f]=el.value;save()}}
+  else if(ds.atx!==undefined){const a=G.studio.attrs[+ds.atx];if(a){a[ds.f]=['min','max','inicial'].includes(ds.f)?int(el.value):el.value;save();renderStatus()}}
+  else if(ds.ref!==undefined){const r=G.studio.refs[+ds.ref];if(r){r.desc=el.value;save()}}
+  else if(ds.attrv!==undefined){if(el.value!==''&&!isNaN(parseInt(el.value))){G.attrValues[ds.attrv]=parseInt(el.value);save();renderStatus()}}
+  else if(ds.bind==='studio.reminder')renderReminderHint();
+  else if(ds.bind==='studio.suggest')renderChat(false);
+});
+document.addEventListener('change',e=>{
+  const el=e.target,ds=el.dataset;if(!ds)return;
+  if(ds.atx!==undefined){const i=+ds.atx,a=G.studio.attrs[i];if(a){G.studio.attrs[i]=normAttr(a);save(true);const n=G.studio.attrs[i];if(['min','max','inicial'].includes(ds.f))$$(`[data-atx="${i}"]`).forEach(x=>{if(['min','max','inicial'].includes(x.dataset.f))x.value=n[x.dataset.f]});renderStatus();renderStatHint()}}
+  else if(ds.attrv!==undefined){const a=(G.studio.attrs||[]).find(x=>x.id===ds.attrv);if(a){G.attrValues[a.id]=el.value=attrVal(a);save(true);renderStatus()}}
+});
 
 
 /* ================= BOOT ================= */

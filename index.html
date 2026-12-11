@@ -9,14 +9,14 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Isekai Engine V4.0.3</title>
+<title>Isekai Engine V4.2.2</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
   <div class="top">
     <div class="hdr">
-      <div class="ht"><h1>Isekai Engine <small>V4.0.3</small></h1><div class="sub" id="sub"></div></div>
+      <div class="ht"><h1>Isekai Engine <small>V4.2.2</small></h1><div class="sub" id="sub"></div></div>
       <button class="ib" data-act="fs" data-d="-1" aria-label="Diminuir fonte">A−</button>
       <button class="ib" data-act="fs" data-d="1" aria-label="Aumentar fonte">A+</button>
     </div>
@@ -92,6 +92,19 @@
       <option value="estrito">Controle Estrito (Padrão)</option>
       <option value="cinema">Expansão Guiada</option>
     </select>
+    <label>Modo de Finalização</label>
+    <select data-bind="studio.endMode">
+      <option value="sandbox">Sandbox Livre</option>
+      <option value="campaign">História com Fim</option>
+      <option value="postgame">Pós-Jogo Escalável</option>
+    </select>
+    <label>Dificuldade</label>
+    <select data-bind="studio.difficulty">
+      <option value="1.0">1.0x · Normal</option>
+      <option value="1.5">1.5x · Veterano</option>
+      <option value="2.5">2.5x · Pesadelo</option>
+      <option value="4.0">4.0x · Divino/Caos</option>
+    </select>
 
     <div id="studiochar"></div>
 
@@ -100,12 +113,45 @@
     <div class="row"><button class="btn sm" data-act="suglore">✨ Sugerir com IA</button></div>
     <label>📖 Keyword Book (uma regra por linha)</label>
     <textarea data-bind="studio.codex" placeholder="vampiro, sangue: Vampiros queimam sob o sol.&#10;guilda: Só membros pegam missões."></textarea>
+    <label>🎬 Regras de narração</label>
+    <textarea data-bind="studio.rules" placeholder="1. Combates são perigosos.&#10;2. NPCs têm interesses próprios."></textarea>
+    <label>🔔 Lembrete da IA</label>
+    <textarea data-bind="studio.reminder" placeholder="Tragédia sombria: cada escolha cobra um preço."></textarea>
+    <p class="hint" id="remst"></p>
+    <label>💬 Sugestões de resposta</label>
+    <select data-bind="studio.suggest">
+      <option value="on">Ligadas (3 botões abaixo da cena)</option>
+      <option value="off">Desligadas</option>
+    </select>
+    <details><summary>📌 Eventos com gatilho (<span id="evn">0</span>)</summary>
+      <p class="hint">Acontecimentos secretos que a IA dispara quando o gatilho se cumpre.</p>
+      <div id="evbody"></div>
+      <div class="row"><button class="btn sm" data-act="evAdd">➕ Novo evento</button></div>
+    </details>
+    <details><summary>🧿 Atributos personalizados (<span id="atn">0</span>/5)</summary>
+      <p class="hint">Ex.: Sanidade, Suspeita, Reputação. Também podem ser usados nos gatilhos por status (Sanidade &lt; 30: …).</p>
+      <div id="atbody"></div>
+      <div class="row"><button class="btn sm" data-act="atAdd">➕ Novo atributo</button></div>
+    </details>
+    <label>⚡ Gatilhos por status (até 4, um por linha)</label>
+    <textarea data-bind="studio.statRules" placeholder="HP &lt; 30%: fica impaciente e evita lutar.&#10;Afinidade &gt; 70: arrisca-se para proteger você."></textarea>
+    <p class="hint" id="statst"></p>
     <label>Enredo</label>
     <textarea data-bind="studio.plot" placeholder="O arco geral da história"></textarea>
+    <details><summary>🚪 Cenários de início (<span id="intron">0</span>)</summary>
+      <p class="hint">Salve inícios alternativos e toque em "Usar este" antes de publicar a Cena 1.</p>
+      <div id="introbody"></div>
+      <div class="row"><button class="btn sm" data-act="introAdd">➕ Salvar Premissa e Cena 1 atuais como cenário</button></div>
+    </details>
     <label>Premissa</label>
     <textarea data-bind="studio.premise" placeholder="A situação de partida / o gancho"></textarea>
     <label>Cena 1</label>
     <textarea data-bind="studio.scene1" placeholder="Como a primeira cena deve começar (a IA expande)"></textarea>
+    <details><summary>🏁 Finais da história (<span id="endn">0</span>)</summary>
+      <p class="hint">Usados no modo "História com Fim". São verificados a partir do turno mínimo (10 ou mais) e depois a cada 5 turnos.</p>
+      <div id="endbody"></div>
+      <div class="row"><button class="btn sm" data-act="endAdd">➕ Novo final</button></div>
+    </details>
     <div class="row"><button class="btn pri" data-act="genpub" style="width:100%">Gerar Estrutura &amp; Publicar Cena 1</button></div>
     <p class="hint">Campos vazios são completados pela IA. Publicar recomeça esta história do zero.</p>
   </div>
@@ -116,6 +162,25 @@
   <div class="sh"><h2>👥 Ficha da História</h2><button class="ib" data-act="closeSheet" data-sh="char">✕</button></div>
   <div id="ftabs"></div>
   <div class="sb">
+    <div id="charrules" class="grid g2">
+      <div>
+        <label>Modo de Finalização</label>
+        <select data-bind="studio.endMode">
+          <option value="sandbox">Sandbox Livre</option>
+          <option value="campaign">História com Fim</option>
+          <option value="postgame">Pós-Jogo Escalável</option>
+        </select>
+      </div>
+      <div>
+        <label>Dificuldade</label>
+        <select data-bind="studio.difficulty">
+          <option value="1.0">1.0x · Normal</option>
+          <option value="1.5">1.5x · Veterano</option>
+          <option value="2.5">2.5x · Pesadelo</option>
+          <option value="4.0">4.0x · Divino/Caos</option>
+        </select>
+      </div>
+    </div>
     <div id="charbody"></div>
     <div id="membody">
       <label>🧠 Crônica Cumulativa (resumo automático — editável)</label>
@@ -124,6 +189,8 @@
       <textarea class="big" data-bind="facts" placeholder="Tudo que você marca com **negrito** entra aqui automaticamente."></textarea>
       <label>🏆 Conquistas</label>
       <div id="achlist"></div>
+      <label>🃏 Cartas de Final</label>
+      <div id="endlist"></div>
       <div class="row"><button class="btn" data-act="novel" data-id="">📖 Exportar Novel desta história</button></div>
     </div>
   </div>
@@ -185,11 +252,11 @@
     </details>
     <details open><summary>Ilustração (motor de imagem)</summary>
       <label>Prioridade do motor</label>
-      <select data-cfg="imgPri"><option value="auto">Automático — Puter → Pollinations → HF → Horde</option><option value="free">Gratuitos primeiro (Pollinations → Horde)</option><option value="horde">Forçar AI Horde (anime)</option><option value="puter">Puter primeiro</option></select>
+      <select data-cfg="imgPri"><option value="auto">Automático — gratuitos primeiro, pagos na reserva</option><option value="free">Somente gratuitos (nunca gasta créditos)</option><option value="horde">AI Horde primeiro (anime)</option><option value="puter">Puter primeiro (consome créditos)</option></select>
       <div class="row"><button class="btn sm pri" data-act="openSheet" data-sh="router">🔀 Roteador Multi-IA (chaves e modelos)</button></div>
       <div class="row"><button class="btn sm" data-act="puterReset">↺ Resetar aviso de saldo do Puter</button></div>
       <div class="hint" id="puterst"></div>
-      <p class="hint">Automático: Puter (flux-schnell) → Pollinations Flux → Hugging Face* → Together/Runware* → AI Horde (anime) → Pollinations Turbo. *Só entram se houver chave. O Puter sai da fila sozinho quando o saldo acaba.</p>
+      <p class="hint">Automático: Pollinations Flux → AI Horde → Pollinations Turbo. Se o Diretor de Arte recusar 3 imagens (ou nenhum responder), usa uma reserva que consome créditos: Puter → Pollinations com chave → Hugging Face → Together → Runware. A recusa depende da "Auditoria Vision" ligada.</p>
     </details>
     <details open><summary>Backup (sem chaves de API)</summary>
       <div class="row">
@@ -232,7 +299,9 @@
     </details>
     <details open><summary>🎨 Imagem (cascata automática)</summary>
       <label>Prioridade do motor</label>
-      <select data-cfg="imgPri"><option value="auto">Automático — Puter → Pollinations → HF → Horde</option><option value="free">Gratuitos primeiro</option><option value="horde">Forçar AI Horde (anime)</option><option value="puter">Puter primeiro</option></select>
+      <select data-cfg="imgPri"><option value="auto">Automático — gratuitos primeiro, pagos na reserva</option><option value="free">Somente gratuitos (nunca gasta créditos)</option><option value="horde">AI Horde primeiro (anime)</option><option value="puter">Puter primeiro (consome créditos)</option></select>
+      <label>Pollinations — chave (opcional)</label><input type="password" data-cfg="pollKey" autocomplete="off" placeholder="sk_…">
+      <p class="hint">Sem chave, usa o endereço gratuito antigo, que pode ser desligado. Com chave, cada imagem consome Pollen da sua conta Pollinations: use uma chave com limite de gasto.</p>
       <label>Hugging Face — token (FLUX.1-schnell)</label><input type="password" data-cfg="hfKey" autocomplete="off" placeholder="hf_…">
       <label>Hugging Face — modelo</label><input data-cfg="hfModel" autocapitalize="off" spellcheck="false">
       <label>Together AI — chave</label><input type="password" data-cfg="togKey" autocomplete="off">
@@ -259,6 +328,7 @@
 <div id="viewer" hidden></div>
 <div id="busybar" hidden></div>
 <div id="toast" hidden></div>
+<div class="modal" id="endcard" hidden><div class="mbox ecard" id="endbox"></div></div>
 <div class="modal" id="modal" hidden>
   <div class="mbox"><div id="mmsg"></div><textarea id="min" hidden></textarea><div class="mbtn" id="mbtn"></div></div>
 </div>

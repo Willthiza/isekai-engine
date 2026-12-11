@@ -1,13 +1,11 @@
 /* =====================================================================
-   Isekai Engine v4.0 — image-router.js
+   Isekai Engine v4.2.2 — image-router.js
    Cascata Multi-Provedor de Imagens (usada SOMENTE no Modo Jogo).
-   Ordem padrão ("Automático"):
-     1. Puter.js (flux-schnell)        — tenta primeiro; some da lista se der erro de saldo
-     2. Pollinations.ai (flux)         — assume se o Puter falhar
-     3. Hugging Face Inference         — só se houver token em ⚙️ Roteador Multi-IA
-     4. Together AI / Runware          — só se houver chave configurada
-     5. AI Horde (modelos anime)       — chave anônima 0000000000 ou a do usuário
-     6. Pollinations Turbo             — rede de segurança final
+   Ordem padrão ("Automático"), em duas camadas:
+     GRATUITOS (sempre primeiro): Pollinations Flux → AI Horde (anime) → Pollinations Turbo
+     RESERVA (consome créditos):  Puter → Pollinations com chave → Hugging Face → Together → Runware
+   A reserva só entra se o Diretor de Arte recusar 3 imagens gratuitas ou se nenhum gratuito responder.
+   Com referência de estilo que não seja anime, a AI Horde vai para o fim dos gratuitos.
    Depende de globais definidas em app.js (C, $, toast, sleep, loadScript).
    Carregue ESTE arquivo ANTES de app.js (as funções só rodam depois do boot).
    ===================================================================== */
@@ -68,7 +66,7 @@ async function enginePuter(prompt, sig) {
   }
 }
 
-/* 2) Pollinations (flux / turbo) — sem chave */
+/* 2) Pollinations — gratuito, sem chave (endereço antigo) */
 const enginePoll = model => async (prompt, sig) => {
   const gap = lastPoll + POLL_GAP - Date.now(); if (gap > 0) await sleep(gap);
   lastPoll = Date.now();
@@ -76,6 +74,20 @@ const enginePoll = model => async (prompt, sig) => {
   const r = await fetch(url, { signal: sig });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return { blob: await r.blob() };
+};
+
+/* 2b) Pollinations com chave (endereço atual) — consome Pollen */
+async function enginePollKey(prompt, sig) {
+  const tk = rKey('pollKey'); if (!tk) throw new Error('sem chave Pollinations');
+  const r = await fetch(`https://gen.pollinations.ai/image/${encodeURIComponent(prompt.slice(0, 1200))}?model=${encodeURIComponent('black-forest-labs/flux.1-schnell')}&width=768&height=1024&seed=${Math.floor(Math.random() * 1e9)}`, { signal: sig, headers: { Authorization: 'Bearer ' + tk } });
+  if (!r.ok) throw new Error('Pollinations HTTP ' + r.status);
+  return { blob: await r.blob() };
+}
+
+/* há referência de estilo ativa que não é anime? (refsAtivas vem do app.js) */
+const estiloNaoAnime = () => {
+  try { const e = typeof refsAtivas === 'function' && refsAtivas().estilo; return !!e && !/anime|manga|cel.?shad/i.test(e.desc); }
+  catch (_) { return false; }
 };
 
 /* 3) Hugging Face Inference (FLUX.1-schnell) — exige token */
@@ -124,12 +136,12 @@ async function engineRunware(prompt, sig) {
 /* 5) AI Horde — fila gratuita, só modelos anime; chave anônima ou do usuário */
 async function engineHorde(prompt, sig) {
   const key = rKey('hordeKey') || '0000000000';
-  const H = { 'Content-Type': 'application/json', apikey: key, 'Client-Agent': 'IsekaiEngine:4.0:user' };
+  const H = { 'Content-Type': 'application/json', apikey: key, 'Client-Agent': 'IsekaiEngine:4.2:user' };
   const B = 'https://stablehorde.net/api/v2/generate';
   const pedir = models => fetch(B + '/async', {
     method: 'POST', headers: H, signal: sig,
     body: JSON.stringify({
-      prompt: prompt.slice(0, 900) + ' ### blurry, 3d render, photorealistic, text, watermark, deformed hands, extra limbs',
+      prompt: prompt.slice(0, 900) + ' ### blurry, ' + (estiloNaoAnime() ? '' : '3d render, photorealistic, ') + 'text, watermark, deformed hands, extra limbs',
       params: { width: 512, height: 768, steps: 24, n: 1, sampler_name: 'k_euler_a', cfg_scale: 7 },
       models, nsfw: false, censor_nsfw: true, r2: true, slow_workers: true
     })
@@ -158,27 +170,35 @@ async function engineHorde(prompt, sig) {
 
 /* ---------- catálogo de motores ---------- */
 const ENGINES = {
-  puter:      { nome: 'Puter.js (flux-schnell)', fn: enginePuter, to: 25000 },
   poll_flux:  { nome: 'Pollinations Flux', fn: enginePoll('flux'), to: 22000 },
-  hf:         { nome: 'Hugging Face FLUX', fn: engineHF, to: 30000, need: 'hfKey' },
-  together:   { nome: 'Together AI', fn: engineTogether, to: 30000, need: 'togKey' },
-  runware:    { nome: 'Runware', fn: engineRunware, to: 30000, need: 'rwKey' },
   horde:      { nome: 'AI Horde (anime)', fn: engineHorde, to: 75000 }, // fila gratuita é lenta: prazo maior
-  poll_turbo: { nome: 'Pollinations Turbo', fn: enginePoll('turbo'), to: 22000 }
+  poll_turbo: { nome: 'Pollinations Turbo', fn: enginePoll('turbo'), to: 22000 },
+  puter:      { nome: 'Puter.js (flux-schnell)', fn: enginePuter, to: 25000, pago: true },
+  poll_key:   { nome: 'Pollinations com chave', fn: enginePollKey, to: 30000, need: 'pollKey', pago: true },
+  hf:         { nome: 'Hugging Face FLUX', fn: engineHF, to: 30000, need: 'hfKey', pago: true },
+  together:   { nome: 'Together AI', fn: engineTogether, to: 30000, need: 'togKey', pago: true },
+  runware:    { nome: 'Runware', fn: engineRunware, to: 30000, need: 'rwKey', pago: true }
 };
-/* ordem conforme ⚙️ Config → Prioridade do motor. Motores que exigem chave só entram se houver chave;
-   o Puter sai da lista enquanto o saldo estiver esgotado. */
-function motoresOrdem() {
+/* Camadas conforme ⚙️ Config → Prioridade do motor:
+   base    = tentados normalmente;
+   reserva = consomem créditos, só entram como backup.
+   Motores que exigem chave só entram se houver chave; o Puter sai enquanto o saldo estiver esgotado. */
+function motoresCamadas() {
   const p = C.imgPri;
-  const o = p === 'horde' ? ['horde', 'poll_flux', 'hf', 'together', 'runware', 'poll_turbo', 'puter']
-    : p === 'free' ? ['poll_flux', 'horde', 'hf', 'together', 'runware', 'poll_turbo', 'puter']
-    : p === 'puter' ? ['puter', 'poll_flux', 'hf', 'together', 'runware', 'horde', 'poll_turbo']
-    : ['puter', 'poll_flux', 'hf', 'together', 'runware', 'horde', 'poll_turbo']; // auto = ordem do pedido v4.0
-  return o
+  const gratis = p === 'horde' ? ['horde', 'poll_flux', 'poll_turbo'] : ['poll_flux', 'horde', 'poll_turbo'];
+  /* estilo não-anime: a Horde (só modelos anime) vira o último gratuito, salvo se o jogador a forçou */
+  if (p !== 'horde' && estiloNaoAnime()) gratis.push(...gratis.splice(gratis.indexOf('horde'), 1));
+  let base = gratis, reserva = ['puter', 'poll_key', 'hf', 'together', 'runware'];
+  if (p === 'puter') { base = ['puter', ...gratis]; reserva = reserva.filter(k => k !== 'puter'); }
+  if (p === 'free') reserva = [];
+  const prontos = l => l
     .filter(k => k !== 'puter' || !puterEsgotado)
     .filter(k => !ENGINES[k].need || rKey(ENGINES[k].need))
     .map(k => ENGINES[k]);
+  return { base: prontos(base), reserva: prontos(reserva) };
 }
+/* lista única, na ordem de chamada */
+function motoresOrdem() { const c = motoresCamadas(); return [...c.base, ...c.reserva]; }
 
 /* ---------- teste rápido da cascata (botão em ⚙️ Roteador Multi-IA) ---------- */
 async function routerTest() {
