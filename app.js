@@ -1,4 +1,4 @@
-/* Isekai Engine v4.2.2 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
+/* Isekai Engine v4.2.3 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
 'use strict';
 /* ================= UTIL ================= */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -485,7 +485,7 @@ function renderStudio42(){renderEvents();renderAttrs();renderReminderHint()}
 const LS_IDX='isekai_engine_v33_idx',LS_S='isekai_engine_v33_s_',LS_C='isekai_engine_v33_cfg';
 const LS_C32='isekai_engine_v32_cfg',LS_G32='isekai_engine_v32_game',LS_IK='ik_v3';
 const GUIDE_ID='guide',GUIDE_TITLE='📘 Guia & Mentor do Isekai Engine';
-const DEF_CFG={gKey:'',gModel:'gemini-3.5-flash-lite',narr:'gemini',heart:'gemini',grKey:'',grModel:'llama-3.3-70b-versatile',orKey:'',orModel:'openrouter/free',autoRev:true,audit:true,imgPri:'auto',pollKey:'',hfKey:'',hfModel:'black-forest-labs/FLUX.1-schnell',hordeKey:'',togKey:'',togImgModel:'black-forest-labs/FLUX.1-schnell-Free',rwKey:'',rwModel:'runware:100@1',typing:true,typeSpd:'normal',anchor:true,tics:true,fs:17};
+const DEF_CFG={gKey:'',gModel:'gemini-3.5-flash-lite',narr:'gemini',heart:'gemini',grKey:'',grModel:'llama-3.3-70b-versatile',orKey:'',orModel:'openrouter/free',autoRev:true,audit:true,imgPri:'auto',intro:true,pollKey:'',hfKey:'',hfModel:'black-forest-labs/FLUX.1-schnell',hordeKey:'',togKey:'',togImgModel:'black-forest-labs/FLUX.1-schnell-Free',rwKey:'',rwModel:'runware:100@1',typing:true,typeSpd:'normal',anchor:true,tics:true,fs:17};
 
 const GUIDE_WELCOME=`**🧭 Bem-vindo à Isekai Engine!**
 
@@ -1036,7 +1036,7 @@ async function callNarrator(um,before,br,bus,juiz,codex,final,evento){
 }
 
 /* ================= GUIA & MENTOR ================= */
-function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.2.2, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
+function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.2.3, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
 
 ${OPERADORES}
 
@@ -1785,7 +1785,7 @@ const CFG_EXPORT=['gModel','narr','heart','grModel','orModel','autoRev','audit',
 function exportObj(){
   save(true);
   const cfg={};CFG_EXPORT.forEach(k=>cfg[k]=C[k]);
-  return {app:'isekai-engine',versao:'4.2.2',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',jogo:gameOf(id)}))};
+  return {app:'isekai-engine',versao:'4.2.3',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',jogo:gameOf(id)}))};
 }
 function addStoryFrom(h,kind){
   const g=migrate(h.jogo,'story'),id=h.novoId||uid();
@@ -1961,7 +1961,7 @@ const A={
   },
   exportone:async b=>{
     const id=b.dataset.id,g=gameOf(id),t=(IDX.meta[id]||{}).title||'historia';
-    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.2.2',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
+    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.2.3',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
     if(r!=='cancelado')toast('História '+r);
   },
   copyjson:async()=>{const ok=await copyText(JSON.stringify(exportObj()));toast(ok?'JSON copiado!':'Não foi possível copiar')},

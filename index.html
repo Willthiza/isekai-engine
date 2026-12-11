@@ -9,14 +9,51 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Isekai Engine V4.2.2</title>
+<title>Isekai Engine V4.2.3</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<!-- INTRO ANIMADA (toque para pular; desligável em ⚙️ Config) -->
+<div id="intro" aria-hidden="true">
+  <div class="igear"><div class="gring"></div><div class="gcore"></div></div>
+  <div class="itxt">
+    <div class="iw" id="iw"><span class="l fogo" style="--d:1.50s" data-c="I"><i>I</i></span><span class="l agua" style="--d:1.85s" data-c="s"><i>s</i></span><span class="l vento" style="--d:2.20s" data-c="e"><i>e</i></span><span class="l terra" style="--d:2.55s" data-c="k"><i>k</i></span><span class="l luz" style="--d:2.90s" data-c="a"><i>a</i></span><span class="l trevas" style="--d:3.25s" data-c="i"><i>i</i></span><svg id="ibolt"></svg></div>
+    <div class="ie"><span class="l cy" style="--d:3.90s" data-c="E"><i>E</i></span><span class="l cy" style="--d:4.12s" data-c="N"><i>N</i></span><span class="l cy" style="--d:4.34s" data-c="G"><i>G</i></span><span class="l cy" style="--d:4.56s" data-c="I"><i>I</i></span><span class="l cy" style="--d:4.78s" data-c="N"><i>N</i></span><span class="l cy" style="--d:5.00s" data-c="E"><i>E</i></span></div>
+  </div>
+  <div class="iskip">toque para pular</div>
+</div>
+<script>
+(function(){
+  var e=document.getElementById('intro'),off=false;
+  try{off=sessionStorage.getItem('isekai_intro')==='1'||JSON.parse(localStorage.getItem('isekai_engine_v33_cfg')||'{}').intro===false;sessionStorage.setItem('isekai_intro','1')}catch(_){}
+  if(off){e.remove();return}
+  var fim=function(){if(!e.parentNode)return;e.classList.add('out');setTimeout(function(){e.remove()},400)};
+  e.addEventListener('click',fim);setTimeout(fim,7800);
+  /* raios passando de letra em letra */
+  var NS='http://www.w3.org/2000/svg',svg=document.getElementById('ibolt'),box=document.getElementById('iw');
+  function raio(){
+    if(!e.parentNode)return;
+    var r=box.getBoundingClientRect(),L=box.querySelectorAll('.l'),pts=[];
+    svg.setAttribute('viewBox','0 0 '+r.width+' '+r.height);
+    L.forEach(function(l){var q=l.getBoundingClientRect();pts.push([q.left-r.left+q.width/2,q.top-r.top+q.height*.55])});
+    for(var i=0;i<pts.length-1;i++)(function(i){
+      setTimeout(function(){
+        if(!e.parentNode)return;
+        var a=pts[i],b=pts[i+1],d='M'+a[0]+' '+a[1],n=5;
+        for(var k=1;k<n;k++)d+=' L'+(a[0]+(b[0]-a[0])*k/n)+' '+(a[1]+(b[1]-a[1])*k/n+(Math.random()-.5)*r.height*.55);
+        d+=' L'+b[0]+' '+b[1];
+        var p=document.createElementNS(NS,'path');p.setAttribute('d',d);p.setAttribute('class','bolt');
+        svg.appendChild(p);setTimeout(function(){p.remove()},260);
+      },i*90);
+    })(i);
+  }
+  [3.3,4.6,5.9].forEach(function(t){setTimeout(raio,t*1000)});
+})();
+</script>
 <div id="app">
   <div class="top">
     <div class="hdr">
-      <div class="ht"><h1>Isekai Engine <small>V4.2.2</small></h1><div class="sub" id="sub"></div></div>
+      <div class="ht"><h1>Isekai Engine <small>V4.2.3</small></h1><div class="sub" id="sub"></div></div>
       <button class="ib" data-act="fs" data-d="-1" aria-label="Diminuir fonte">A−</button>
       <button class="ib" data-act="fs" data-d="1" aria-label="Aumentar fonte">A+</button>
     </div>
@@ -242,6 +279,7 @@
       <p class="hint">Se o provedor alternativo falhar, o Gemini assume automaticamente.</p>
     </details>
     <details open><summary>Preferências</summary>
+      <label><input type="checkbox" data-cfg="intro"> Intro animada ao abrir o app</label>
       <label><input type="checkbox" data-cfg="autoRev"> Auto-revisão do texto do jogador (ortografia e operadores)</label>
       <label><input type="checkbox" data-cfg="audit"> Auditoria Vision das ilustrações (nota 0–10)</label>
       <label><input type="checkbox" data-cfg="typing"> Efeito de digitação, linha por linha (toque no texto para pular)</label>
