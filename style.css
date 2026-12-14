@@ -100,7 +100,7 @@ figure img{width:100%;border-radius:.7rem;display:block;background:#000}
 #toast{position:fixed;left:50%;bottom:calc(8rem + env(safe-area-inset-bottom));transform:translateX(-50%);background:#232a40;border:1px solid var(--line);border-radius:.7rem;padding:.5rem .9rem;font-size:.85rem;z-index:120;max-width:90vw}
 .modal{position:fixed;inset:0;z-index:100;background:#000b;display:flex;align-items:center;justify-content:center;padding:1rem}
 .modal[hidden],#busybar[hidden],#toast[hidden],#status[hidden],#dice[hidden],#min[hidden],#pend[hidden],#guidebar[hidden]{display:none}
-.mbox{background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:1rem;width:100%;max-width:26rem}
+.mbox{max-height:90vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:1rem;width:100%;max-width:26rem}
 #mmsg{white-space:pre-wrap;line-height:1.5}
 #min{width:100%;margin-top:.7rem;font-size:16px;min-height:5rem;padding:.6rem;border-radius:.6rem;border:1px solid var(--line);background:var(--panel2);color:var(--txt)}
 .mbtn{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end;margin-top:1rem}

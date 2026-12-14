@@ -1,4 +1,4 @@
-/* Isekai Engine v4.11.0 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
+/* Isekai Engine v4.11.2 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
 'use strict';
 /* ================= UTIL ================= */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1147,7 +1147,7 @@ async function callNarrator(um,before,br,bus,juiz,codex,final,evento){
 }
 
 /* ================= GUIA & MENTOR ================= */
-function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.11.0, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
+function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.11.2, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
 
 ${OPERADORES}
 
@@ -1155,7 +1155,7 @@ O QUE O APP FAZ (use para tirar dúvidas):
 - 📚 Histórias: lista com este Guia fixo no topo (não pode ser excluído, só reiniciado) e as campanhas do jogador, que podem ser renomeadas, excluídas, exportadas em .json ou em 📖 Novel (.txt, com opção de polir como capítulo com IA). ➕ Nova história em branco cria uma nova. 📥 Importar de Outro App traz uma história de outra plataforma (texto colado, arquivo .txt/.md ou link público) e a IA estrutura uma campanha pronta.
 - ✨ Novidades 4.2: no 📖 Estúdio há Regras de narração, Lembrete da IA, Eventos com gatilho, Atributos personalizados (até 5, com faixas) e Sugestões de resposta em botões; NPCs têm Exemplos de fala; em 👥 Ficha → 🖼️ Galeria, toque numa imagem e em 🎯 Referência para o Diretor de Arte seguir o estilo, personagens e cenários.
 - 🎭 Novidades 4.11 (Meus Personagens): em 👥 Ficha há 💾 Salvar personagem, que guarda sempre no nível 1, sem XP, com os itens e habilidades da criação (há uma tela para conferir). Em 🎭 Meus Personagens (na Ficha ou em 📚 Histórias) dá para começar uma nova história com ele, usá-lo numa história ainda não publicada, renomear, duplicar, excluir, exportar e importar JSON (inclusive do Isekai Zero). Nível e XP acumulados só continuam no NG+.
-- 🌐 Novidades 4.10 (Mundo Unificado): com 2 partidas iniciadas e uma vaga livre, a lista de histórias oferece 🌐 Mundo Unificado. Você escolhe o estilo (Canon único ou Multiverso) e qual personagem será o protagonista (a ficha dele não muda); a IA compara as partidas, mostra o resumo lado a lado e sugere como mesclar cada diferença (NPCs, facções, lore, missões). Em cada uma você escolhe a Partida 01, a 02, Coexistir, a sugestão da IA ou Ignorar, e pode editar a ambientação antes de criar. O mundo novo ocupa uma vaga, nasce como rascunho para publicar a Cena 1 e não altera as partidas originais.\n- ⭐ Novidades 4.9 (NG+, Modo Videogame): em histórias com FINAL (não no Sandbox), depois de alcançar um final dá para iniciar o NG+ (na carta do final, no banner ou em 📖 Estúdio): o mundo, o Livro de Lore e o Códice continuam, o personagem segue evoluindo (nível, XP, atributos, itens e habilidades), a dificuldade sobe um degrau e nunca mais pode baixar, inimigos voltam mais fortes e a XP rende mais. Relações com NPCs e facções recomeçam e se formam de forma orgânica. O protagonista pode ter eco do ciclo anterior (déjà-vu ou lembrança nítida, a sua escolha) e a IA prepara em segredo viradas pontuais que mudam detalhes da história; o 📚 Códice mostra as viradas só depois que aparecem.\n- 🎮 Novidades 4.8: cada história pode ter até 3 PARTIDAS (➕ Nova partida, na lista de histórias): o mundo é copiado e a partida nova começa do zero com o modo, a dificuldade e a agência que você escolher, sem tocar nas outras. A lista mostra "01 · título · modo · dificuldade · NG+ · capítulos" e, com 2 ou mais partidas, o 📚 Códice Mestre compara lado a lado NPCs, facções, missões, inimigos, finais e lore das partidas, destacando o que diverge.\n- 📚 Novidades 4.7: a aba 📚 Códice (na 👥 Ficha) junta Missões, Conquistas, Lore, Facções, Bestiário e Regras numa lista com filtros e busca; entradas ainda não descobertas aparecem como 🔒 ???, as que a IA atualiza ganham o selo AO VIVO e cada uma mostra o custo estimado em tokens. No 📖 Estúdio dá para ligar o Quest Log (missões) e a Reputação de facções (opcionais, sem chamada extra) e escolher se o Códice oculta ou mostra o que não foi descoberto. A IA só registra o que o mundo ofereceu e nunca aplica recompensas ou decide por você.\n- 🐺 Novidades 4.6: todo NPC tem categoria (Inimigo, Aliado ou Neutro). Inimigos novos ganham sozinhos uma ficha de combate (nível, atributos, HP, ataques, habilidades, fraquezas, tática e saque) escalada pelo seu nível e pela dificuldade, e aparecem na aba 🐺 Bestiário (agrupados por espécie, com barra de HP, 💀 derrotados e 🎁 saque que só vai para a mochila quando você toca em Pegar). Fichas e NPCs agora têm versão (v1, v2…) e um 📜 histórico do que mudou. Dá para desligar em 📖 Estúdio → Bestiário.\n- 🌡️ Novidades 4.5: no 📖 Estúdio, a Temperatura da história (desligada por padrão) mede a tensão de cada cena (0–10) e, conforme o ritmo escolhido (Contemplativo, Equilibrado ou Intenso), sugere ao narrador um ENCONTRO (nos modos RPG/D&D, com mais oponentes em dificuldades altas), uma VIRADA DE TOM (no modo narrativo) ou um RESPIRO depois de muita tensão; em 🧠 Memória você vê o termômetro e pode pedir 🔥 Esquentar ou 🌿 Respiro para o próximo turno. Nada disso fala ou age pelo seu personagem e o jogador pode recusar o que surgir.\n- 🧩 Novidades 4.4: o que você marca com **negrito** agora também vira RASCUNHO automático (NPC na aba 👥, ou item/habilidade/lugar/facção/conceito no Livro de Lore em 🧠 Memória), com o cartão 🧩 Rascunhos criados sob a cena (↩️ Desfazer) e 🟡 até você tocar em ✅ Manter; a crônica agora é dividida em CAPÍTULOS (título, resumo e frase curta, editáveis) e o Livro de Lore é atualizado a cada capítulo; só as entradas relevantes à cena vão para a IA. Dois seletores no 📖 Estúdio ligam ou desligam: Rascunhos automáticos e Memória em capítulos. Nada altera a ficha do personagem sem o seu toque (🎒 Pôr na mochila, ✨ Ensinar ao personagem) e a Agência do Protagonista continua valendo.
+- 🌐 Novidades 4.10 (Mundo Unificado): com 2 partidas iniciadas e uma vaga livre, a lista de histórias oferece 🌐 Mundo Unificado. Você escolhe o estilo (Canon único ou Multiverso) e qual personagem será o protagonista (ele começa no nível 1; se alguma partida estiver em NG+, você escolhe entre manter o progresso ou voltar ao nível 1); a IA compara as partidas, mostra o resumo lado a lado e sugere como mesclar cada diferença (NPCs, facções, lore, missões). Em cada uma você escolhe a Partida 01, a 02, Coexistir, a sugestão da IA ou Ignorar, e pode editar a ambientação antes de criar. O mundo novo ocupa uma vaga, nasce como rascunho para publicar a Cena 1 e não altera as partidas originais.\n- ⭐ Novidades 4.9 (NG+, Modo Videogame): em histórias com FINAL (não no Sandbox), depois de alcançar um final dá para iniciar o NG+ (na carta do final, no banner ou em 📖 Estúdio): o mundo, o Livro de Lore e o Códice continuam, o personagem segue evoluindo (nível, XP, atributos, itens e habilidades), a dificuldade sobe um degrau e nunca mais pode baixar, inimigos voltam mais fortes e a XP rende mais. Relações com NPCs e facções recomeçam e se formam de forma orgânica. O protagonista pode ter eco do ciclo anterior (déjà-vu ou lembrança nítida, a sua escolha) e a IA prepara em segredo viradas pontuais que mudam detalhes da história; o 📚 Códice mostra as viradas só depois que aparecem.\n- 🎮 Novidades 4.8: cada história pode ter até 3 PARTIDAS (➕ Nova partida, na lista de histórias): o mundo é copiado e a partida nova começa do zero com o modo, a dificuldade e a agência que você escolher, sem tocar nas outras. A lista mostra "01 · título · modo · dificuldade · NG+ · capítulos" e, com 2 ou mais partidas, o 📚 Códice Mestre compara lado a lado NPCs, facções, missões, inimigos, finais e lore das partidas, destacando o que diverge.\n- 📚 Novidades 4.7: a aba 📚 Códice (na 👥 Ficha) junta Missões, Conquistas, Lore, Facções, Bestiário e Regras numa lista com filtros e busca; entradas ainda não descobertas aparecem como 🔒 ???, as que a IA atualiza ganham o selo AO VIVO e cada uma mostra o custo estimado em tokens. No 📖 Estúdio dá para ligar o Quest Log (missões) e a Reputação de facções (opcionais, sem chamada extra) e escolher se o Códice oculta ou mostra o que não foi descoberto. A IA só registra o que o mundo ofereceu e nunca aplica recompensas ou decide por você.\n- 🐺 Novidades 4.6: todo NPC tem categoria (Inimigo, Aliado ou Neutro). Inimigos novos ganham sozinhos uma ficha de combate (nível, atributos, HP, ataques, habilidades, fraquezas, tática e saque) escalada pelo seu nível e pela dificuldade, e aparecem na aba 🐺 Bestiário (agrupados por espécie, com barra de HP, 💀 derrotados e 🎁 saque que só vai para a mochila quando você toca em Pegar). Fichas e NPCs agora têm versão (v1, v2…) e um 📜 histórico do que mudou. Dá para desligar em 📖 Estúdio → Bestiário.\n- 🌡️ Novidades 4.5: no 📖 Estúdio, a Temperatura da história (desligada por padrão) mede a tensão de cada cena (0–10) e, conforme o ritmo escolhido (Contemplativo, Equilibrado ou Intenso), sugere ao narrador um ENCONTRO (nos modos RPG/D&D, com mais oponentes em dificuldades altas), uma VIRADA DE TOM (no modo narrativo) ou um RESPIRO depois de muita tensão; em 🧠 Memória você vê o termômetro e pode pedir 🔥 Esquentar ou 🌿 Respiro para o próximo turno. Nada disso fala ou age pelo seu personagem e o jogador pode recusar o que surgir.\n- 🧩 Novidades 4.4: o que você marca com **negrito** agora também vira RASCUNHO automático (NPC na aba 👥, ou item/habilidade/lugar/facção/conceito no Livro de Lore em 🧠 Memória), com o cartão 🧩 Rascunhos criados sob a cena (↩️ Desfazer) e 🟡 até você tocar em ✅ Manter; a crônica agora é dividida em CAPÍTULOS (título, resumo e frase curta, editáveis) e o Livro de Lore é atualizado a cada capítulo; só as entradas relevantes à cena vão para a IA. Dois seletores no 📖 Estúdio ligam ou desligam: Rascunhos automáticos e Memória em capítulos. Nada altera a ficha do personagem sem o seu toque (🎒 Pôr na mochila, ✨ Ensinar ao personagem) e a Agência do Protagonista continua valendo.
 - 🧭 Novidades 4.3: no 📖 Estúdio há o Assistente de criação (conversa em que Cérebro, Narrador e Coração sugerem Keyword Book, regras, lembrete, gatilhos, enredo, premissa, Cena 1, NPCs, eventos, atributos e finais, e você aplica cada sugestão com um toque); ✨ Sugerir com IA na Ambientação agora acrescenta sem apagar o seu texto; ➕ Nova história em branco sempre cria uma história limpa e os rascunhos têm o botão 📖 Continuar no Estúdio; no Modo Creator há ⬇️ Importar história completa da campanha ativa.
 - 🏁 Novidades 4.1 (no 📖 Estúdio): Modo de Finalização (Sandbox, História com Fim ou Pós-Jogo) e Dificuldade 1.0x a 4.0x (também no topo da 👥 Ficha); cadastro de Finais com raridade N/R/SR/SSR, verificados a partir do turno mínimo e a cada 5 turnos no modo História com Fim; Gatilhos por status (até 4, ex.: HP < 30%: fica irritadiço); Cenários de início alternativos.
 - 📖 Estúdio: Ajuste na Realidade (Fantasia Livre/Sobrenatural; Híbrido/Isekai & Sci-Fi; Realismo Estrito; Simulação Histórica Fiel), Modo de Jogo (1 Narração Livre; 2 Narração com Sistema de RPG com HP/MP/XP/Nível; 3 RPG Dirigido Estilo D&D, com testes de CD 5–25 e rolador d20/d12/d10/d8/d6/d4), Agência (Controle Estrito ou Expansão Guiada), Nome do Personagem, ✨ Criar Personagem com IA, Ambientação & Lore do Mundo (com ✨ Sugerir com IA), Enredo, Premissa, Cena 1 e o botão Gerar Estrutura & Publicar Cena 1.
@@ -1933,7 +1933,7 @@ const CFG_EXPORT=['gModel','narr','heart','grModel','orModel','autoRev','audit',
 function exportObj(){
   save(true);
   const cfg={};CFG_EXPORT.forEach(k=>cfg[k]=C[k]);
-  return {app:'isekai-engine',versao:'4.11.0',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,cofre:cofreLer(),historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',grupo:(IDX.meta[id]||{}).grupo,pn:(IDX.meta[id]||{}).pn,jogo:gameOf(id)}))};
+  return {app:'isekai-engine',versao:'4.11.2',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,cofre:cofreLer(),historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',grupo:(IDX.meta[id]||{}).grupo,pn:(IDX.meta[id]||{}).pn,jogo:gameOf(id)}))};
 }
 function addStoryFrom(h,kind){
   const g=migrate(h.jogo,'story'),id=h.novoId||uid();
@@ -2105,7 +2105,7 @@ const A={
   },
   exportone:async b=>{
     const id=b.dataset.id,g=gameOf(id),t=(IDX.meta[id]||{}).title||'historia';
-    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.11.0',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
+    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.11.2',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
     if(r!=='cancelado')toast('História '+r);
   },
   copyjson:async()=>{const ok=await copyText(JSON.stringify(exportObj()));toast(ok?'JSON copiado!':'Não foi possível copiar')},
@@ -3595,6 +3595,26 @@ function copiarMundo(src,o){
   g.npcs=(src.npcs||[]).filter(n=>n.manual).map(n=>{const x=normalizeNpc(Object.assign(clone(n),{id:uid(),presente_na_cena:false,travado:false,afinidade:0,derrotado:0,ver:1,hist:[],rascunho:false})),t=calcularStatusTotais(x);x.hp=t.hp_max;x.mp=t.mp_max;return x});
   return g;
 }
+/* V4.11.2: com qual personagem a nova partida começa (sempre nível 1). null = cancelou */
+async function escolherPersonagemPartida(P){
+  const daqui=[];
+  P.forEach(id=>{const g=gameOf(id),n=String(g.char.nome||'').trim();if(n)daqui.push({g,rot:`${n} (partida ${String(pnDe(id)).padStart(2,'0')}) · nível 1`})});
+  const salvos=cofreLer();
+  if(!daqui.length&&!salvos.length)return {};
+  const ops=daqui.map(x=>x.rot);
+  if(salvos.length)ops.push('🎭 Um dos Meus Personagens');
+  ops.push('Criar um do zero','Cancelar');
+  const i=await uiChoice('Com qual personagem começar a nova partida?',ops);
+  if(!escolhaOk(i,ops.length-1))return null;
+  if(i===ops.length-2)return {};
+  if(i<daqui.length){
+    const g=daqui[i].g,c=fichaNivel1(montarRascunho(g),g.char,g.char.nome);
+    c.retrato=g.char.retrato;c.cofre='partida';return {char:c};
+  }
+  const k=await uiChoice('Qual personagem salvo?',[...salvos.map(p=>(p.char.nome||'Sem nome')+(p.char.classe?' · '+p.char.classe:'')),'Cancelar']);
+  if(!escolhaOk(k,salvos.length))return null;
+  const c=cofreChar(salvos[k].char);c.cofre=salvos[k].id;return {char:c};
+}
 async function novaPartida(sid){
   if(busyGuard())return;
   const m=IDX.meta[sid];if(!m)return;
@@ -3607,9 +3627,11 @@ async function novaPartida(sid){
   const mode=['livre','rpg','dnd'][mi];let dif='1.0';
   if(mode!=='livre'){const ks=Object.keys(DIFS),di=await uiChoice('Dificuldade da nova partida:',[...ks.map(k=>k+'x · '+DIFS[k][0]),'Cancelar']);if(!escolhaOk(di,ks.length))return;dif=ks[di]}
   const ag=await uiChoice('Agência do Protagonista:',['Controle estrito (a IA nunca age por você)','Expansão guiada','Cancelar']);if(!escolhaOk(ag,2))return;
+  const esc_=await escolherPersonagemPartida(P);if(!esc_)return;
   const g=copiarMundo(gameOf(src),{mode,dif,agency:ag?'cinema':'estrito'});
   P.forEach(i=>{const mm=IDX.meta[i];if(!mm.grupo)mm.grupo=gid;if(!mm.pn)mm.pn=1});
   const usados=P.map(pnDe),pn=[1,2,3].find(x=>!usados.includes(x))||P.length+1,id=uid();
+  if(esc_.char){g.char=esc_.char;g.char.retrato=await copiarImagem(g.char.retrato,id,true);g.ini=normIni({kit:capturarKit(g.char)})}
   try{localStorage.setItem(LS_S+id,JSON.stringify(g))}catch(e){uiAlert('Sem espaço no aparelho para criar outra partida. Exporte um backup e exclua algo antes.');return}
   IDX.order.push(id);IDX.meta[id]={title:IDX.meta[src].title,upd:Date.now(),empty:true,grupo:gid,pn};
   IDX.active=id;G=g;persistIdx();closeSheet('list');afterSwitch();openSheet('studio');
@@ -3828,7 +3850,7 @@ async function unificar(sid){
   if(todas.length>=3){uiAlert('O Mundo Unificado ocupa uma das 3 vagas desta história. Exporte um backup (lista de histórias) e exclua uma partida para liberar espaço.');return}
   save(true);
   const ei=await uiChoice('Como unificar o mundo?',['Canon único (uma só realidade; as diferenças viram lendas)','Multiverso (as variantes coexistem como realidades paralelas)','Cancelar']);if(!escolhaOk(ei,2))return;
-  const pi=await uiChoice('Qual personagem será o protagonista do mundo unificado? A ficha dele não é alterada.',[...P.map(id=>pnTag(id)+(gameOf(id).char.nome||tituloLista(id))+' · Nv '+gameOf(id).char.nivel),'Cancelar']);if(!escolhaOk(pi,P.length))return;
+  const pi=await uiChoice('Qual personagem será o protagonista do mundo unificado? A partida original dele não muda.',[...P.map(id=>pnTag(id)+(gameOf(id).char.nome||tituloLista(id))+' · Nv '+gameOf(id).char.nivel),'Cancelar']);if(!escolhaOk(pi,P.length))return;
   const estilo=ei?'multiverso':'canon',prot=P[pi],d=mestreDados(gid),part=d.partidas.filter(p=>P.includes(p.id));
   UI.run=true;setBusy('🌐 Comparando as partidas…');let j={},aviso='';
   try{j=await unifIA(part,d,estilo)}catch(e){console.warn('Unificar:',e.message);aviso='A IA não respondeu: você ainda pode mesclar à mão.'}
@@ -3861,6 +3883,12 @@ async function uniCriar(){
   if(!(await uiConfirm(`Criar o Mundo Unificado? Ele ocupa a vaga ${todas.length+1}/3 desta história e nasce como rascunho (você publica a Cena 1 no Estúdio). As partidas originais não são alteradas.`,'Criar')))return;
   const gs=U.src.map(id=>({id,pn:pnDe(id),g:gameOf(id)}));
   gs.sort((a,b)=>(b.id===U.prot)-(a.id===U.prot));
+  /* V4.11.2: progresso só segue adiante se alguma das partidas estiver em NG+, e por escolha do jogador */
+  let manter=false;
+  if(gs.some(x=>((x.g.ng&&x.g.ng.ciclo)||0)>0)){
+    const pc=gs[0].g.char,i=await uiChoice(`Há NG+ nestas partidas. Como ${pc.nome||'o protagonista'} começa no Mundo Unificado?`,[`Manter o progresso (Nv ${pc.nivel}, XP, itens e habilidades)`,'Começar no nível 1 (só o da criação)','Cancelar']);
+    if(!escolhaOk(i,2))return;manter=i===0;
+  }
   const pr=gs[0],pg=pr.g,g=copiarMundo(pg,{mode:pg.studio.mode,dif:normDif(pg.studio.difficulty),agency:pg.studio.agency});
   const lim=n=>{const x=normalizeNpc(Object.assign(clone(n),{id:uid(),manual:true,presente_na_cena:false,travado:false,afinidade:0,estado_emocional:'',derrotado:0,ver:1,hist:[],rascunho:false})),t=calcularStatusTotais(x);x.hp=t.hp_max;x.mp=t.mp_max;return x};
   const escolhido=nome=>{const it=U.itens.find(x=>x.tipo==='npc'&&sameName(x.nome,nome)),m=it&&/^p\d$/.test(it.dec)?+it.dec[1]:0;return m?gs.find(x=>x.pn===m):null};
@@ -3898,12 +3926,14 @@ async function uniCriar(){
   });
   ds.codex=[...new Set(gs.flatMap(({g:o})=>String((o.studio||{}).codex||'').split('\n').map(l=>l.trim()).filter(Boolean)))].join('\n');
   ds.lore=U.lore;ds.plot=U.plot;
-  g.char=normalizeChar(clone(pg.char));{const t=calcularStatusTotais(g.char);g.char.hp=t.hp_max;g.char.mp=t.mp_max;g.char.stats={}}
+  g.char=manter?normalizeChar(clone(pg.char)):fichaNivel1(montarRascunho(pg),pg.char,pg.char.nome);g.char.retrato=pg.char.retrato;{const t=calcularStatusTotais(g.char);g.char.hp=t.hp_max;g.char.mp=t.mp_max;g.char.stats={}}
   if(pg.ini&&pg.ini.kit)g.ini=normIni({kit:pg.ini.kit});
+  else if(!manter)g.ini=normIni({kit:capturarKit(g.char)});
   g.unif=normUnif({fontes:gs.map(x=>x.pn).sort(),estilo:U.estilo,prot:pr.pn});
   const gid=U.gid,P=partidasDe(gid);
   P.forEach(i=>{const mm=IDX.meta[i];if(!mm.grupo)mm.grupo=gid;if(!mm.pn)mm.pn=1});
   const usados=P.map(pnDe),pn=[1,2,3].find(x=>!usados.includes(x))||P.length+1,id=uid();
+  if(g.char.retrato)g.char.retrato=await copiarImagem(g.char.retrato,id,true)||g.char.retrato;
   try{localStorage.setItem(LS_S+id,JSON.stringify(g))}catch(e){uiAlert('Sem espaço no aparelho. Exporte um backup e exclua algo antes.');return}
   IDX.order.push(id);IDX.meta[id]={title:String((IDX.meta[U.prot]||{}).title||'História').slice(0,40)+' · Unificado',upd:Date.now(),empty:true,grupo:gid,pn};
   UI.unif=null;IDX.active=id;G=g;persistIdx();closeSheet('unif');closeSheet('list');afterSwitch();openSheet('studio');
@@ -3974,7 +4004,7 @@ async function copiarImagem(id,historia,gal){
 
 /* ---- salvar ---- */
 /* ganhos de atributo dos level ups registrados nas mensagens (histórias sem retrato da criação) */
-function ganhosDeNivel(){
+function ganhosDeNivel(G){
   const g={};ATRS.forEach(k=>g[k]=0);
   G.msgs.forEach(m=>{
     if(!m.levelUp)return;
@@ -3983,9 +4013,9 @@ function ganhosDeNivel(){
   return g;
 }
 /* junta o kit da criação (marcado) com o que veio depois (desmarcado) */
-function montarRascunho(){
+function montarRascunho(G){
   const c=G.char,kit=G.ini&&G.ini.kit&&(!G.ini.kit.nome||norm(G.ini.kit.nome)===norm(c.nome))?G.ini.kit:null;
-  const jogada=G.msgs.some(m=>m.role==='user')||c.nivel>1||ngCiclo()>0;
+  const jogada=G.msgs.some(m=>m.role==='user')||c.nivel>1||((G.ng&&G.ng.ciclo)||0)>0;
   const ganhos=new Set();
   if(!kit&&jogada){
     (c.hist||[]).forEach(h=>{const r=String(h.txt||'').match(/^(?:Recebeu|Pegou saque:)\s+(.+)$/);if(r)ganhos.add(norm(r[1]))});
@@ -3999,12 +4029,12 @@ function montarRascunho(){
   };
   let atr;
   if(kit)atr=clone(kit.atributos_base);
-  else{atr=clone(c.atributos_base);if(c.nivel>1){const g=ganhosDeNivel();ATRS.forEach(k=>atr[k]=Math.max(1,atr[k]-g[k]))}}
+  else{atr=clone(c.atributos_base);if(c.nivel>1){const g=ganhosDeNivel(G);ATRS.forEach(k=>atr[k]=Math.max(1,atr[k]-g[k]))}}
   return {nome:c.nome,atr,kit,jogada,habs:juntar(kit&&kit.habilidades,c.habilidades),itens:juntar(kit&&kit.inventario,c.inventario)};
 }
 function abrirSalvar(){
   if(!String(G.char.nome||'').trim()){uiAlert('Dê um nome ao personagem antes de salvar.');return}
-  UI.salvar=montarRascunho();openSheet('salvar');
+  UI.salvar=montarRascunho(G);openSheet('salvar');
 }
 function renderSalvar(){
   const R=UI.salvar,b=$('#salvarbody');if(!R||!b)return;
@@ -4022,19 +4052,24 @@ async function confirmarSalvar(){
   const R=UI.salvar;if(!R)return;
   const nome=trimNome(R.nome);if(!nome){uiAlert('Dê um nome ao personagem.');return}
   if(cofreLer().some(p=>norm(p.char.nome)===norm(nome))&&!(await uiConfirm(`Já existe um personagem chamado "${nome}". Salvar mais um, sem apagar o anterior?`,'Salvar outro')))return;
-  const c=G.char,atr={};ATRS.forEach(k=>atr[k]=clamp(int(R.atr[k],10),1,99));
-  const mesmo=ATRS.every(k=>atr[k]===((R.kit||c).atributos_base[k]));
-  let hp=recursosBase(atr).hp,mp=recursosBase(atr).mp,auto=true;
-  const fonte=R.kit||(c.nivel===1?c:null);
-  if(fonte&&mesmo&&!fonte.auto_recursos){hp=fonte.hp_max;mp=fonte.mp_max;auto=false}
-  const novo=cofreChar({nome,descricao_pt:c.descricao_pt,visual_en:c.visual_en,classe:(R.kit||c).classe,modo_isekai:(R.kit||c).modo_isekai,atributos_base:atr,hp_max:hp,mp_max:mp,auto_recursos:auto,
-    habilidades:R.habs.filter(x=>x.on).map(x=>x.v),inventario:R.itens.filter(x=>x.on).map(x=>x.v)});
+  const c=G.char,novo=fichaNivel1(R,c,nome);
   novo.retrato=await copiarImagem(c.retrato,COFRE_IMG,false);
   const origem=(IDX.meta[IDX.active]||{}).title||'';
   if(!cofreGravar([{id:uid(),criado:Date.now(),origem,char:novo},...cofreLer()])){if(novo.retrato)await Img.del(novo.retrato);return}
   UI.salvar=null;closeSheet('salvar',true);
   if($('#sh-cofre').classList.contains('open'))renderCofre();
   toast(`${nome} salvo em 🎭 Meus Personagens`);
+}
+
+/* monta a ficha de nível 1 a partir do rascunho (só o que está marcado) */
+function fichaNivel1(R,c,nome){
+  const atr={};ATRS.forEach(k=>atr[k]=clamp(int(R.atr[k],10),1,99));
+  const mesmo=ATRS.every(k=>atr[k]===((R.kit||c).atributos_base[k]));
+  let hp=recursosBase(atr).hp,mp=recursosBase(atr).mp,auto=true;
+  const fonte=R.kit||(c.nivel===1?c:null);
+  if(fonte&&mesmo&&!fonte.auto_recursos){hp=fonte.hp_max;mp=fonte.mp_max;auto=false}
+  return cofreChar({nome,descricao_pt:c.descricao_pt,visual_en:c.visual_en,classe:(R.kit||c).classe,modo_isekai:(R.kit||c).modo_isekai,atributos_base:atr,hp_max:hp,mp_max:mp,auto_recursos:auto,
+    habilidades:R.habs.filter(x=>x.on).map(x=>x.v),inventario:R.itens.filter(x=>x.on).map(x=>x.v)});
 }
 
 /* ---- biblioteca ---- */
@@ -4099,7 +4134,7 @@ async function excluirSalvo(id){
 }
 async function exportarSalvo(id){
   const p=cofreItem(id);if(!p)return;
-  const o={app:'isekai-engine',tipo:'personagem',versao:'4.11.0',personagem:clone(p.char)};
+  const o={app:'isekai-engine',tipo:'personagem',versao:'4.11.2',personagem:clone(p.char)};
   if(p.char.retrato){const b=await Img.get(p.char.retrato);if(b)o.retrato={mime:b.type||'image/jpeg',data:await blobToB64(b)}}
   const r=await deliverFile(new Blob([JSON.stringify(o)],{type:'application/json'}),`personagem-${(p.char.nome||'sem-nome').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,30)}.json`);
   if(r!=='cancelado')toast('Personagem '+r);
