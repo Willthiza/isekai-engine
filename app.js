@@ -1,4 +1,4 @@
-/* Isekai Engine v4.11.2 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
+/* Isekai Engine v4.13.0 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
 'use strict';
 /* ================= UTIL ================= */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -114,14 +114,15 @@ function normalizeItem(i){
   const nome=trimNome(i.nome);
   return {id:String(i.id||hashId('i_',nome)),nome,descricao:String(i.descricao||''),equipado:i.equipado===true,modificadores:m,habilidades:normHabs(i.habilidades)};
 }
-const newChar=()=>{const a=atrsDe([10,10,10,10,10,10]),r=recursosBase(a);return {nome:'',descricao_pt:'',visual_en:'',atributos_base:a,hp:r.hp,hp_max:r.hp,mp:r.mp,mp_max:r.mp,xp:0,nivel:1,habilidades:[],inventario:[],retrato:'',classe:'',modo_isekai:false,auto_recursos:true,stats:{}}};
+const ESS_MAX=400;
+const newChar=()=>{const a=atrsDe([10,10,10,10,10,10]),r=recursosBase(a);return {nome:'',descricao_pt:'',visual_en:'',essencia:'',atributos_base:a,hp:r.hp,hp_max:r.hp,mp:r.mp,mp_max:r.mp,xp:0,nivel:1,habilidades:[],inventario:[],retrato:'',classe:'',modo_isekai:false,auto_recursos:true,stats:{}}};
 /* aceita personagem de qualquer versão (V3.1–V3.4) e devolve o formato atual */
 function normalizeChar(raw){
   raw=raw||{};const d=newChar(),c=Object.assign({},d,raw);
   const novo=!!raw.atributos_base,old=raw.atr||{},map={forca:'FOR',agilidade:'DES',vigor:'CON',inteligencia:'INT',foco:'SAB',carisma:'CAR'};
   const a={};ATRS.forEach(k=>a[k]=clamp(int(novo?raw.atributos_base[k]:old[map[k]],10),1,99));
   c.atributos_base=a;
-  c.nome=trimNome(c.nome);c.stats=Object.assign({},raw.stats);c.descricao_pt=String(c.descricao_pt||'');c.visual_en=String(raw.visual_en||raw.visual||'');
+  c.nome=trimNome(c.nome);c.stats=Object.assign({},raw.stats);c.descricao_pt=String(c.descricao_pt||'');c.visual_en=String(raw.visual_en||raw.visual||'');c.essencia=String(raw.essencia||'').slice(0,ESS_MAX);
   c.nivel=Math.max(1,int(c.nivel,1));c.xp=Math.max(0,int(c.xp));
   c.hp_max=Math.max(1,int(raw.hp_max,d.hp_max));c.mp_max=Math.max(0,int(raw.mp_max,d.mp_max));
   c.hp=Math.max(0,int(raw.hp,c.hp_max));c.mp=Math.max(0,int(raw.mp,c.mp_max));
@@ -141,7 +142,7 @@ function normalizeNpc(n){
   const nivel=Math.max(1,int(n.nivel,1)),auto=n.auto_recursos!==undefined?!!n.auto_recursos:(n.hp_max===undefined&&n.mp_max===undefined);
   const rb=recursosBase(a),hp_max=Math.max(1,int(n.hp_max,rb.hp+(nivel-1)*10)),mp_max=Math.max(0,int(n.mp_max,rb.mp+(nivel-1)*5));
   return {id:String(n.id||hashId('n_',nome)),nome,papel:String(n.papel||''),personalidade:String(n.personalidade||''),motivacao_ou_trauma:String(n.motivacao_ou_trauma||''),estado_emocional:String(n.estado_emocional||''),afinidade:clamp(int(n.afinidade),-100,100),
-    descricao_pt:String(n.descricao_pt||''),visual_en:String(n.visual_en||n.visual||''),falas:Array.isArray(n.falas)?n.falas.filter(Boolean).join('\n'):String(n.falas||''),presente_na_cena:!!(n.presente_na_cena!==undefined?n.presente_na_cena:n.presente),travado:!!n.travado,manual:!!n.manual,rascunho:!!n.rascunho,retrato:String(n.retrato||''),
+    descricao_pt:String(n.descricao_pt||''),visual_en:String(n.visual_en||n.visual||''),essencia:String(n.essencia||'').slice(0,400),falas:Array.isArray(n.falas)?n.falas.filter(Boolean).join('\n'):String(n.falas||''),presente_na_cena:!!(n.presente_na_cena!==undefined?n.presente_na_cena:n.presente),travado:!!n.travado,manual:!!n.manual,rascunho:!!n.rascunho,retrato:String(n.retrato||''),
     nivel,classe:String(n.classe||''),modo_isekai:!!n.modo_isekai,auto_recursos:auto,atributos_base:a,hp_max,mp_max,hp:Math.max(0,int(n.hp,hp_max)),mp:Math.max(0,int(n.mp,mp_max)),
     stats:Object.assign({},n.stats),habilidades:normHabs(n.habilidades),inventario:(Array.isArray(n.inventario)?n.inventario:[]).map(normalizeItem).filter(Boolean),
     cat:npcCat(n),especie:String(n.especie||'').slice(0,60),ataques:String(n.ataques||'').slice(0,300),tatica:String(n.tatica||'').slice(0,300),fraquezas:String(n.fraquezas||'').slice(0,200),
@@ -1147,13 +1148,15 @@ async function callNarrator(um,before,br,bus,juiz,codex,final,evento){
 }
 
 /* ================= GUIA & MENTOR ================= */
-function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.11.2, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
+function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.13.0, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
 
 ${OPERADORES}
 
 O QUE O APP FAZ (use para tirar dúvidas):
 - 📚 Histórias: lista com este Guia fixo no topo (não pode ser excluído, só reiniciado) e as campanhas do jogador, que podem ser renomeadas, excluídas, exportadas em .json ou em 📖 Novel (.txt, com opção de polir como capítulo com IA). ➕ Nova história em branco cria uma nova. 📥 Importar de Outro App traz uma história de outra plataforma (texto colado, arquivo .txt/.md ou link público) e a IA estrutura uma campanha pronta.
 - ✨ Novidades 4.2: no 📖 Estúdio há Regras de narração, Lembrete da IA, Eventos com gatilho, Atributos personalizados (até 5, com faixas) e Sugestões de resposta em botões; NPCs têm Exemplos de fala; em 👥 Ficha → 🖼️ Galeria, toque numa imagem e em 🎯 Referência para o Diretor de Arte seguir o estilo, personagens e cenários.
+- ✨ Novidades 4.13 (Assistente de criação): botão ✨ em 👥 Ficha (Personagem, NPCs, Habilidades e Inventário). Você conversa, ele propõe e só avança quando você toca em ✅ Concordo: conceito, aparência e prompt em inglês, imagem (gerar, copiar o prompt ou enviar uma feita por fora), status, habilidades e itens. Nada vai para a ficha antes de 💾 Salvar na ficha. Em história já em andamento, o assistente do personagem mexe só em conceito e visual. Em um NPC existente, ✨ Visual refaz a identidade.
+- 🔒 Novidades 4.12 (Identidade visual): em 👥 Ficha (personagem e NPCs) abra 🎨 Identidade visual. Cole o prompt detalhado em inglês no campo Prompt completo e toque em ✨ Resumir para criar a Essência travada (até 400 caracteres), que entra palavra por palavra nas ilustrações. Ela acompanha nova partida, NG+, Mundo Unificado e Meus Personagens. Para usar uma imagem feita por fora como retrato: 📁 Importar.
 - 🎭 Novidades 4.11 (Meus Personagens): em 👥 Ficha há 💾 Salvar personagem, que guarda sempre no nível 1, sem XP, com os itens e habilidades da criação (há uma tela para conferir). Em 🎭 Meus Personagens (na Ficha ou em 📚 Histórias) dá para começar uma nova história com ele, usá-lo numa história ainda não publicada, renomear, duplicar, excluir, exportar e importar JSON (inclusive do Isekai Zero). Nível e XP acumulados só continuam no NG+.
 - 🌐 Novidades 4.10 (Mundo Unificado): com 2 partidas iniciadas e uma vaga livre, a lista de histórias oferece 🌐 Mundo Unificado. Você escolhe o estilo (Canon único ou Multiverso) e qual personagem será o protagonista (ele começa no nível 1; se alguma partida estiver em NG+, você escolhe entre manter o progresso ou voltar ao nível 1); a IA compara as partidas, mostra o resumo lado a lado e sugere como mesclar cada diferença (NPCs, facções, lore, missões). Em cada uma você escolhe a Partida 01, a 02, Coexistir, a sugestão da IA ou Ignorar, e pode editar a ambientação antes de criar. O mundo novo ocupa uma vaga, nasce como rascunho para publicar a Cena 1 e não altera as partidas originais.\n- ⭐ Novidades 4.9 (NG+, Modo Videogame): em histórias com FINAL (não no Sandbox), depois de alcançar um final dá para iniciar o NG+ (na carta do final, no banner ou em 📖 Estúdio): o mundo, o Livro de Lore e o Códice continuam, o personagem segue evoluindo (nível, XP, atributos, itens e habilidades), a dificuldade sobe um degrau e nunca mais pode baixar, inimigos voltam mais fortes e a XP rende mais. Relações com NPCs e facções recomeçam e se formam de forma orgânica. O protagonista pode ter eco do ciclo anterior (déjà-vu ou lembrança nítida, a sua escolha) e a IA prepara em segredo viradas pontuais que mudam detalhes da história; o 📚 Códice mostra as viradas só depois que aparecem.\n- 🎮 Novidades 4.8: cada história pode ter até 3 PARTIDAS (➕ Nova partida, na lista de histórias): o mundo é copiado e a partida nova começa do zero com o modo, a dificuldade e a agência que você escolher, sem tocar nas outras. A lista mostra "01 · título · modo · dificuldade · NG+ · capítulos" e, com 2 ou mais partidas, o 📚 Códice Mestre compara lado a lado NPCs, facções, missões, inimigos, finais e lore das partidas, destacando o que diverge.\n- 📚 Novidades 4.7: a aba 📚 Códice (na 👥 Ficha) junta Missões, Conquistas, Lore, Facções, Bestiário e Regras numa lista com filtros e busca; entradas ainda não descobertas aparecem como 🔒 ???, as que a IA atualiza ganham o selo AO VIVO e cada uma mostra o custo estimado em tokens. No 📖 Estúdio dá para ligar o Quest Log (missões) e a Reputação de facções (opcionais, sem chamada extra) e escolher se o Códice oculta ou mostra o que não foi descoberto. A IA só registra o que o mundo ofereceu e nunca aplica recompensas ou decide por você.\n- 🐺 Novidades 4.6: todo NPC tem categoria (Inimigo, Aliado ou Neutro). Inimigos novos ganham sozinhos uma ficha de combate (nível, atributos, HP, ataques, habilidades, fraquezas, tática e saque) escalada pelo seu nível e pela dificuldade, e aparecem na aba 🐺 Bestiário (agrupados por espécie, com barra de HP, 💀 derrotados e 🎁 saque que só vai para a mochila quando você toca em Pegar). Fichas e NPCs agora têm versão (v1, v2…) e um 📜 histórico do que mudou. Dá para desligar em 📖 Estúdio → Bestiário.\n- 🌡️ Novidades 4.5: no 📖 Estúdio, a Temperatura da história (desligada por padrão) mede a tensão de cada cena (0–10) e, conforme o ritmo escolhido (Contemplativo, Equilibrado ou Intenso), sugere ao narrador um ENCONTRO (nos modos RPG/D&D, com mais oponentes em dificuldades altas), uma VIRADA DE TOM (no modo narrativo) ou um RESPIRO depois de muita tensão; em 🧠 Memória você vê o termômetro e pode pedir 🔥 Esquentar ou 🌿 Respiro para o próximo turno. Nada disso fala ou age pelo seu personagem e o jogador pode recusar o que surgir.\n- 🧩 Novidades 4.4: o que você marca com **negrito** agora também vira RASCUNHO automático (NPC na aba 👥, ou item/habilidade/lugar/facção/conceito no Livro de Lore em 🧠 Memória), com o cartão 🧩 Rascunhos criados sob a cena (↩️ Desfazer) e 🟡 até você tocar em ✅ Manter; a crônica agora é dividida em CAPÍTULOS (título, resumo e frase curta, editáveis) e o Livro de Lore é atualizado a cada capítulo; só as entradas relevantes à cena vão para a IA. Dois seletores no 📖 Estúdio ligam ou desligam: Rascunhos automáticos e Memória em capítulos. Nada altera a ficha do personagem sem o seu toque (🎒 Pôr na mochila, ✨ Ensinar ao personagem) e a Agência do Protagonista continua valendo.
 - 🧭 Novidades 4.3: no 📖 Estúdio há o Assistente de criação (conversa em que Cérebro, Narrador e Coração sugerem Keyword Book, regras, lembrete, gatilhos, enredo, premissa, Cena 1, NPCs, eventos, atributos e finais, e você aplica cada sugestão com um toque); ✨ Sugerir com IA na Ambientação agora acrescenta sem apagar o seu texto; ➕ Nova história em branco sempre cria uma história limpa e os rascunhos têm o botão 📖 Continuar no Estúdio; no Modo Creator há ⬇️ Importar história completa da campanha ativa.
@@ -1378,7 +1381,7 @@ Devolva SOMENTE JSON puro: {"nome":"","descricao_pt":"aparência em português",
   mudarChar(c=>{
     if(!c.nome&&j.nome)c.nome=String(j.nome).trim();
     if(j.descricao_pt&&(!soVazios||!c.descricao_pt))c.descricao_pt=String(j.descricao_pt);
-    if(j.visual_en&&(!soVazios||!c.visual_en))c.visual_en=String(j.visual_en);
+    if(j.visual_en&&!(c.essencia&&c.visual_en)&&(!soVazios||!c.visual_en))c.visual_en=String(j.visual_en);
     if(Array.isArray(j.itens)&&(!soVazios||(!c.inventario.length&&!c.cofre)))c.inventario=j.itens.map(normalizeItem).filter(Boolean);
     const padrao=ATRS.every(k=>c.atributos_base[k]===10);
     if(j.atributos_base&&c.nivel===1&&(!soVazios||(padrao&&!c.cofre))){c.atributos_base=ajustarPointBuy(j.atributos_base);c.auto_recursos=true;autoRecursos(c)}
@@ -1643,28 +1646,39 @@ function presentNpcsFor(m){
     return (!atual&&names.some(x=>sameName(x,n.nome)))||norm(m.text).includes(norm(n.nome));
   });
 }
+/* V4.12: identidade travada — o app insere o texto do jogador no prompt, sem o Diretor reescrever */
+const essDe=o=>String((o&&o.essencia)||'').replace(/\s+/g,' ').trim().replace(/[.\s]+$/,'');
+function travados(m){
+  return [G.char,...presentNpcsFor(m)].filter(essDe).map((o,i)=>({o,tag:`Character ${i+1}`,ess:essDe(o),principal:o===G.char}));
+}
 async function artDirector(m,fix){
-  const pres=presentNpcsFor(m);
+  const pres=presentNpcsFor(m),T=travados(m),trava=o=>T.find(t=>t.o===o);
+  const fixo=t=>`chame de "${t.tag}" no prompt; APARÊNCIA JÁ TRAVADA (o app insere o texto, NÃO a repita nem a contradiga; descreva só posição, ação e expressão): ${t.ess}`;
   const R=refsAtivas(),estilo=estiloArte(),fiel=r=>`REFERÊNCIA VISUAL (siga fielmente): ${r.desc}`;
   const sys=`Você é o DIRETOR DE ARTE de um RPG narrativo. Transforme a cena em UM prompt de ilustração em INGLÊS.
 REGRAS:
 - Estilo obrigatório: o prompt DEVE iniciar com "${estilo}". ${R.estilo?'Não acrescente outro estilo artístico.':'Evite 3D escuro, realismo fotográfico ou estilo genérico.'}
 - Onde houver REFERÊNCIA VISUAL, copie os traços descritos nela; ela prevalece sobre qualquer outra descrição de aparência.
 - Descreva claramente: o personagem principal (use o visual_en dele e os equipamentos vestidos), TODOS os NPCs presentes (use o visual_en de cada um, com posição e ação), armas e roupas, o cenário completo (Ambientação/Lore, Perfil de Realidade e local) e a iluminação/atmosfera, com composição de key visual.
-- Máximo de ${R.estilo||R.char||pres.some(n=>R.npc(n.id))?850:700} caracteres, sem texto na imagem, sem nomes próprios entre aspas.
+- Máximo de ${T.length?500:R.estilo||R.char||pres.some(n=>R.npc(n.id))?850:700} caracteres, sem texto na imagem, sem nomes próprios entre aspas.
 Devolva SOMENTE JSON: {"prompt_visual":"..."}`;
-  const user=`CENA:\n${clip(clean(m.text),2500)}\n\nPERSONAGEM PRINCIPAL (${G.char.nome||'protagonista'}): ${R.char?fiel(R.char):G.char.visual_en||G.char.descricao_pt||'(inferir pela cena)'}\nEQUIPAMENTOS VESTIDOS: ${G.char.inventario.filter(i=>i.equipado).map(i=>i.nome).join(', ')||'—'}\n\nNPCs PRESENTES:\n${pres.map(n=>`- ${n.nome} (${n.papel}): ${R.npc(n.id)?fiel(R.npc(n.id)):n.visual_en||n.descricao_pt||'(inferir pelo papel)'}`).join('\n')||'(nenhum)'}\n\nAMBIENTAÇÃO/LORE:\n${clip(G.studio.lore,1200)||'—'}\nPERFIL DE REALIDADE: ${REAL[G.studio.reality]}\nLOCAL: ${G.local||'—'}${R.cenarios.length?`\n\nREFERÊNCIAS DE CENÁRIO (use somente se a cena se passar nesse local):\n${R.cenarios.map(r=>`- ${r.nome}: ${r.desc}`).join('\n')}`:''}${fix?`\n\nO PROMPT ANTERIOR FOI REPROVADO NA AUDITORIA. Escreva um prompt corretivo.\nPROMPT ANTERIOR: ${fix.prev}\nPROBLEMAS: ${(fix.problemas||[]).join('; ')}\nCORREÇÃO SUGERIDA: ${fix.correcao||''}`:''}`;
+  const user=`CENA:\n${clip(clean(m.text),2500)}\n\nPERSONAGEM PRINCIPAL (${G.char.nome||'protagonista'}): ${trava(G.char)?fixo(trava(G.char)):R.char?fiel(R.char):G.char.visual_en||G.char.descricao_pt||'(inferir pela cena)'}\nEQUIPAMENTOS VESTIDOS: ${G.char.inventario.filter(i=>i.equipado).map(i=>i.nome).join(', ')||'—'}\n\nNPCs PRESENTES:\n${pres.map(n=>`- ${n.nome} (${n.papel}): ${trava(n)?fixo(trava(n)):R.npc(n.id)?fiel(R.npc(n.id)):n.visual_en||n.descricao_pt||'(inferir pelo papel)'}`).join('\n')||'(nenhum)'}\n\nAMBIENTAÇÃO/LORE:\n${clip(G.studio.lore,1200)||'—'}\nPERFIL DE REALIDADE: ${REAL[G.studio.reality]}\nLOCAL: ${G.local||'—'}${R.cenarios.length?`\n\nREFERÊNCIAS DE CENÁRIO (use somente se a cena se passar nesse local):\n${R.cenarios.map(r=>`- ${r.nome}: ${r.desc}`).join('\n')}`:''}${fix?`\n\nO PROMPT ANTERIOR FOI REPROVADO NA AUDITORIA. Escreva um prompt corretivo.\nPROMPT ANTERIOR: ${fix.prev}\nPROBLEMAS: ${(fix.problemas||[]).join('; ')}\nCORREÇÃO SUGERIDA: ${fix.correcao||''}`:''}`;
   const j=await geminiJson({parts:[{text:user}],system:sys,temp:0.7,think:0});
   let p=String(j.prompt_visual||'').trim();
   if(!p)throw new Error('O Diretor de Arte não gerou o prompt.');
-  if(!p.toLowerCase().startsWith(estilo.toLowerCase().slice(0,30)))p=estilo+', '+p;
-  return p.slice(0,900);
+  const temEstilo=p.toLowerCase().startsWith(estilo.toLowerCase().slice(0,30));
+  if(!T.length)return (temEstilo?p:estilo+', '+p).slice(0,900);
+  if(temEstilo)p=p.slice(estilo.length).replace(/^[\s,.:;]+/,'');
+  /* os textos travados vêm antes da cena: se o ilustrador cortar o prompt, corta a cena primeiro */
+  const cab=`${estilo}. ${T.map(t=>`${t.tag}${t.principal?' (protagonist)':''}: ${t.ess}.`).join(' ')} Scene: `;
+  return cab+p.slice(0,Math.max(300,1900-cab.length));
 }
 async function auditImage(blob,m){
   const pres=presentNpcsFor(m).map(n=>n.nome),R=refsAtivas();
   const esperados=[G.char.nome||'protagonista',...pres].join(', ');
   const data=(await shrinkToDataURL(blob,896,.85)).split(',')[1];
-  const txt=`Você é auditor de arte. Avalie esta ilustração de 0 a 10 considerando: (1) ${R.estilo?'mesmo estilo artístico da REFERÊNCIA DE ESTILO enviada':'estilo anime 2D com lineart e cel shading (penalize 3D, realismo fotográfico ou aparência genérica)'}; (2) presença de todos os personagens esperados (${esperados}) e dos itens/cenário descritos; (3) ausência de distorções (mãos, rostos, membros extras) e de texto/banners de erro; (4) fidelidade às imagens de REFERÊNCIA, se houver (cabelo, olhos, roupas e traços). A primeira imagem é a avaliada.\nCENA: ${clip(clean(m.text),600)}\nDevolva SOMENTE JSON: {"nota":0,"problemas":["..."],"correcao":"instruções curtas para corrigir o prompt"}`;
+  const fixos=travados(m).map(t=>`${t.principal?'protagonista':t.o.nome}: ${t.ess}`).join(' | ');
+  const txt=`Você é auditor de arte. Avalie esta ilustração de 0 a 10 considerando: (1) ${R.estilo?'mesmo estilo artístico da REFERÊNCIA DE ESTILO enviada':'estilo anime 2D com lineart e cel shading (penalize 3D, realismo fotográfico ou aparência genérica)'}; (2) presença de todos os personagens esperados (${esperados}) e dos itens/cenário descritos; (3) ausência de distorções (mãos, rostos, membros extras) e de texto/banners de erro; (4) fidelidade às imagens de REFERÊNCIA, se houver (cabelo, olhos, roupas e traços). A primeira imagem é a avaliada.${fixos?'\nAPARÊNCIA OBRIGATÓRIA (penalize qualquer traço diferente): '+fixos:''}\nCENA: ${clip(clean(m.text),600)}\nDevolva SOMENTE JSON: {"nota":0,"problemas":["..."],"correcao":"instruções curtas para corrigir o prompt"}`;
   const parts=[{text:txt},{inlineData:{mimeType:'image/jpeg',data}}];
   const npcRef=presentNpcsFor(m).map(n=>R.npc(n.id)).find(Boolean);
   for(const r of [R.estilo,R.char,npcRef].filter(Boolean)){
@@ -1850,6 +1864,7 @@ function openSheet(id){
   if(id==='unif')renderUnif();
   if(id==='cofre')renderCofre();
   if(id==='salvar')renderSalvar();
+  if(id==='asc')renderAsc();
   const e=$('#sh-'+id);if(e.classList.contains('open'))return;
   e.classList.add('open');ovOpen(id);
 }
@@ -1933,7 +1948,7 @@ const CFG_EXPORT=['gModel','narr','heart','grModel','orModel','autoRev','audit',
 function exportObj(){
   save(true);
   const cfg={};CFG_EXPORT.forEach(k=>cfg[k]=C[k]);
-  return {app:'isekai-engine',versao:'4.11.2',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,cofre:cofreLer(),historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',grupo:(IDX.meta[id]||{}).grupo,pn:(IDX.meta[id]||{}).pn,jogo:gameOf(id)}))};
+  return {app:'isekai-engine',versao:'4.13.0',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,cofre:cofreLer(),historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',grupo:(IDX.meta[id]||{}).grupo,pn:(IDX.meta[id]||{}).pn,jogo:gameOf(id)}))};
 }
 function addStoryFrom(h,kind){
   const g=migrate(h.jogo,'story'),id=h.novoId||uid();
@@ -2105,7 +2120,7 @@ const A={
   },
   exportone:async b=>{
     const id=b.dataset.id,g=gameOf(id),t=(IDX.meta[id]||{}).title||'historia';
-    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.11.2',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
+    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.13.0',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
     if(r!=='cancelado')toast('História '+r);
   },
   copyjson:async()=>{const ok=await copyText(JSON.stringify(exportObj()));toast(ok?'JSON copiado!':'Não foi possível copiar')},
@@ -2247,7 +2262,7 @@ async function migrateImages(){
 }
 async function gcImages(){
   save(true);
-  let all=localStorage.getItem(LS_COFRE)||'';for(const sid of [GUIDE_ID,...IDX.order])all+=localStorage.getItem(LS_S+sid)||'';
+  let all=(localStorage.getItem(LS_COFRE)||'')+(localStorage.getItem(LS_ASC)||'');for(const sid of [GUIDE_ID,...IDX.order])all+=localStorage.getItem(LS_S+sid)||'';
   for(const x of Object.values(Img.meta()))if(!x.gal&&Date.now()-x.created>36e5&&!all.includes(x.id))await Img.del(x.id);
 }
 async function delStoryImages(sid){for(const x of Img.list(sid))await Img.del(x.id)}
@@ -2307,7 +2322,9 @@ function distribuirHibrido(nomes){
 const det=(k,sum,body,open)=>`<details data-k="${k}" ${(UI.det[k]!==undefined?UI.det[k]:open)?'open':''}><summary>${sum}</summary>${body}</details>`;
 function bilingue(alvo,o,attr){
   return `<div class="bi"><label>Descrição (Português) — usada pelo Narrador e pelo Cérebro</label><textarea ${attr}="descricao_pt" placeholder="Aparência, roupas, marcas, jeito de se portar…">${esc(o.descricao_pt)}</textarea>`
-   +det('vis-'+alvo,'🎨 Prompt Visual (Inglês — Diretor de Arte)',`<textarea ${attr}="visual_en" placeholder="silver hair, red eyes, black coat…">${esc(o.visual_en)}</textarea><div class="row"><button class="btn sm" data-act="translate" data-t="${alvo}">✨ Gerar do PT</button></div>`)+`</div>`;
+   +det('vis-'+alvo,'🎨 Identidade visual (Inglês)'+(o.essencia?' · 🔒':''),
+     `<label>Prompt completo</label><textarea ${attr}="visual_en" rows="6" placeholder="Cole aqui o prompt técnico detalhado, em inglês…">${esc(o.visual_en)}</textarea><div class="row"><button class="btn sm" data-act="translate" data-t="${alvo}">✨ Gerar do PT</button><button class="btn sm" data-act="visCopiar" data-t="${alvo}" data-k="visual_en">📋 Copiar</button></div>`
+    +`<label>🔒 Essência travada (entra nas cenas palavra por palavra, até ${ESS_MAX})</label><textarea ${attr}="essencia" maxlength="${ESS_MAX}" rows="4" placeholder="face, hair, eyes, skin, body, outfit, main gear…">${esc(o.essencia)}</textarea><div class="row"><button class="btn sm pri" data-act="essResumir" data-t="${alvo}">✨ Resumir do prompt completo</button><button class="btn sm" data-act="visCopiar" data-t="${alvo}" data-k="essencia">📋 Copiar</button></div><p class="hint">Vazia = o Diretor de Arte descreve a aparência do jeito de antes. Se o personagem trocar de roupa, atualize aqui.</p>`)+`</div>`;
 }
 function portrait(alvo,o){
   return `<div class="portrait"><button class="pframe" data-act="pview" data-t="${alvo}" aria-label="Ver retrato">${o.retrato?imgTag(o.retrato,'','Retrato'):'<span>🖼️<br>sem retrato</span>'}</button><div class="pbtns"><button class="btn sm" data-act="pimport" data-t="${alvo}">📁 Importar</button><button class="btn sm" data-act="pgen" data-t="${alvo}">🎨 Gerar Retrato</button><button class="btn sm" data-act="ppick" data-t="${alvo}">🖼️ Da Galeria</button></div></div>`;
@@ -2317,6 +2334,7 @@ function identidadeHTML(){
   return portrait('char',c)+`<label>Nome do Personagem</label><input data-char="nome" value="${esc(c.nome)}" placeholder="Digite o nome do seu personagem..." autocomplete="off">`
    +bilingue('char',c,'data-char')
    +`<div class="row"><button class="btn sm" data-act="aichar">✨ Criar Personagem com IA</button><button class="btn sm pri" data-act="aibuild">✨ Gerar Build Híbrida com IA</button><button class="btn sm" data-act="synergy">💡 Sugerir Sinergias</button></div>`
+   +`<div class="row"><button class="btn pri" data-act="asc" data-tipo="char" style="width:100%">✨ Assistente de criação</button></div>`
    +`<div class="row"><button class="btn sm pri" data-act="cofreSalvar">💾 Salvar personagem</button><button class="btn sm" data-act="openSheet" data-sh="cofre">🎭 Meus Personagens</button></div>`
    +`<div class="row"><button class="btn sm pri" data-cs-act="izCharCopy">📤 Copiar JSON do Isekai Zero</button><button class="btn sm" data-cs-act="izCharSend">🛠️ Enviar ao Modo Creator</button></div>`
    +(UI.syn?`<div class="card"><b>💡 Sinergias</b><div>${formatarTextoNarrativo(UI.syn)}</div></div>`:'');
@@ -2337,7 +2355,7 @@ const habLinha=h=>`<span class="tag t2">${esc(h.tipo)}</span> <span class="mut">
 function habilidadesHTML(){
   const c=G.char;
   if(UI.draft&&UI.draft.type==='hab')return editorHab();
-  let h=`<div class="row"><button class="btn pri" data-act="openCat">📚 Catálogo de Classes</button><button class="btn" data-act="habNew">➕ Habilidade própria</button></div>`;
+  let h=`<div class="row"><button class="btn pri" data-act="openCat">📚 Catálogo de Classes</button><button class="btn" data-act="asc" data-tipo="hab">✨ Criar com o assistente</button><button class="btn sm" data-act="habNew">➕ Habilidade própria</button></div>`;
   h+=c.habilidades.length?c.habilidades.map((x,i)=>{const lk=bloqueada(x,c);return `<div class="card ${lk?'locked':''}"><b>${esc(x.nome)}</b> ${lk?`<span class="tag lk">🔒 Nvl ${x.nivel_minimo}</span>`:''}<br>${habLinha(x)} <span class="mut">${esc(x.classe||'')}</span><br>${esc(x.descricao)}<div class="row">${lk?'':`<button class="btn sm pri" data-act="use" data-n="${esc(x.nome)}">Usar</button>`}<button class="btn sm" data-act="habEdit" data-i="${i}">✏️ Editar</button><button class="btn sm" data-act="habDel" data-i="${i}">🗑️</button></div></div>`}).join(''):'<p class="mut">Nenhuma habilidade própria ainda. Abra o catálogo ou crie a sua.</p>';
   return h;
 }
@@ -2351,7 +2369,7 @@ function itensHTML(){
   if(UI.draft&&UI.draft.type==='item')return editorItem();
   const card=i=>`<div class="card"><b>${esc(i.nome)}</b>${modsTexto(i)?`<br><span class="eq">${modsTexto(i)}</span>`:''}${i.descricao?`<br><span class="mut">${esc(i.descricao)}</span>`:''}${i.habilidades.length?`<br>✦ ${i.habilidades.map(h=>esc(h.nome)).join(', ')}`:''}<div class="row"><button class="btn sm ${i.equipado?'':'pri'}" data-act="itEq" data-id="${esc(i.id)}">${i.equipado?'Desequipar':'Equipar'}</button><button class="btn sm" data-act="itEdit" data-id="${esc(i.id)}">✏️ Editar</button><button class="btn sm" data-act="itDel" data-id="${esc(i.id)}">🗑️</button></div></div>`;
   const eq=G.char.inventario.filter(i=>i.equipado),mo=G.char.inventario.filter(i=>!i.equipado);
-  return `<div class="row"><button class="btn pri" data-act="itNew">➕ Novo item</button></div><h3 class="lh">⚔️ Equipados (${eq.length})</h3>${eq.map(card).join('')||'<p class="mut">Nada equipado.</p>'}<h3 class="lh">🎒 Mochila (${mo.length})</h3>${mo.map(card).join('')||'<p class="mut">Mochila vazia.</p>'}`;
+  return `<div class="row"><button class="btn pri" data-act="itNew">➕ Novo item</button><button class="btn" data-act="asc" data-tipo="item">✨ Com o assistente</button></div><h3 class="lh">⚔️ Equipados (${eq.length})</h3>${eq.map(card).join('')||'<p class="mut">Nada equipado.</p>'}<h3 class="lh">🎒 Mochila (${mo.length})</h3>${mo.map(card).join('')||'<p class="mut">Mochila vazia.</p>'}`;
 }
 function editorItem(){
   const d=UI.draft.data;
@@ -2366,8 +2384,8 @@ function habEquipHTML(){
 }
 function npcsHTML(){
   if(UI.draft&&UI.draft.type==='npc')return editorNpc();
-  let h=`<div class="row"><button class="btn pri" data-act="npcNew" style="width:100%">➕ Adicionar Novo NPC</button></div>`;
-  h+=G.npcs.length?G.npcs.map(n=>`<div class="card"><div class="nh">${avatar(n.retrato,n.nome)}<div><b>${esc(n.nome)}</b> ${n.presente_na_cena?'<span class="tag">presente</span>':''}${n.travado?' <span class="tag lk">🔒 fora</span>':''}${n.rascunho?' <span class="tag lk">🟡 rascunho</span>':''}${n.cat==='inimigo'?' <span class="tag lk">🐺 inimigo</span>':''} <span class="tag">v${n.ver}</span><div class="mut">${esc(n.papel)}</div></div></div>${npcStatusBars(n)}<div class="aff"><i style="width:${(n.afinidade+100)/2}%"></i></div>Afinidade ${n.afinidade} · ${esc(n.estado_emocional)}<label class="chk"><input type="checkbox" data-pres="${esc(n.id)}" ${n.presente_na_cena?'checked':''}> Presente na cena</label>${det('npc-'+n.id,'Detalhes',`Personalidade: ${esc(n.personalidade)}<br>Motivação/Trauma: ${esc(n.motivacao_ou_trauma)}<br>Descrição: ${esc(n.descricao_pt||'—')}<br>Falas: ${esc(n.falas||'—')}<br><span class="mut">Visual (EN): ${esc(n.visual_en||'—')}</span><br>${npcResumo(n)}${fichaHistHTML(n,n.id)}`)}<div class="row">${n.rascunho?`<button class="btn sm pri" data-act="npcKeep" data-id="${esc(n.id)}">✅ Manter</button>`:''}<button class="btn sm" data-act="npcEdit" data-id="${esc(n.id)}">✏️ Editar</button><button class="btn sm" data-act="npcDel" data-id="${esc(n.id)}">🗑️ Excluir</button><button class="btn sm" data-cs-act="izNpcCopy" data-id="${esc(n.id)}">📤 JSON Isekai Zero</button><button class="btn sm" data-cs-act="izNpcSend" data-id="${esc(n.id)}">🛠️ Enviar ao Creator</button></div></div>`).join(''):'<p class="mut">Nenhum NPC ainda. O Coração cria fichas durante o jogo, ou adicione manualmente.</p>';
+  let h=`<div class="row"><button class="btn pri" data-act="npcNew" style="width:100%">➕ Adicionar Novo NPC</button><button class="btn" data-act="asc" data-tipo="npc" style="width:100%">✨ Criar NPC com o assistente</button></div>`;
+  h+=G.npcs.length?G.npcs.map(n=>`<div class="card"><div class="nh">${avatar(n.retrato,n.nome)}<div><b>${esc(n.nome)}</b> ${n.presente_na_cena?'<span class="tag">presente</span>':''}${n.travado?' <span class="tag lk">🔒 fora</span>':''}${n.rascunho?' <span class="tag lk">🟡 rascunho</span>':''}${n.cat==='inimigo'?' <span class="tag lk">🐺 inimigo</span>':''} <span class="tag">v${n.ver}</span><div class="mut">${esc(n.papel)}</div></div></div>${npcStatusBars(n)}<div class="aff"><i style="width:${(n.afinidade+100)/2}%"></i></div>Afinidade ${n.afinidade} · ${esc(n.estado_emocional)}<label class="chk"><input type="checkbox" data-pres="${esc(n.id)}" ${n.presente_na_cena?'checked':''}> Presente na cena</label>${det('npc-'+n.id,'Detalhes',`Personalidade: ${esc(n.personalidade)}<br>Motivação/Trauma: ${esc(n.motivacao_ou_trauma)}<br>Descrição: ${esc(n.descricao_pt||'—')}<br>Falas: ${esc(n.falas||'—')}<br><span class="mut">Visual (EN): ${esc(n.visual_en||'—')}</span><br>${npcResumo(n)}${fichaHistHTML(n,n.id)}`)}<div class="row">${n.rascunho?`<button class="btn sm pri" data-act="npcKeep" data-id="${esc(n.id)}">✅ Manter</button>`:''}<button class="btn sm" data-act="asc" data-tipo="npc" data-id="${esc(n.id)}">✨ Visual</button><button class="btn sm" data-act="npcEdit" data-id="${esc(n.id)}">✏️ Editar</button><button class="btn sm" data-act="npcDel" data-id="${esc(n.id)}">🗑️ Excluir</button><button class="btn sm" data-cs-act="izNpcCopy" data-id="${esc(n.id)}">📤 JSON Isekai Zero</button><button class="btn sm" data-cs-act="izNpcSend" data-id="${esc(n.id)}">🛠️ Enviar ao Creator</button></div></div>`).join(''):'<p class="mut">Nenhum NPC ainda. O Coração cria fichas durante o jogo, ou adicione manualmente.</p>';
   return h;
 }
 function editorNpc(){
@@ -2442,7 +2460,7 @@ function aplicarBuild(j){
   const itens=(Array.isArray(j.inventario)?j.inventario:[]).slice(0,2).map(i=>{const o=normalizeItem(i);if(!o)return null;o.id=uid();o.equipado=true;ATRS.forEach(k=>o.modificadores[k]=clamp(o.modificadores[k],-3,4));o.modificadores.hp_max=clamp(o.modificadores.hp_max,-20,40);o.modificadores.mp_max=clamp(o.modificadores.mp_max,-20,40);return o}).filter(Boolean);
   const c=G.char;
   c.atributos_base=atr;c.auto_recursos=true;autoRecursos(c);c.habilidades=habs;c.inventario=itens;c.classe=String(j.classe||'').slice(0,40);
-  if(j.descricao_pt)c.descricao_pt=String(j.descricao_pt);if(j.visual_en)c.visual_en=String(j.visual_en);
+  if(j.descricao_pt)c.descricao_pt=String(j.descricao_pt);if(j.visual_en&&!(c.essencia&&c.visual_en))c.visual_en=String(j.visual_en);
   if(!c.nome&&j.nome)c.nome=String(j.nome).trim();
   const t=calcularStatusTotais(c);c.hp=t.hp_max;c.mp=t.mp_max;UI.livreAtr=undefined;
   emSnaps(s=>{const keep={xp:s.char.xp,nivel:s.char.nivel};s.char=Object.assign(clone(c),keep)});
@@ -2520,7 +2538,7 @@ async function gerarRetrato(t){
   try{
     if(!o.visual_en.trim()){setBusy('✨ Traduzindo descrição…');o.visual_en=await traduzirVisual(o.descricao_pt)}
     const R=refsAtivas(),rf=o===G.char?R.char:R.npc(o.id);
-    const res=await cascade(`${estiloArte()}, character portrait, head and shoulders, centered face, simple background, ${rf?rf.desc:o.visual_en}`.slice(0,900),0,setBusy);
+    const res=await cascade(`${estiloArte()}, character portrait, head and shoulders, centered face, simple background, ${rf&&!o.essencia?rf.desc:o.visual_en}`.slice(0,2000),0,setBusy);
     if(G!==myG)return;
     const id=await Img.put(await resizeBlob(res.blob,768,'image/jpeg',0.88),Object.assign(infoRetrato(t,o),{historia:sid}));
     definirRetrato(o,id);toast('Retrato pronto');
@@ -2602,6 +2620,7 @@ const A34={
   translate:b=>withBtn(b,async()=>{
     const t=b.dataset.t,o=alvoObj(t);if(!o)return;
     if(!o.descricao_pt.trim()){uiAlert('Escreva a descrição em português primeiro.');return}
+    if(o.visual_en.trim()&&!(await uiConfirm('Substituir o prompt completo atual pela tradução da descrição em português?','Substituir')))return;
     try{const en=await traduzirVisual(o.descricao_pt);o.visual_en=en;if(t==='char'){mirrorChar('visual_en');save()}UI.det['vis-'+t]=true;refreshChar()}catch(e){uiAlert(e.message||String(e))}
   }),
   aibuild:()=>aiBuild(),synergy:b=>withBtn(b,synergy),
@@ -2762,7 +2781,7 @@ function aplicarFichaNpc(o,j,opt){
   const habs=(Array.isArray(j.habilidades)?j.habilidades:[]).map(h=>{const x=normalizeHab(h);if(!x)return null;const k=doCatalogo(x.nome);const r=k?clone(k):x;if(o.modo_isekai)r.livre=true;return r}).filter(Boolean).slice(0,6);
   const itens=(Array.isArray(j.inventario)?j.inventario:[]).slice(0,3).map(i=>{const r=normalizeItem(i);if(!r)return null;r.id=uid();r.equipado=true;ATRS.forEach(k=>r.modificadores[k]=clamp(r.modificadores[k],-3,4));r.modificadores.hp_max=clamp(r.modificadores.hp_max,-20,40);r.modificadores.mp_max=clamp(r.modificadores.mp_max,-20,40);return r}).filter(Boolean);
   o.habilidades=habs;o.inventario=itens;o.classe=String(j.classe||o.classe||'').slice(0,40);
-  if(j.visual_en&&(!opt.manterTexto||!o.visual_en))o.visual_en=String(j.visual_en);
+  if(j.visual_en&&!(o.essencia&&o.visual_en)&&(!opt.manterTexto||!o.visual_en))o.visual_en=String(j.visual_en);
   if(j.descricao_pt&&!String(o.descricao_pt||'').trim())o.descricao_pt=String(j.descricao_pt);
   const t=calcularStatusTotais(o);o.hp=t.hp_max;o.mp=t.mp_max;UI.npcLivre=undefined;
 }
@@ -3358,7 +3377,7 @@ function marcarDerrotas(){
 function copiarFicha(n,s){
   const nn=normalizeNpc(Object.assign({},n,{especie:s.especie||s.nome,nivel:s.nivel,classe:s.classe,atributos_base:clone(s.atributos_base),auto_recursos:false,hp_max:s.hp_max,mp_max:s.mp_max,hp:s.hp_max,mp:s.mp_max,
     habilidades:clone(s.habilidades),inventario:clone(s.inventario).map(i=>Object.assign(i,{id:uid()})),ataques:s.ataques,tatica:s.tatica,fraquezas:s.fraquezas,loot:s.loot.map(l=>Object.assign({},l,{pego:false})),
-    personalidade:n.personalidade||s.personalidade,descricao_pt:n.descricao_pt||s.descricao_pt,visual_en:n.visual_en||s.visual_en,falas:n.falas||s.falas,fichaGerada:true,id:n.id}));
+    personalidade:n.personalidade||s.personalidade,descricao_pt:n.descricao_pt||s.descricao_pt,visual_en:n.visual_en||s.visual_en,essencia:n.essencia||s.essencia,falas:n.falas||s.falas,fichaGerada:true,id:n.id}));
   Object.assign(n,nn);fichaLog(n,'Ficha copiada de '+s.nome);
 }
 function aplicarFichaInimigo(n,j,forcar){
@@ -3368,7 +3387,7 @@ function aplicarFichaInimigo(n,j,forcar){
   const hp_max=registrado?n.hp_max:clamp(int(j.hp_max,rb.hp+(nivel-1)*10),1,999),mp_max=clamp(int(j.mp_max,0),0,999);
   const tx=(v,v0)=>forcar||!v0?String(v||v0||''):v0;
   const nn=normalizeNpc(Object.assign({},n,{cat:'inimigo',especie:String(j.especie||n.especie||n.nome).slice(0,60),papel:/^inimigo$/i.test(n.papel)||!n.papel?String(j.papel||'Inimigo'):n.papel,
-    descricao_pt:tx(j.descricao_pt,n.descricao_pt),visual_en:tx(j.visual_en,n.visual_en),personalidade:tx(j.personalidade,n.personalidade),falas:tx(Array.isArray(j.falas)?j.falas.join('\n'):j.falas,n.falas),
+    descricao_pt:tx(j.descricao_pt,n.descricao_pt),visual_en:n.essencia&&n.visual_en?n.visual_en:tx(j.visual_en,n.visual_en),personalidade:tx(j.personalidade,n.personalidade),falas:tx(Array.isArray(j.falas)?j.falas.join('\n'):j.falas,n.falas),
     tatica:String(j.tatica||''),fraquezas:String(j.fraquezas||''),ataques:String(j.ataques||''),loot:normLoot(j.loot),nivel,classe:String(j.classe||n.classe||''),atributos_base:a,auto_recursos:false,
     hp_max,hp:registrado?Math.min(n.hp,hp_max):hp_max,mp_max,mp:mp_max,habilidades:normHabs(j.habilidades),fichaGerada:true,tent:0,id:n.id}));
   Object.assign(n,nn);fichaLog(n,forcar?'Ficha regerada':'Ficha de combate gerada');
@@ -3592,10 +3611,10 @@ function copiarMundo(src,o){
   ['events','attrs','endings','intros'].forEach(k=>d[k]=clone(s[k]||[]));
   d.refs=[];d.mode=o.mode;d.difficulty=o.dif;d.agency=o.agency;
   g.livro=(src.livro||[]).filter(e=>e.origem==='manual'&&!e.rascunho).map(e=>Object.assign(clone(e),{id:uid()}));
-  g.npcs=(src.npcs||[]).filter(n=>n.manual).map(n=>{const x=normalizeNpc(Object.assign(clone(n),{id:uid(),presente_na_cena:false,travado:false,afinidade:0,derrotado:0,ver:1,hist:[],rascunho:false})),t=calcularStatusTotais(x);x.hp=t.hp_max;x.mp=t.mp_max;return x});
+  g.npcs=(src.npcs||[]).filter(n=>n.manual||n.essencia).map(n=>{const x=normalizeNpc(Object.assign(clone(n),{id:uid(),presente_na_cena:false,travado:false,afinidade:0,derrotado:0,ver:1,hist:[],rascunho:false})),t=calcularStatusTotais(x);x.hp=t.hp_max;x.mp=t.mp_max;return x});
   return g;
 }
-/* V4.11.2: com qual personagem a nova partida começa (sempre nível 1). null = cancelou */
+/* V4.13.0: com qual personagem a nova partida começa (sempre nível 1). null = cancelou */
 async function escolherPersonagemPartida(P){
   const daqui=[];
   P.forEach(id=>{const g=gameOf(id),n=String(g.char.nome||'').trim();if(n)daqui.push({g,rot:`${n} (partida ${String(pnDe(id)).padStart(2,'0')}) · nível 1`})});
@@ -3883,7 +3902,7 @@ async function uniCriar(){
   if(!(await uiConfirm(`Criar o Mundo Unificado? Ele ocupa a vaga ${todas.length+1}/3 desta história e nasce como rascunho (você publica a Cena 1 no Estúdio). As partidas originais não são alteradas.`,'Criar')))return;
   const gs=U.src.map(id=>({id,pn:pnDe(id),g:gameOf(id)}));
   gs.sort((a,b)=>(b.id===U.prot)-(a.id===U.prot));
-  /* V4.11.2: progresso só segue adiante se alguma das partidas estiver em NG+, e por escolha do jogador */
+  /* V4.13.0: progresso só segue adiante se alguma das partidas estiver em NG+, e por escolha do jogador */
   let manter=false;
   if(gs.some(x=>((x.g.ng&&x.g.ng.ciclo)||0)>0)){
     const pc=gs[0].g.char,i=await uiChoice(`Há NG+ nestas partidas. Como ${pc.nome||'o protagonista'} começa no Mundo Unificado?`,[`Manter o progresso (Nv ${pc.nivel}, XP, itens e habilidades)`,'Começar no nível 1 (só o da criação)','Cancelar']);
@@ -4068,7 +4087,7 @@ function fichaNivel1(R,c,nome){
   let hp=recursosBase(atr).hp,mp=recursosBase(atr).mp,auto=true;
   const fonte=R.kit||(c.nivel===1?c:null);
   if(fonte&&mesmo&&!fonte.auto_recursos){hp=fonte.hp_max;mp=fonte.mp_max;auto=false}
-  return cofreChar({nome,descricao_pt:c.descricao_pt,visual_en:c.visual_en,classe:(R.kit||c).classe,modo_isekai:(R.kit||c).modo_isekai,atributos_base:atr,hp_max:hp,mp_max:mp,auto_recursos:auto,
+  return cofreChar({nome,descricao_pt:c.descricao_pt,visual_en:c.visual_en,essencia:c.essencia,classe:(R.kit||c).classe,modo_isekai:(R.kit||c).modo_isekai,atributos_base:atr,hp_max:hp,mp_max:mp,auto_recursos:auto,
     habilidades:R.habs.filter(x=>x.on).map(x=>x.v),inventario:R.itens.filter(x=>x.on).map(x=>x.v)});
 }
 
@@ -4081,7 +4100,7 @@ function renderCofre(){
     +`<div class="row"><button class="btn" data-act="cofreImpFile">📥 Importar arquivo .json</button></div>`
     +det('cofre-colar','📋 Colar JSON (Isekai Zero)',`<textarea id="cofrejson" placeholder='{"isekaiStatSchema":1, …}'></textarea><div class="row"><button class="btn sm pri" data-act="cofreColar">Importar texto</button></div>`)
     +(L.length?L.map(p=>{const c=p.char,t=calcularStatusTotais(c),d=`data-id="${esc(p.id)}"`;
-      return `<div class="card"><div class="nh">${avatar(c.retrato,c.nome)}<div><b>${esc(c.nome||'Sem nome')}</b> <span class="tag">Nv 1</span>${c.classe?'<div class="mut">'+esc(c.classe)+'</div>':''}</div></div>`
+      return `<div class="card"><div class="nh">${avatar(c.retrato,c.nome)}<div><b>${esc(c.nome||'Sem nome')}</b> <span class="tag">Nv 1</span>${c.essencia?' <span class="tag">🔒 visual</span>':''}${c.classe?'<div class="mut">'+esc(c.classe)+'</div>':''}</div></div>`
         +`<div class="mut">HP ${t.hp_max} · MP ${t.mp_max} · ${ATRS.map(a=>ATR_INFO[a][0]+' '+t[a]).join(' · ')}</div>`
         +det('cf-'+p.id,`✨ ${c.habilidades.length} habilidade(s) · 🎒 ${c.inventario.length} item(ns)`,
           `${c.descricao_pt?'<div>'+esc(c.descricao_pt)+'</div>':''}<div><b>Habilidades:</b> ${c.habilidades.map(h=>esc(h.nome)).join(', ')||'—'}</div><div><b>Itens:</b> ${c.inventario.map(i=>esc(i.nome)).join(', ')||'—'}</div>`)
@@ -4134,7 +4153,7 @@ async function excluirSalvo(id){
 }
 async function exportarSalvo(id){
   const p=cofreItem(id);if(!p)return;
-  const o={app:'isekai-engine',tipo:'personagem',versao:'4.11.2',personagem:clone(p.char)};
+  const o={app:'isekai-engine',tipo:'personagem',versao:'4.13.0',personagem:clone(p.char)};
   if(p.char.retrato){const b=await Img.get(p.char.retrato);if(b)o.retrato={mime:b.type||'image/jpeg',data:await blobToB64(b)}}
   const r=await deliverFile(new Blob([JSON.stringify(o)],{type:'application/json'}),`personagem-${(p.char.nome||'sem-nome').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,30)}.json`);
   if(r!=='cancelado')toast('Personagem '+r);
@@ -4223,6 +4242,273 @@ const A51={
   cofreColar:()=>importarPersonagem($('#cofrejson').value)
 };
 Object.assign(A,A51);
+
+/* ================= V4.12 · IDENTIDADE VISUAL ================= */
+const A52={
+  visCopiar:async b=>{const o=alvoObj(b.dataset.t),t=o&&String(o[b.dataset.k]||'').trim();if(!t){toast('Campo vazio');return}toast(await copyText(t)?'Copiado!':'Não consegui copiar')},
+  essResumir:b=>withBtn(b,async()=>{
+    const t=b.dataset.t,o=alvoObj(t);if(!o)return;
+    const base=String(o.visual_en||'').trim()||String(o.descricao_pt||'').trim();
+    if(!base){uiAlert('Preencha o prompt completo ou a descrição primeiro.');return}
+    if(essDe(o)&&!(await uiConfirm('Substituir a essência travada atual?','Substituir')))return;
+    try{
+      const j=await geminiJson({parts:[{text:`Condense a aparência abaixo em tags em INGLÊS separadas por vírgula, com no máximo ${ESS_MAX-20} caracteres, nesta ordem: idade aparente e gênero, rosto, cabelo, olhos, pele, corpo, marcas, roupas com cores, equipamentos principais. Só aparência: sem pose, fundo, estilo, iluminação nem nomes. Preserve os detalhes específicos (cores, lados, formatos). Devolva SOMENTE JSON: {"essencia":""}\n\n${base.slice(0,4000)}`}],temp:0.2,think:0});
+      let e=String(j.essencia||'').trim();if(!e)throw new Error('sem resposta');
+      if(e.length>ESS_MAX)e=e.slice(0,ESS_MAX).replace(/,[^,]*$/,'');
+      o.essencia=e;if(t==='char'){mirrorChar('essencia');save()}else if(t!=='draft')save();
+      UI.det['vis-'+t]=true;refreshChar();toast('Confira e edite a essência');
+    }catch(e){uiAlert(e.message||String(e))}
+  })
+};
+Object.assign(A,A52);
+
+/* ================= V4.13 · ASSISTENTE DE CRIAÇÃO (conversa) ================= */
+const LS_ASC='isekai_engine_v33_asc';
+const ASC_TIPOS={char:'Personagem',npc:'NPC',item:'Item',hab:'Habilidade'};
+const ASC_ETAPAS={
+  conceito:{n:'Conceito',pede:'Conte a ideia: quem é, de onde vem, jeito, o que faz. Pode ser do seu jeito.'},
+  visual:{n:'Aparência e prompt',pede:'Descreva a aparência (rosto, cabelo, olhos, corpo, roupas, equipamentos) ou diga "monte você".'},
+  imagem:{n:'Imagem',pede:'Peça ajustes no visual, se quiser.'},
+  atributos:{n:'Status',pede:'No que é bom e no que é fraco? Ou diga "monte você".'},
+  habilidades:{n:'Habilidades',pede:'Que habilidades imagina? Ou diga "sugira".'},
+  itens:{n:'Itens',pede:'Que equipamentos e objetos carrega? Ou diga "sugira".'},
+  item:{n:'Item',pede:'Descreva o item: o que é, aparência, o que faz.'},
+  hab:{n:'Habilidade',pede:'Descreva a habilidade: efeito, custo, limites.'}
+};
+const ASC_HAB='{"nome":"","tipo":"Ativa|Passiva","custo_mp":0,"descricao":""}';
+const ASC_ITEM='{"nome":"","descricao":"","equipado":true,"modificadores":{"forca":0},"habilidades":['+ASC_HAB+']}';
+const ASC_PEDIDO={
+  char:'"nome":"","classe":"","descricao_pt":"aparência, origem e jeito, em português"',
+  npc:'"nome":"","papel":"","descricao_pt":"aparência em português","personalidade":"","motivacao_ou_trauma":"","estado_emocional":"","falas":"2 exemplos de fala, um por linha"',
+  visual:'"visual_en":"prompt técnico em INGLÊS, bem detalhado: idade aparente, rosto, cabelo, olhos, pele, corpo, marcas, cada peça de roupa com cor e material, equipamentos; sem fundo, pose, estilo artístico nem nomes","essencia":"resumo em inglês, tags separadas por vírgula, até 380 caracteres, mantendo os traços que mais identificam"',
+  atributos:'"atributos_base":{"forca":10,"agilidade":10,"vigor":10,"inteligencia":10,"foco":10,"carisma":10}',
+  habilidades:'"habilidades":['+ASC_HAB+']',
+  itens:'"inventario":['+ASC_ITEM+']',
+  item:'"nome":"","descricao":"","equipado":false,"modificadores":{"forca":0},"habilidades":[]',
+  hab:'"nome":"","tipo":"Ativa|Passiva","custo_mp":0,"descricao":""'
+};
+let ASC=null;
+function ascLer(){
+  if(ASC&&ASC.sid===IDX.active)return ASC;
+  try{const a=JSON.parse(localStorage.getItem(LS_ASC)||'null');ASC=a&&a.sid===IDX.active&&ASC_TIPOS[a.tipo]?a:null}catch(e){ASC=null}
+  return ASC;
+}
+function ascGravar(){try{if(ASC)localStorage.setItem(LS_ASC,JSON.stringify(ASC));else localStorage.removeItem(LS_ASC)}catch(e){console.warn('assistente:',e.message)}}
+const ascComecou=()=>G.msgs.length>0||G.char.nivel>1;
+/* apaga a imagem de um rascunho abandonado (nunca uma que já esteja em uso) */
+async function ascSoltarImagem(id){
+  if(!id||G.char.retrato===id||G.npcs.some(n=>n.retrato===id))return;
+  const x=Img.meta()[id];if(x&&!x.gal)await Img.del(id);
+}
+function ascNovo(tipo,npcId){
+  const soVisual=tipo==='npc'&&!!npcId;
+  let etapas,dados={};
+  if(tipo==='char'){
+    const c=G.char;
+    /* com a história em andamento não mexe em status, habilidades nem itens (progresso) */
+    etapas=ascComecou()?['conceito','visual','imagem']:['conceito','visual','imagem','atributos','habilidades','itens'];
+    dados=clone({nome:c.nome,classe:c.classe,descricao_pt:c.descricao_pt,visual_en:c.visual_en,essencia:c.essencia,atributos_base:c.atributos_base,habilidades:c.habilidades,inventario:c.inventario,retrato:c.retrato});
+  }else if(soVisual){
+    const n=G.npcs.find(x=>x.id===npcId);if(!n)return null;
+    etapas=['visual','imagem'];
+    dados=clone({nome:n.nome,papel:n.papel,descricao_pt:n.descricao_pt,visual_en:n.visual_en,essencia:n.essencia,retrato:n.retrato});
+  }else if(tipo==='npc')etapas=['conceito','visual','imagem','atributos','habilidades','itens'];
+  else etapas=[tipo];
+  return {sid:IDX.active,tipo,npcId:soVisual?npcId:'',etapas,i:0,dados,prop:false,msgs:[]};
+}
+async function abrirAssistente(tipo,npcId){
+  if(G.kind==='guide'){toast('Abra uma história para usar o assistente');return}
+  const a=ascLer();
+  if(a&&(a.tipo!==tipo||a.npcId!==(npcId||''))){
+    if(!(await uiConfirm(`Há uma criação em andamento (${ASC_TIPOS[a.tipo]}${a.dados.nome?' "'+a.dados.nome+'"':''}). Descartar e começar outra?`,'Descartar')))return openSheet('asc');
+    await ascDescartar();
+  }
+  if(!ascLer()){ASC=ascNovo(tipo,npcId);ascGravar()}
+  if(ASC)openSheet('asc');
+}
+async function ascDescartar(){
+  const a=ascLer();ASC=null;ascGravar();
+  if(a)await ascSoltarImagem(a.dados.retrato);
+}
+
+/* ---- tela ---- */
+function ascResumo(e,d){
+  const hab=h=>`<div>✨ <b>${esc(h.nome)}</b> <span class="mut">${esc(h.tipo)}${h.custo_mp?' · '+h.custo_mp+' MP':''}</span><br>${esc(h.descricao||'')}</div>`;
+  const item=i=>`<div>🎒 <b>${esc(i.nome)}</b>${i.equipado?' <span class="tag">equipado</span>':''}<br>${esc(i.descricao||'')}${MODK.filter(k=>i.modificadores&&i.modificadores[k]).map(k=>` <span class="mut">${esc(ATR_LBL(k))} ${sinal(i.modificadores[k])}</span>`).join('')}${(i.habilidades||[]).map(hab).join('')}</div>`;
+  const par=(r,v)=>v?`<div><b>${r}:</b> ${esc(v)}</div>`:'';
+  if(e==='conceito')return par('Nome',d.nome)+par('Classe',d.classe)+par('Papel',d.papel)+par('Descrição',d.descricao_pt)+par('Personalidade',d.personalidade)+par('Motivação',d.motivacao_ou_trauma)+par('Estado',d.estado_emocional)+par('Falas',d.falas);
+  if(e==='atributos')return ATRS.map(k=>`<div>${ATR_INFO[k][1]}: <b>${(d.atributos_base||{})[k]}</b></div>`).join('');
+  if(e==='habilidades')return (d.habilidades||[]).map(hab).join('')||'<p class="mut">Nenhuma.</p>';
+  if(e==='itens')return (d.inventario||[]).map(item).join('')||'<p class="mut">Nenhum.</p>';
+  if(e==='item')return d.nome?item(d):'';
+  if(e==='hab')return d.nome?hab(d):'';
+  return '';
+}
+function renderAsc(){
+  const b=$('#ascbody');if(!b)return;
+  const a=ascLer();
+  if(!a){b.innerHTML='<p class="mut">Nenhuma criação em andamento.</p>';return}
+  const e=a.etapas[a.i],d=a.dados,fim=e==='revisao';
+  let h=`<p class="mut">${ASC_TIPOS[a.tipo]}${d.nome?' · <b>'+esc(d.nome)+'</b>':''}${a.etapas.length>1?` · etapa ${Math.min(a.i+1,a.etapas.length)} de ${a.etapas.length}`:''}</p>`;
+  h+=a.msgs.slice(-12).map(m=>`<div class="ascm ${m.r==='u'?'u':''}">${esc(m.t)}</div>`).join('');
+  if(!fim){
+    h+=`<h3 class="lh">${ASC_ETAPAS[e].n}</h3>`;
+    if(e==='visual'||e==='imagem'){
+      if(e==='imagem')h+=`<div class="portrait"><div class="pframe">${d.retrato?imgTag(d.retrato,'','Imagem'):'<span>🖼️<br>sem imagem</span>'}</div><div class="pbtns"><button class="btn sm pri" data-act="ascGerar">🎨 ${d.retrato?'Gerar outra':'Gerar imagem'}</button><button class="btn sm" data-act="ascCopiar">📋 Copiar prompt</button><button class="btn sm" data-act="ascEnviar">📁 Enviar imagem pronta</button></div></div>`;
+      if(a.prop||e==='imagem')h+=`<label>Prompt completo (inglês)</label><textarea data-asc="visual_en" rows="6" placeholder="Pode colar aqui o prompt que você escreveu por fora">${esc(d.visual_en||'')}</textarea><label>🔒 Essência travada (usada nas cenas)</label><textarea data-asc="essencia" maxlength="${ESS_MAX}" rows="3">${esc(d.essencia||'')}</textarea>`;
+    }else{const r=ascResumo(e,d);if(a.prop&&r)h+=`<div class="card">${r}</div>`}
+    if(!a.prop&&e!=='imagem')h+=`<p class="hint">${ASC_ETAPAS[e].pede}</p>`;
+    h+=`<textarea id="ascin" rows="3" placeholder="${a.prop?'O que quer mudar?':'Escreva aqui…'}">${esc(a.texto||'')}</textarea>`
+      +`<div class="row"><button class="btn pri" data-act="ascEnviarTexto">${a.prop?'✏️ Ajustar':'➤ Enviar'}</button>`
+      +(a.prop||e==='imagem'?`<button class="btn pri" data-act="ascOk">✅ Concordo</button>`:'')
+      +(a.etapas.length>1&&e!=='conceito'&&e!=='imagem'?`<button class="btn sm" data-act="ascPular">Pular etapa</button>`:'')+`</div>`;
+  }else{
+    h+=`<h3 class="lh">Revisão final</h3><div class="card">${d.retrato?`<div class="nh">${avatar(d.retrato,d.nome)}<b>${esc(d.nome||'')}</b></div>`:''}${a.etapas.filter(x=>x!=='visual'&&x!=='imagem').map(x=>ascResumo(x,d)).join('<hr>')}${d.essencia?`<div><b>🔒 Essência:</b> ${esc(d.essencia)}</div>`:''}</div>`
+      +`<p class="hint">Nada foi salvo na ficha ainda.</p><div class="row"><button class="btn pri" data-act="ascSalvar" style="width:100%">💾 Salvar na ficha</button></div>`;
+  }
+  h+=`<div class="row">${a.i>0?'<button class="btn sm" data-act="ascVoltar">← Etapa anterior</button>':''}<button class="btn sm" data-act="ascApagar">🗑️ Descartar</button></div>`;
+  b.innerHTML=h;hydrate(b);
+}
+
+/* ---- conversa ---- */
+function ascContexto(a){
+  const d=clone(a.dados);delete d.retrato;
+  return `AMBIENTAÇÃO: ${cortar(G.studio.lore,1500)||'(livre)'}\nPREMISSA: ${cortar(G.studio.premise,600)||'—'}\nPERFIL DE REALIDADE: ${REAL[G.studio.reality]}\n`
+    +(a.tipo==='item'||a.tipo==='hab'?`PERSONAGEM QUE VAI RECEBER: ${G.char.nome||'—'} (nível ${G.char.nivel}${G.char.classe?', '+G.char.classe:''}); habilidades: ${G.char.habilidades.map(h=>h.nome).join(', ')||'—'}; itens: ${G.char.inventario.map(i=>i.nome).join(', ')||'—'}\n`:`FICHA EM CONSTRUÇÃO (${ASC_TIPOS[a.tipo]}): ${cortar(JSON.stringify(d),5000)}\n`)
+    +`CONVERSA RECENTE:\n${a.msgs.slice(-8).map(m=>(m.r==='u'?'Jogador: ':'Você: ')+m.t).join('\n')||'—'}`;
+}
+/* aplica a proposta da IA no rascunho; devolve um aviso quando precisa ajustar */
+function ascAplicar(a,e,j){
+  const d=a.dados,txt=k=>{if(typeof j[k]==='string'&&j[k].trim())d[k]=j[k].trim()};
+  if(e==='conceito'){['nome','classe','papel','descricao_pt','personalidade','motivacao_ou_trauma','estado_emocional'].forEach(txt);if(j.falas)d.falas=Array.isArray(j.falas)?j.falas.join('\n'):String(j.falas);d.nome=trimNome(d.nome)}
+  else if(e==='visual'||e==='imagem'){
+    txt('visual_en');
+    if(typeof j.essencia==='string'&&j.essencia.trim()){let s=j.essencia.trim();if(s.length>ESS_MAX)s=s.slice(0,ESS_MAX).replace(/,[^,]*$/,'');d.essencia=s}
+  }else if(e==='atributos'){
+    if(!j.atributos_base)return '';
+    const x={};ATRS.forEach(k=>x[k]=clamp(int(j.atributos_base[k],10),1,99));
+    d.atributos_base=dentroPB(x)?x:ajustarPointBuy(x);
+    return dentroPB(x)?'':'Ajustei os números para as regras do nível 1 (point buy).';
+  }else if(e==='habilidades'){if(Array.isArray(j.habilidades))d.habilidades=normHabs(j.habilidades).slice(0,8)}
+  else if(e==='itens'){if(Array.isArray(j.inventario))d.inventario=j.inventario.map(normalizeItem).filter(Boolean).slice(0,10)}
+  else if(e==='item'){const it=normalizeItem(Object.assign({},d,j));if(it&&String(j.nome||d.nome||'').trim())Object.assign(d,it)}
+  else if(e==='hab'){if(String(j.nome||d.nome||'').trim())Object.assign(d,normalizeHab(Object.assign({},d,j)))}
+  return '';
+}
+function ascTemProposta(e,d){
+  if(e==='conceito')return !!(d.nome&&d.descricao_pt);
+  if(e==='visual')return !!(d.visual_en||d.essencia);
+  if(e==='atributos')return !!d.atributos_base;
+  if(e==='habilidades')return Array.isArray(d.habilidades);
+  if(e==='itens')return Array.isArray(d.inventario);
+  return !!d.nome;
+}
+async function ascFalar(){
+  const a=ascLer();if(!a||busyGuard())return;
+  const texto=String(a.texto||'').trim();if(!texto){toast('Escreva o que você imagina');return}
+  const e=a.etapas[a.i],esquema=e==='conceito'?ASC_PEDIDO[a.tipo]:e==='imagem'?ASC_PEDIDO.visual:ASC_PEDIDO[e];
+  const sys=`Você é o ASSISTENTE DE CRIAÇÃO de um RPG narrativo. Conversa em português do Brasil, curta e direta, e constrói a ficha junto com o jogador, uma etapa por vez. Etapa atual: ${ASC_ETAPAS[e].n}.
+REGRAS: siga os detalhes que o jogador deu, sem contrariá-los; complete o que faltar; em ajustes, mude só o que foi pedido e devolva a etapa COMPLETA (listas inteiras); poder coerente com nível 1 e com a realidade (modificadores de item entre -2 e +3); personagens são sempre adultos.
+Em "fala", diga em 1 a 3 frases o que montou e pergunte se ele concorda ou o que quer mudar.
+Devolva SOMENTE JSON: {"fala":"","dados":{${esquema}}}`;
+  UI.run=true;setBusy('✨ Assistente pensando…');
+  try{
+    const j=await geminiJson({parts:[{text:`${ascContexto(a)}\n\nPEDIDO DO JOGADOR: ${texto.slice(0,6000)}`}],system:sys,temp:0.7,think:0});
+    if(ASC!==a)return;
+    const aviso=ascAplicar(a,e,j&&j.dados||{});
+    a.msgs.push({r:'u',t:texto.slice(0,1500)},{r:'a',t:[String(j.fala||'Pronto. Concorda?').slice(0,800),aviso].filter(Boolean).join(' ')});
+    a.msgs=a.msgs.slice(-20);a.texto='';if(e!=='imagem')a.prop=ascTemProposta(e,a.dados);ascGravar();
+  }catch(err){uiAlert(err.message||String(err))}
+  finally{UI.run=false;setBusy('');renderAsc()}
+}
+function ascIr(a,i){
+  a.i=i;a.texto='';
+  if(i>=a.etapas.length)a.etapas=[...a.etapas,'revisao'];
+  const e=a.etapas[a.i];
+  a.prop=e!=='revisao'&&e!=='imagem'&&(a.voltou||e==='visual')&&ascTemProposta(e,a.dados);
+  ascGravar();renderAsc();const s=$('#sh-asc .sb');if(s)s.scrollTop=s.scrollHeight;
+}
+function ascAvancar(){
+  const a=ascLer();if(!a)return;
+  const e=a.etapas[a.i];
+  a.etapas=a.etapas.filter(x=>x!=='revisao');
+  a.msgs.push({r:'a',t:`✅ ${ASC_ETAPAS[e].n}: aprovado.`});
+  ascIr(a,a.i+1);
+}
+async function ascGerarImagem(){
+  const a=ascLer();if(!a||busyGuard())return;
+  const d=a.dados;if(!String(d.visual_en||'').trim()){uiAlert('Falta o prompt completo.');return}
+  UI.run=true;
+  try{
+    const res=await cascade(`${estiloArte()}, character portrait, three-quarter body, simple background, ${d.visual_en}`.slice(0,2000),Math.floor(Math.random()*3),setBusy);
+    const id=await Img.put(await resizeBlob(res.blob,768,'image/jpeg',0.88),{historia:a.sid,tipo:a.tipo==='npc'?'npc':'personagem',nome:d.nome||ASC_TIPOS[a.tipo],gal:false});
+    if(ASC!==a){await Img.del(id);return}
+    const velho=d.retrato;d.retrato=id;ascGravar();await ascSoltarImagem(velho);
+  }catch(e){await uiAlert(e.message||String(e))}
+  finally{UI.run=false;setBusy('');renderAsc()}
+}
+
+/* ---- salvar na ficha ---- */
+async function ascSalvar(){
+  const a=ascLer();if(!a||busyGuard())return;
+  const d=a.dados,aprovou=e=>a.etapas.includes(e);
+  if(!String(d.nome||'').trim()){uiAlert('Falta o nome. Volte à primeira etapa.');return}
+  if(a.tipo==='item'){
+    const it=normalizeItem(Object.assign({},d,{id:uid()}));
+    mudarChar(c=>upsert(c.inventario,it,'id'));emSnaps(s=>upsert(s.char.inventario,it,'id'));
+  }else if(a.tipo==='hab'){
+    const h=normalizeHab(d);
+    if(G.char.habilidades.some(x=>norm(x.nome)===norm(h.nome))){uiAlert('Já existe uma habilidade com esse nome.');return}
+    G.char.habilidades.push(h);emSnaps(s=>upsert(s.char.habilidades,h,'nome'));
+  }else if(a.tipo==='char'){
+    const c=G.char,campos=['nome','classe','descricao_pt','visual_en','essencia','retrato'];
+    campos.forEach(k=>{if(d[k])c[k]=d[k]});
+    mirrorChar(...campos);
+    if(aprovou('atributos')&&!ascComecou()){
+      if(d.atributos_base){c.atributos_base=clone(d.atributos_base);c.auto_recursos=true;autoRecursos(c)}
+      if(Array.isArray(d.habilidades))c.habilidades=normHabs(d.habilidades);
+      if(Array.isArray(d.inventario))c.inventario=d.inventario.map(normalizeItem).filter(Boolean);
+      const t=calcularStatusTotais(c);c.hp=t.hp_max;c.mp=t.mp_max;
+    }
+  }else if(a.npcId){
+    const n=G.npcs.find(x=>x.id===a.npcId);if(!n){uiAlert('Esse NPC não existe mais.');return}
+    ['visual_en','essencia','retrato'].forEach(k=>{if(d[k])n[k]=d[k]});n.manual=true;emSnaps(s=>upsert(s.npcs,n,'id'));
+  }else{
+    if(G.npcs.some(x=>norm(x.nome)===norm(d.nome))){uiAlert('Já existe um NPC com esse nome. Volte à primeira etapa e mude o nome.');return}
+    const n=normalizeNpc(Object.assign({},d,{id:uid(),manual:true,presente_na_cena:true,nivel:1,auto_recursos:true}));
+    const t=calcularStatusTotais(n);n.hp=t.hp_max;n.mp=t.mp_max;
+    upsert(G.npcs,n,'id');emSnaps(s=>upsert(s.npcs,n,'id'));
+  }
+  if(d.retrato)Img.update(d.retrato,{gal:true});
+  ASC=null;ascGravar();save(true);closeSheet('asc',true);refreshChar();
+  toast(`${d.nome} salvo na ficha`);
+}
+document.addEventListener('input',e=>{
+  const el=e.target;if(!ASC)return;
+  if(el.id==='ascin'){ASC.texto=el.value;ascGravar()}
+  else if(el.dataset&&el.dataset.asc){ASC.dados[el.dataset.asc]=el.value;ascGravar()}
+});
+$('#ascfile').addEventListener('change',async ev=>{
+  const f=ev.target.files[0];ev.target.value='';const a=ascLer();if(!f||!a)return;
+  try{
+    const id=await Img.put(await resizeBlob(f,1024,'image/jpeg',0.9),{historia:a.sid,tipo:a.tipo==='npc'?'npc':'personagem',nome:a.dados.nome||ASC_TIPOS[a.tipo],gal:false});
+    const velho=a.dados.retrato;a.dados.retrato=id;ascGravar();await ascSoltarImagem(velho);renderAsc();
+  }catch(e){uiAlert('Não consegui ler essa imagem.')}
+});
+const A53={
+  asc:b=>abrirAssistente(b.dataset.tipo,b.dataset.id||''),
+  ascEnviarTexto:()=>ascFalar(),
+  ascOk:()=>ascAvancar(),
+  ascPular:()=>{const a=ascLer();if(!a)return;const e=a.etapas[a.i],orig=ascNovo(a.tipo,a.npcId).dados,k={atributos:'atributos_base',habilidades:'habilidades',itens:'inventario'}[e];
+    a.etapas=a.etapas.filter(x=>x!=='revisao');if(k){if(orig[k])a.dados[k]=orig[k];else delete a.dados[k]}ascIr(a,a.i+1)},
+  ascVoltar:()=>{const a=ascLer();if(!a||a.i<1)return;a.voltou=true;a.etapas=a.etapas.filter(x=>x!=='revisao');ascIr(a,a.i-1)},
+  ascApagar:async()=>{if(!(await uiConfirm('Descartar esta criação? Nada dela vai para a ficha.','Descartar')))return;await ascDescartar();closeSheet('asc',true)},
+  ascGerar:()=>ascGerarImagem(),
+  ascCopiar:async()=>{const a=ascLer(),t=a&&String(a.dados.visual_en||'').trim();if(!t){toast('Campo vazio');return}toast(await copyText(t)?'Prompt copiado!':'Não consegui copiar')},
+  ascEnviar:()=>$('#ascfile').click(),
+  ascSalvar:()=>ascSalvar()
+};
+Object.assign(A,A53);
 
 /* ================= BOOT ================= */
 saveCfg();applyFs();fillCfg();fillStudio();renderAll();autoSize();checkKey();

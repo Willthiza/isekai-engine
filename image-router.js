@@ -55,7 +55,7 @@ async function enginePuter(prompt, sig) {
   try {
     if (!window.puter) await loadScript('https://js.puter.com/v2/');
     if (!window.puter || !puter.ai || !puter.ai.txt2img) throw new Error('Puter indisponível');
-    const p = prompt.slice(0, 1000); let im;
+    const p = prompt.slice(0, 2000); let im;
     try { im = await puter.ai.txt2img(p, { model: PUTER_MODEL, width: 512, height: 768, steps: 4 }); }
     catch (e) { if (erroSaldo(e)) throw e; im = await puter.ai.txt2img(p, { model: PUTER_MODEL }); }
     const r = await fetch(im.src, { signal: sig });
@@ -70,7 +70,7 @@ async function enginePuter(prompt, sig) {
 const enginePoll = model => async (prompt, sig) => {
   const gap = lastPoll + POLL_GAP - Date.now(); if (gap > 0) await sleep(gap);
   lastPoll = Date.now();
-  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 1200))}?model=${model}&width=768&height=1024&nologo=true&seed=${Math.floor(Math.random() * 1e9)}`;
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 2000))}?model=${model}&width=768&height=1024&nologo=true&seed=${Math.floor(Math.random() * 1e9)}`;
   const r = await fetch(url, { signal: sig });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return { blob: await r.blob() };
@@ -79,7 +79,7 @@ const enginePoll = model => async (prompt, sig) => {
 /* 2b) Pollinations com chave (endereço atual) — consome Pollen */
 async function enginePollKey(prompt, sig) {
   const tk = rKey('pollKey'); if (!tk) throw new Error('sem chave Pollinations');
-  const r = await fetch(`https://gen.pollinations.ai/image/${encodeURIComponent(prompt.slice(0, 1200))}?model=${encodeURIComponent('black-forest-labs/flux.1-schnell')}&width=768&height=1024&seed=${Math.floor(Math.random() * 1e9)}`, { signal: sig, headers: { Authorization: 'Bearer ' + tk } });
+  const r = await fetch(`https://gen.pollinations.ai/image/${encodeURIComponent(prompt.slice(0, 2000))}?model=${encodeURIComponent('black-forest-labs/flux.1-schnell')}&width=768&height=1024&seed=${Math.floor(Math.random() * 1e9)}`, { signal: sig, headers: { Authorization: 'Bearer ' + tk } });
   if (!r.ok) throw new Error('Pollinations HTTP ' + r.status);
   return { blob: await r.blob() };
 }
@@ -97,7 +97,7 @@ async function engineHF(prompt, sig) {
   const r = await fetch('https://router.huggingface.co/hf-inference/models/' + model, {
     method: 'POST', signal: sig,
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk, Accept: 'image/png' },
-    body: JSON.stringify({ inputs: prompt.slice(0, 1000) })
+    body: JSON.stringify({ inputs: prompt.slice(0, 2000) })
   });
   if (!r.ok) throw new Error('HF HTTP ' + r.status);
   return { blob: await r.blob() };
@@ -109,7 +109,7 @@ async function engineTogether(prompt, sig) {
   const r = await fetch('https://api.together.xyz/v1/images/generations', {
     method: 'POST', signal: sig,
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
-    body: JSON.stringify({ model: (C.togImgModel || 'black-forest-labs/FLUX.1-schnell-Free').trim(), prompt: prompt.slice(0, 1000), width: 768, height: 1024, steps: 4, n: 1, response_format: 'b64_json' })
+    body: JSON.stringify({ model: (C.togImgModel || 'black-forest-labs/FLUX.1-schnell-Free').trim(), prompt: prompt.slice(0, 2000), width: 768, height: 1024, steps: 4, n: 1, response_format: 'b64_json' })
   });
   if (!r.ok) throw new Error('Together HTTP ' + r.status);
   const j = await r.json(), d = j.data && j.data[0];
@@ -125,7 +125,7 @@ async function engineRunware(prompt, sig) {
   const r = await fetch('https://api.runware.ai/v1', {
     method: 'POST', signal: sig,
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk },
-    body: JSON.stringify([{ taskType: 'imageInference', taskUUID: crypto.randomUUID(), model: (C.rwModel || 'runware:100@1').trim(), positivePrompt: prompt.slice(0, 1000), width: 640, height: 896, steps: 4, numberResults: 1, outputType: 'URL', outputFormat: 'JPG' }])
+    body: JSON.stringify([{ taskType: 'imageInference', taskUUID: crypto.randomUUID(), model: (C.rwModel || 'runware:100@1').trim(), positivePrompt: prompt.slice(0, 2000), width: 640, height: 896, steps: 4, numberResults: 1, outputType: 'URL', outputFormat: 'JPG' }])
   });
   if (!r.ok) throw new Error('Runware HTTP ' + r.status);
   const j = await r.json(), d = j.data && j.data[0];
@@ -141,7 +141,7 @@ async function engineHorde(prompt, sig) {
   const pedir = models => fetch(B + '/async', {
     method: 'POST', headers: H, signal: sig,
     body: JSON.stringify({
-      prompt: prompt.slice(0, 900) + ' ### blurry, ' + (estiloNaoAnime() ? '' : '3d render, photorealistic, ') + 'text, watermark, deformed hands, extra limbs',
+      prompt: prompt.slice(0, 2000) + ' ### blurry, ' + (estiloNaoAnime() ? '' : '3d render, photorealistic, ') + 'text, watermark, deformed hands, extra limbs',
       params: { width: 512, height: 768, steps: 24, n: 1, sampler_name: 'k_euler_a', cfg_scale: 7 },
       models, nsfw: false, censor_nsfw: true, r2: true, slow_workers: true
     })

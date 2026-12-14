@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Isekai Engine V4.11.2</title>
+<title>Isekai Engine V4.13.0</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -53,7 +53,7 @@
 <div id="app">
   <div class="top">
     <div class="hdr">
-      <div class="ht"><h1>Isekai Engine <small>V4.11.2</small></h1><div class="sub" id="sub"></div></div>
+      <div class="ht"><h1>Isekai Engine <small>V4.13.0</small></h1><div class="sub" id="sub"></div></div>
       <button class="ib" data-act="fs" data-d="-1" aria-label="Diminuir fonte">A−</button>
       <button class="ib" data-act="fs" data-d="1" aria-label="Aumentar fonte">A+</button>
     </div>
@@ -453,6 +453,13 @@
 <div class="sheet" id="sh-salvar">
   <div class="sh"><h2>💾 Salvar personagem</h2><button class="ib" data-act="closeSheet" data-sh="salvar">✕</button></div>
   <div class="sb" id="salvarbody"></div>
+</div>
+
+<!-- ASSISTENTE DE CRIAÇÃO -->
+<div class="sheet" id="sh-asc">
+  <div class="sh"><h2>✨ Assistente de criação</h2><button class="ib" data-act="closeSheet" data-sh="asc">✕</button></div>
+  <div class="sb" id="ascbody"></div>
+  <input type="file" id="ascfile" accept="image/*" hidden>
 </div>
 
 <!-- EXPORTAR / PUBLICAR -->

@@ -279,3 +279,7 @@ code{background:#0b0d11;border:1px solid var(--line);border-radius:.3rem;padding
 .lockd{border-style:dashed;opacity:.7}.tag.live{border-color:var(--ok);color:var(--ok)}.cdxq{width:100%;margin:.4rem 0}.cdxe{margin:.3rem 0}
 .card.grp{border-left:4px solid var(--acc)}.grprow{margin:-.2rem 0 .8rem}.mcols{display:flex;gap:.5rem;overflow-x:auto;padding-bottom:.4rem}.mcol{min-width:210px;flex:1;font-size:.82rem}.mcol div{margin:.15rem 0;overflow-wrap:anywhere}
 .card .btn[disabled]{opacity:.5}
+
+/* V4.13 · conversa do assistente */
+.ascm{background:var(--panel);border:1px solid var(--line);border-radius:.8rem;padding:.5rem .7rem;margin:.35rem 2rem .35rem 0;font-size:.9rem;line-height:1.45;white-space:pre-wrap}
+.ascm.u{margin:.35rem 0 .35rem 2rem;opacity:.8;text-align:right}
