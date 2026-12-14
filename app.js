@@ -1,4 +1,4 @@
-/* Isekai Engine v4.10.0 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
+/* Isekai Engine v4.11.0 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
 'use strict';
 /* ================= UTIL ================= */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -425,8 +425,11 @@ function normCiclos(a){
 function normIni(i){
   i=i&&typeof i==='object'?i:{};const af={};
   if(i.af&&typeof i.af==='object')Object.keys(i.af).slice(0,100).forEach(k=>{af[String(k)]=Math.max(-100,Math.min(100,parseInt(i.af[k])||0))});
-  return {af,pres:(Array.isArray(i.pres)?i.pres:[]).map(String).slice(0,30),local:String(i.local||'').slice(0,120)};
+  return {af,pres:(Array.isArray(i.pres)?i.pres:[]).map(String).slice(0,30),local:String(i.local||'').slice(0,120),kit:normKit(i.kit)};
 }
+/* V4.11: como o personagem era na criação (usado ao salvar em Meus Personagens) */
+function normKit(k){return k&&typeof k==='object'&&k.atributos_base&&typeof k.atributos_base==='object'?JSON.parse(JSON.stringify(k)):null}
+function capturarKit(c){return normKit({nome:c.nome,atributos_base:c.atributos_base,hp_max:c.hp_max,mp_max:c.mp_max,auto_recursos:c.auto_recursos,classe:c.classe,modo_isekai:c.modo_isekai,habilidades:c.habilidades,inventario:c.inventario})}
 /* ---- V4.10: Mundo Unificado (só funções içadas) ---- */
 function normUnif(u){
   if(!u||typeof u!=='object')return null;
@@ -1144,13 +1147,14 @@ async function callNarrator(um,before,br,bus,juiz,codex,final,evento){
 }
 
 /* ================= GUIA & MENTOR ================= */
-function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.10.0, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
+function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.11.0, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
 
 ${OPERADORES}
 
 O QUE O APP FAZ (use para tirar dúvidas):
 - 📚 Histórias: lista com este Guia fixo no topo (não pode ser excluído, só reiniciado) e as campanhas do jogador, que podem ser renomeadas, excluídas, exportadas em .json ou em 📖 Novel (.txt, com opção de polir como capítulo com IA). ➕ Nova história em branco cria uma nova. 📥 Importar de Outro App traz uma história de outra plataforma (texto colado, arquivo .txt/.md ou link público) e a IA estrutura uma campanha pronta.
 - ✨ Novidades 4.2: no 📖 Estúdio há Regras de narração, Lembrete da IA, Eventos com gatilho, Atributos personalizados (até 5, com faixas) e Sugestões de resposta em botões; NPCs têm Exemplos de fala; em 👥 Ficha → 🖼️ Galeria, toque numa imagem e em 🎯 Referência para o Diretor de Arte seguir o estilo, personagens e cenários.
+- 🎭 Novidades 4.11 (Meus Personagens): em 👥 Ficha há 💾 Salvar personagem, que guarda sempre no nível 1, sem XP, com os itens e habilidades da criação (há uma tela para conferir). Em 🎭 Meus Personagens (na Ficha ou em 📚 Histórias) dá para começar uma nova história com ele, usá-lo numa história ainda não publicada, renomear, duplicar, excluir, exportar e importar JSON (inclusive do Isekai Zero). Nível e XP acumulados só continuam no NG+.
 - 🌐 Novidades 4.10 (Mundo Unificado): com 2 partidas iniciadas e uma vaga livre, a lista de histórias oferece 🌐 Mundo Unificado. Você escolhe o estilo (Canon único ou Multiverso) e qual personagem será o protagonista (a ficha dele não muda); a IA compara as partidas, mostra o resumo lado a lado e sugere como mesclar cada diferença (NPCs, facções, lore, missões). Em cada uma você escolhe a Partida 01, a 02, Coexistir, a sugestão da IA ou Ignorar, e pode editar a ambientação antes de criar. O mundo novo ocupa uma vaga, nasce como rascunho para publicar a Cena 1 e não altera as partidas originais.\n- ⭐ Novidades 4.9 (NG+, Modo Videogame): em histórias com FINAL (não no Sandbox), depois de alcançar um final dá para iniciar o NG+ (na carta do final, no banner ou em 📖 Estúdio): o mundo, o Livro de Lore e o Códice continuam, o personagem segue evoluindo (nível, XP, atributos, itens e habilidades), a dificuldade sobe um degrau e nunca mais pode baixar, inimigos voltam mais fortes e a XP rende mais. Relações com NPCs e facções recomeçam e se formam de forma orgânica. O protagonista pode ter eco do ciclo anterior (déjà-vu ou lembrança nítida, a sua escolha) e a IA prepara em segredo viradas pontuais que mudam detalhes da história; o 📚 Códice mostra as viradas só depois que aparecem.\n- 🎮 Novidades 4.8: cada história pode ter até 3 PARTIDAS (➕ Nova partida, na lista de histórias): o mundo é copiado e a partida nova começa do zero com o modo, a dificuldade e a agência que você escolher, sem tocar nas outras. A lista mostra "01 · título · modo · dificuldade · NG+ · capítulos" e, com 2 ou mais partidas, o 📚 Códice Mestre compara lado a lado NPCs, facções, missões, inimigos, finais e lore das partidas, destacando o que diverge.\n- 📚 Novidades 4.7: a aba 📚 Códice (na 👥 Ficha) junta Missões, Conquistas, Lore, Facções, Bestiário e Regras numa lista com filtros e busca; entradas ainda não descobertas aparecem como 🔒 ???, as que a IA atualiza ganham o selo AO VIVO e cada uma mostra o custo estimado em tokens. No 📖 Estúdio dá para ligar o Quest Log (missões) e a Reputação de facções (opcionais, sem chamada extra) e escolher se o Códice oculta ou mostra o que não foi descoberto. A IA só registra o que o mundo ofereceu e nunca aplica recompensas ou decide por você.\n- 🐺 Novidades 4.6: todo NPC tem categoria (Inimigo, Aliado ou Neutro). Inimigos novos ganham sozinhos uma ficha de combate (nível, atributos, HP, ataques, habilidades, fraquezas, tática e saque) escalada pelo seu nível e pela dificuldade, e aparecem na aba 🐺 Bestiário (agrupados por espécie, com barra de HP, 💀 derrotados e 🎁 saque que só vai para a mochila quando você toca em Pegar). Fichas e NPCs agora têm versão (v1, v2…) e um 📜 histórico do que mudou. Dá para desligar em 📖 Estúdio → Bestiário.\n- 🌡️ Novidades 4.5: no 📖 Estúdio, a Temperatura da história (desligada por padrão) mede a tensão de cada cena (0–10) e, conforme o ritmo escolhido (Contemplativo, Equilibrado ou Intenso), sugere ao narrador um ENCONTRO (nos modos RPG/D&D, com mais oponentes em dificuldades altas), uma VIRADA DE TOM (no modo narrativo) ou um RESPIRO depois de muita tensão; em 🧠 Memória você vê o termômetro e pode pedir 🔥 Esquentar ou 🌿 Respiro para o próximo turno. Nada disso fala ou age pelo seu personagem e o jogador pode recusar o que surgir.\n- 🧩 Novidades 4.4: o que você marca com **negrito** agora também vira RASCUNHO automático (NPC na aba 👥, ou item/habilidade/lugar/facção/conceito no Livro de Lore em 🧠 Memória), com o cartão 🧩 Rascunhos criados sob a cena (↩️ Desfazer) e 🟡 até você tocar em ✅ Manter; a crônica agora é dividida em CAPÍTULOS (título, resumo e frase curta, editáveis) e o Livro de Lore é atualizado a cada capítulo; só as entradas relevantes à cena vão para a IA. Dois seletores no 📖 Estúdio ligam ou desligam: Rascunhos automáticos e Memória em capítulos. Nada altera a ficha do personagem sem o seu toque (🎒 Pôr na mochila, ✨ Ensinar ao personagem) e a Agência do Protagonista continua valendo.
 - 🧭 Novidades 4.3: no 📖 Estúdio há o Assistente de criação (conversa em que Cérebro, Narrador e Coração sugerem Keyword Book, regras, lembrete, gatilhos, enredo, premissa, Cena 1, NPCs, eventos, atributos e finais, e você aplica cada sugestão com um toque); ✨ Sugerir com IA na Ambientação agora acrescenta sem apagar o seu texto; ➕ Nova história em branco sempre cria uma história limpa e os rascunhos têm o botão 📖 Continuar no Estúdio; no Modo Creator há ⬇️ Importar história completa da campanha ativa.
 - 🏁 Novidades 4.1 (no 📖 Estúdio): Modo de Finalização (Sandbox, História com Fim ou Pós-Jogo) e Dificuldade 1.0x a 4.0x (também no topo da 👥 Ficha); cadastro de Finais com raridade N/R/SR/SSR, verificados a partir do turno mínimo e a cada 5 turnos no modo História com Fim; Gatilhos por status (até 4, ex.: HP < 30%: fica irritadiço); Cenários de início alternativos.
@@ -1375,9 +1379,9 @@ Devolva SOMENTE JSON puro: {"nome":"","descricao_pt":"aparência em português",
     if(!c.nome&&j.nome)c.nome=String(j.nome).trim();
     if(j.descricao_pt&&(!soVazios||!c.descricao_pt))c.descricao_pt=String(j.descricao_pt);
     if(j.visual_en&&(!soVazios||!c.visual_en))c.visual_en=String(j.visual_en);
-    if(Array.isArray(j.itens)&&(!soVazios||!c.inventario.length))c.inventario=j.itens.map(normalizeItem).filter(Boolean);
+    if(Array.isArray(j.itens)&&(!soVazios||(!c.inventario.length&&!c.cofre)))c.inventario=j.itens.map(normalizeItem).filter(Boolean);
     const padrao=ATRS.every(k=>c.atributos_base[k]===10);
-    if(j.atributos_base&&c.nivel===1&&(!soVazios||padrao)){c.atributos_base=ajustarPointBuy(j.atributos_base);c.auto_recursos=true;autoRecursos(c)}
+    if(j.atributos_base&&c.nivel===1&&(!soVazios||(padrao&&!c.cofre))){c.atributos_base=ajustarPointBuy(j.atributos_base);c.auto_recursos=true;autoRecursos(c)}
   });
   mirrorChar('nome','descricao_pt','visual_en','inventario');
   if(!soVazios){const t=calcularStatusTotais(G.char);G.char.hp=t.hp_max;G.char.mp=t.mp_max}
@@ -1423,6 +1427,7 @@ async function publishAdventure(hint){
     const txt=await writeScene1();
     const c=G.char,t=calcularStatusTotais(c);c.hp=t.hp_max;c.mp=t.mp_max;c.xp=0;c.stats={};G.npcs.forEach(n=>n.stats={});G.achievements=[];G.run=(G.run||0)+1;G.arcEnded=null;G.firedEvents=[];G.attrValues={};if(G.studio.endMode==='postgame'&&G.studio.endings.length)G.studio.endMode='campaign';G.pending=null;G.summary='';G.sumN=0;recomecoLimpo();
     G.msgs=[{id:uid(),role:'ai',text:txt,scene1:true,presentes:G.npcs.filter(n=>n.presente_na_cena).map(n=>n.nome)}];anunciarNovaMsg(G.msgs[0]);G.ini=capturarIni();
+    {const ant=backup.ini&&backup.ini.kit,jogada=(backup.msgs||[]).some(m=>m.role==='user');G.ini.kit=ant&&jogada&&norm(ant.nome)===norm(c.nome)?ant:(c.nivel===1?capturarKit(c):null)}
     UI.err=null;UI.show=20;autoTitle();save(true);return true;
   }catch(e){G=backup;await uiAlert('Falha ao publicar: '+(e.message||e));return false}
   finally{UI.run=false;setBusy('');renderAll();fillStudio()}
@@ -1489,7 +1494,7 @@ const relTime=ts=>{if(!ts)return 'nunca';const m=Math.round((Date.now()-ts)/6000
 function renderList(){
   const ids=ordemGrupos();
   let h=`<div class="card pinned ${IDX.active===GUIDE_ID?'act':''}"><span class="tag">📌 fixo</span> <b>${esc(GUIDE_TITLE)}</b>${IDX.active===GUIDE_ID?' <span class="tag">aberto</span>':''}<div class="mut">Tire dúvidas, aprenda os 4 operadores e monte sua campanha. Não consome HP/MP e não pode ser excluído.</div><div class="row"><button class="btn sm pri" data-act="openStory" data-id="${GUIDE_ID}">Abrir</button><button class="btn sm" data-act="resetGuide">🧹 Reiniciar Guia</button></div></div>`;
-  h+=`<div class="row"><button class="btn pri" data-act="newStory" style="width:100%">➕ Nova história em branco</button><button class="btn" data-act="openSheet" data-sh="imp" style="width:100%">📥 Importar de Outro App</button></div><h3 class="lh">Minhas histórias</h3>`;
+  h+=`<div class="row"><button class="btn pri" data-act="newStory" style="width:100%">➕ Nova história em branco</button><button class="btn" data-act="openSheet" data-sh="imp" style="width:100%">📥 Importar de Outro App</button><button class="btn" data-act="openSheet" data-sh="cofre" style="width:100%">🎭 Meus Personagens</button></div><h3 class="lh">Minhas histórias</h3>`;
   h+=ids.length?ids.map(id=>{const m=IDX.meta[id];return `<div class="card ${id===IDX.active?'act':''} ${partidasDe(grupoDe(id)).length>1?'grp':''}"><b>${pnTag(id)}${esc(tituloLista(id))}</b> ${id===IDX.active?'<span class="tag">aberta</span>':''}<div class="mut">${detalheLinha(id)}</div><div class="mut">atualizada há ${relTime(m.upd)}${m.empty?' · rascunho':''}</div><div class="row"><button class="btn sm pri" data-act="openStory" data-id="${id}">Abrir</button>${m.empty?`<button class="btn sm pri" data-act="openDraft" data-id="${id}">📖 Continuar no Estúdio</button>`:''}<button class="btn sm" data-act="renameStory" data-id="${id}">✏️ Renomear</button><button class="btn sm" data-act="novel" data-id="${id}">📖 Novel</button><button class="btn sm" data-act="exportone" data-id="${id}">⬇️ .json</button><button class="btn sm" data-act="delStory" data-id="${id}">🗑️ Excluir</button></div></div>${rodapeGrupo(id)}`}).join(''):'<p class="mut">Nenhuma história ainda. Toque em ➕ para começar.</p>';
   $('#listbody').innerHTML=h;
 }
@@ -1843,6 +1848,8 @@ function openSheet(id){
   if(id==='wiz')renderWiz();
   if(id==='mestre')renderMestre();
   if(id==='unif')renderUnif();
+  if(id==='cofre')renderCofre();
+  if(id==='salvar')renderSalvar();
   const e=$('#sh-'+id);if(e.classList.contains('open'))return;
   e.classList.add('open');ovOpen(id);
 }
@@ -1926,7 +1933,7 @@ const CFG_EXPORT=['gModel','narr','heart','grModel','orModel','autoRev','audit',
 function exportObj(){
   save(true);
   const cfg={};CFG_EXPORT.forEach(k=>cfg[k]=C[k]);
-  return {app:'isekai-engine',versao:'4.10.0',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',grupo:(IDX.meta[id]||{}).grupo,pn:(IDX.meta[id]||{}).pn,jogo:gameOf(id)}))};
+  return {app:'isekai-engine',versao:'4.11.0',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,cofre:cofreLer(),historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',grupo:(IDX.meta[id]||{}).grupo,pn:(IDX.meta[id]||{}).pn,jogo:gameOf(id)}))};
 }
 function addStoryFrom(h,kind){
   const g=migrate(h.jogo,'story'),id=h.novoId||uid();
@@ -1991,6 +1998,7 @@ let impMode='full';
 async function doImport(txt){
   let o;try{o=JSON.parse(txt)}catch(e){return uiAlert('Arquivo inválido: não é um JSON.')}
   if(!o||typeof o!=='object')return uiAlert('Esse JSON não parece ser um backup da Isekai Engine.');
+  if(ehPersonagemJson(o)){closeSheet('set',true);return importarPersonagem(txt)}
   const singles=[];
   if(Array.isArray(o.stories))o.stories.forEach(s=>{if(s&&typeof s==='object')singles.push(convertLegacyStory(s))});
   else if(o.tipo==='historia'&&o.historia&&o.historia.jogo)singles.push(o.historia);
@@ -2026,7 +2034,9 @@ async function doImport(txt){
   if(!(await uiConfirm('Importar o backup completo substitui TODAS as histórias deste aparelho (inclusive o Guia). Para só adicionar, use "Importar História Única". Continuar?','Substituir tudo')))return;
   clearTimeout(saveT);
   [GUIDE_ID,...IDX.order].forEach(id=>{try{localStorage.removeItem(LS_S+id)}catch(e){}});
-  await Img.clear();
+  const comCofre=Array.isArray(o.cofre);   /* backups antigos não têm a lista: mantém a atual */
+  for(const x of Object.values(Img.meta()))if(comCofre||x.historia!==COFRE_IMG)await Img.del(x.id);
+  if(comCofre){cofreGravar(o.cofre.filter(p=>p&&p.id&&p.char));await unpackImages(o.imagens,COFRE_IMG,COFRE_IMG,false)}
   const idx={active:GUIDE_ID,order:[],meta:{}},used=new Set(),origem=[];
   o.historias.forEach(h=>{
     if(!h||!h.jogo||typeof h.jogo!=='object')return;
@@ -2089,13 +2099,13 @@ const A={
   testconn:()=>testConnection(),
   export:async()=>{
     const o=exportObj();setBusy('Empacotando imagens…');
-    try{o.imagens=await packImages([GUIDE_ID,...IDX.order])}finally{setBusy('')}
+    try{o.imagens=await packImages([GUIDE_ID,...IDX.order,COFRE_IMG])}finally{setBusy('')}
     const r=await deliverFile(new Blob([JSON.stringify(o)],{type:'application/json'}),`isekai-engine-backup-${new Date().toISOString().slice(0,10)}.json`);
     if(r!=='cancelado')toast('Backup '+r);
   },
   exportone:async b=>{
     const id=b.dataset.id,g=gameOf(id),t=(IDX.meta[id]||{}).title||'historia';
-    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.10.0',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
+    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.11.0',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
     if(r!=='cancelado')toast('História '+r);
   },
   copyjson:async()=>{const ok=await copyText(JSON.stringify(exportObj()));toast(ok?'JSON copiado!':'Não foi possível copiar')},
@@ -2103,10 +2113,10 @@ const A={
   importone:()=>{impMode='one';$('#impfile').click()},
   wipe:async()=>{
     if(busyGuard())return;
-    if(!(await uiConfirm('Apagar TODAS as histórias deste aparelho e reiniciar o Guia? (as chaves de API são mantidas)','Apagar tudo')))return;
+    if(!(await uiConfirm('Apagar TODAS as histórias deste aparelho e reiniciar o Guia? (as chaves de API e os 🎭 Meus Personagens são mantidos)','Apagar tudo')))return;
     clearTimeout(saveT);
     [GUIDE_ID,...IDX.order].forEach(id=>{try{localStorage.removeItem(LS_S+id)}catch(e){}});
-    IDX={active:GUIDE_ID,order:[],meta:{[GUIDE_ID]:{title:GUIDE_TITLE,upd:0}}};G=newGame('guide');persistIdx();await Img.clear();
+    IDX={active:GUIDE_ID,order:[],meta:{[GUIDE_ID]:{title:GUIDE_TITLE,upd:0}}};G=newGame('guide');persistIdx();for(const x of Object.values(Img.meta()))if(x.historia!==COFRE_IMG)await Img.del(x.id);
     closeSheet('set',true);afterSwitch();
   },
   roll:b=>doRoll(parseInt(b.dataset.d)),
@@ -2237,7 +2247,7 @@ async function migrateImages(){
 }
 async function gcImages(){
   save(true);
-  let all='';for(const sid of [GUIDE_ID,...IDX.order])all+=localStorage.getItem(LS_S+sid)||'';
+  let all=localStorage.getItem(LS_COFRE)||'';for(const sid of [GUIDE_ID,...IDX.order])all+=localStorage.getItem(LS_S+sid)||'';
   for(const x of Object.values(Img.meta()))if(!x.gal&&Date.now()-x.created>36e5&&!all.includes(x.id))await Img.del(x.id);
 }
 async function delStoryImages(sid){for(const x of Img.list(sid))await Img.del(x.id)}
@@ -2307,6 +2317,7 @@ function identidadeHTML(){
   return portrait('char',c)+`<label>Nome do Personagem</label><input data-char="nome" value="${esc(c.nome)}" placeholder="Digite o nome do seu personagem..." autocomplete="off">`
    +bilingue('char',c,'data-char')
    +`<div class="row"><button class="btn sm" data-act="aichar">✨ Criar Personagem com IA</button><button class="btn sm pri" data-act="aibuild">✨ Gerar Build Híbrida com IA</button><button class="btn sm" data-act="synergy">💡 Sugerir Sinergias</button></div>`
+   +`<div class="row"><button class="btn sm pri" data-act="cofreSalvar">💾 Salvar personagem</button><button class="btn sm" data-act="openSheet" data-sh="cofre">🎭 Meus Personagens</button></div>`
    +`<div class="row"><button class="btn sm pri" data-cs-act="izCharCopy">📤 Copiar JSON do Isekai Zero</button><button class="btn sm" data-cs-act="izCharSend">🛠️ Enviar ao Modo Creator</button></div>`
    +(UI.syn?`<div class="card"><b>💡 Sinergias</b><div>${formatarTextoNarrativo(UI.syn)}</div></div>`:'');
 }
@@ -3888,6 +3899,7 @@ async function uniCriar(){
   ds.codex=[...new Set(gs.flatMap(({g:o})=>String((o.studio||{}).codex||'').split('\n').map(l=>l.trim()).filter(Boolean)))].join('\n');
   ds.lore=U.lore;ds.plot=U.plot;
   g.char=normalizeChar(clone(pg.char));{const t=calcularStatusTotais(g.char);g.char.hp=t.hp_max;g.char.mp=t.mp_max;g.char.stats={}}
+  if(pg.ini&&pg.ini.kit)g.ini=normIni({kit:pg.ini.kit});
   g.unif=normUnif({fontes:gs.map(x=>x.pn).sort(),estilo:U.estilo,prot:pr.pn});
   const gid=U.gid,P=partidasDe(gid);
   P.forEach(i=>{const mm=IDX.meta[i];if(!mm.grupo)mm.grupo=gid;if(!mm.pn)mm.pn=1});
@@ -3933,6 +3945,249 @@ document.addEventListener('change',e=>{
   const x=(G.livro||[]).find(y=>y.id===ds.lid);if(x&&LIVRO_TIPOS[el.value]){x.tipo=el.value;x.editado=true;save(true);renderMemoria()}
 });
 
+
+/* ================= V4.11 · MEUS PERSONAGENS ================= */
+const LS_COFRE='isekai_engine_v33_cofre',COFRE_IMG='_cofre';
+let impVaga=null;
+function cofreLer(){
+  try{const j=JSON.parse(localStorage.getItem(LS_COFRE)||'[]');return Array.isArray(j)?j.filter(p=>p&&p.id&&p.char):[]}catch(e){return []}
+}
+function cofreGravar(l){
+  try{localStorage.setItem(LS_COFRE,JSON.stringify(l));return true}
+  catch(e){uiAlert('Sem espaço no aparelho para guardar o personagem. Exporte um backup e exclua algo antes.');return false}
+}
+/* formato único do personagem guardado: sempre nível 1, sem XP, histórico ou atributos de história */
+function cofreChar(src){
+  const c=normalizeChar(clone(src));
+  c.nivel=1;c.xp=0;c.stats={};c.ver=1;c.hist=[];delete c.cofre;
+  const t=calcularStatusTotais(c);c.hp=t.hp_max;c.mp=t.mp_max;
+  return c;
+}
+async function copiarImagem(id,historia,gal){
+  if(!id)return '';
+  try{
+    const b=await Img.get(id);if(!b)return '';
+    const x=Img.meta()[id]||{};
+    return await Img.put(b,{historia,tipo:'personagem',nome:x.nome||'Personagem',gal});
+  }catch(e){console.warn('retrato:',e.message);return ''}
+}
+
+/* ---- salvar ---- */
+/* ganhos de atributo dos level ups registrados nas mensagens (histórias sem retrato da criação) */
+function ganhosDeNivel(){
+  const g={};ATRS.forEach(k=>g[k]=0);
+  G.msgs.forEach(m=>{
+    if(!m.levelUp)return;
+    ATRS.forEach(k=>{const r=String(m.levelUp).match(new RegExp('\\b'+ATR_INFO[k][0]+' \\+(\\d+)'));if(r)g[k]+=int(r[1])});
+  });
+  return g;
+}
+/* junta o kit da criação (marcado) com o que veio depois (desmarcado) */
+function montarRascunho(){
+  const c=G.char,kit=G.ini&&G.ini.kit&&(!G.ini.kit.nome||norm(G.ini.kit.nome)===norm(c.nome))?G.ini.kit:null;
+  const jogada=G.msgs.some(m=>m.role==='user')||c.nivel>1||ngCiclo()>0;
+  const ganhos=new Set();
+  if(!kit&&jogada){
+    (c.hist||[]).forEach(h=>{const r=String(h.txt||'').match(/^(?:Recebeu|Pegou saque:)\s+(.+)$/);if(r)ganhos.add(norm(r[1]))});
+    (G.livro||[]).filter(e=>(e.tipo==='item'||e.tipo==='habilidade')&&e.turno>0).forEach(e=>ganhos.add(norm(e.nome)));
+  }
+  const juntar=(doKit,atual)=>{
+    const out=[],tem=n=>out.some(x=>norm(x.v.nome)===norm(n));
+    (doKit||[]).forEach(v=>{if(!tem(v.nome))out.push({v:clone(v),on:true})});
+    (atual||[]).forEach(v=>{if(!tem(v.nome))out.push({v:clone(v),on:kit?false:!ganhos.has(norm(v.nome))})});
+    return out;
+  };
+  let atr;
+  if(kit)atr=clone(kit.atributos_base);
+  else{atr=clone(c.atributos_base);if(c.nivel>1){const g=ganhosDeNivel();ATRS.forEach(k=>atr[k]=Math.max(1,atr[k]-g[k]))}}
+  return {nome:c.nome,atr,kit,jogada,habs:juntar(kit&&kit.habilidades,c.habilidades),itens:juntar(kit&&kit.inventario,c.inventario)};
+}
+function abrirSalvar(){
+  if(!String(G.char.nome||'').trim()){uiAlert('Dê um nome ao personagem antes de salvar.');return}
+  UI.salvar=montarRascunho();openSheet('salvar');
+}
+function renderSalvar(){
+  const R=UI.salvar,b=$('#salvarbody');if(!R||!b)return;
+  const linha=(k,x,i)=>`<label class="chk"><input type="checkbox" data-slv="${k}" data-i="${i}" ${x.on?'checked':''}> ${esc(x.v.nome)}</label>`;
+  const aviso=R.kit?'Já marquei o que o personagem tinha quando a história foi publicada. O que veio depois está desmarcado.'
+    :R.jogada?'Essa história não guardou como o personagem era na criação. Confira os atributos e desmarque o que foi conquistado jogando.':'Confira o que vai junto.';
+  b.innerHTML=`<div class="card">Será salvo no <b>nível 1</b>, sem XP. A história aberta não muda.<p class="hint">${aviso}</p></div>`
+    +`<label>Nome</label><input id="slv-nome" value="${esc(R.nome)}" autocomplete="off">`
+    +`<label>Atributos no nível 1</label><div class="grid g2">${ATRS.map(k=>`<div><label>${ATR_INFO[k][1]}</label><input type="number" inputmode="numeric" min="1" max="99" data-slvatr="${k}" value="${R.atr[k]}"></div>`).join('')}</div>`
+    +`<label>✨ Habilidades</label>${R.habs.map((x,i)=>linha('habs',x,i)).join('')||'<p class="mut">Nenhuma.</p>'}`
+    +`<label>🎒 Itens</label>${R.itens.map((x,i)=>linha('itens',x,i)).join('')||'<p class="mut">Nenhum.</p>'}`
+    +`<div class="row"><button class="btn pri" data-act="cofreGravar" style="width:100%">💾 Salvar em Meus Personagens</button></div>`;
+}
+async function confirmarSalvar(){
+  const R=UI.salvar;if(!R)return;
+  const nome=trimNome(R.nome);if(!nome){uiAlert('Dê um nome ao personagem.');return}
+  if(cofreLer().some(p=>norm(p.char.nome)===norm(nome))&&!(await uiConfirm(`Já existe um personagem chamado "${nome}". Salvar mais um, sem apagar o anterior?`,'Salvar outro')))return;
+  const c=G.char,atr={};ATRS.forEach(k=>atr[k]=clamp(int(R.atr[k],10),1,99));
+  const mesmo=ATRS.every(k=>atr[k]===((R.kit||c).atributos_base[k]));
+  let hp=recursosBase(atr).hp,mp=recursosBase(atr).mp,auto=true;
+  const fonte=R.kit||(c.nivel===1?c:null);
+  if(fonte&&mesmo&&!fonte.auto_recursos){hp=fonte.hp_max;mp=fonte.mp_max;auto=false}
+  const novo=cofreChar({nome,descricao_pt:c.descricao_pt,visual_en:c.visual_en,classe:(R.kit||c).classe,modo_isekai:(R.kit||c).modo_isekai,atributos_base:atr,hp_max:hp,mp_max:mp,auto_recursos:auto,
+    habilidades:R.habs.filter(x=>x.on).map(x=>x.v),inventario:R.itens.filter(x=>x.on).map(x=>x.v)});
+  novo.retrato=await copiarImagem(c.retrato,COFRE_IMG,false);
+  const origem=(IDX.meta[IDX.active]||{}).title||'';
+  if(!cofreGravar([{id:uid(),criado:Date.now(),origem,char:novo},...cofreLer()])){if(novo.retrato)await Img.del(novo.retrato);return}
+  UI.salvar=null;closeSheet('salvar',true);
+  if($('#sh-cofre').classList.contains('open'))renderCofre();
+  toast(`${nome} salvo em 🎭 Meus Personagens`);
+}
+
+/* ---- biblioteca ---- */
+const podeUsarAqui=()=>G.kind!=='guide'&&!G.msgs.length;
+function renderCofre(){
+  const b=$('#cofrebody');if(!b)return;
+  const L=cofreLer();
+  b.innerHTML=`<p class="hint">Personagens guardados no nível 1. Ao usar um deles, a história recebe uma cópia: o que acontecer lá não muda o que está aqui.</p>`
+    +`<div class="row"><button class="btn" data-act="cofreImpFile">📥 Importar arquivo .json</button></div>`
+    +det('cofre-colar','📋 Colar JSON (Isekai Zero)',`<textarea id="cofrejson" placeholder='{"isekaiStatSchema":1, …}'></textarea><div class="row"><button class="btn sm pri" data-act="cofreColar">Importar texto</button></div>`)
+    +(L.length?L.map(p=>{const c=p.char,t=calcularStatusTotais(c),d=`data-id="${esc(p.id)}"`;
+      return `<div class="card"><div class="nh">${avatar(c.retrato,c.nome)}<div><b>${esc(c.nome||'Sem nome')}</b> <span class="tag">Nv 1</span>${c.classe?'<div class="mut">'+esc(c.classe)+'</div>':''}</div></div>`
+        +`<div class="mut">HP ${t.hp_max} · MP ${t.mp_max} · ${ATRS.map(a=>ATR_INFO[a][0]+' '+t[a]).join(' · ')}</div>`
+        +det('cf-'+p.id,`✨ ${c.habilidades.length} habilidade(s) · 🎒 ${c.inventario.length} item(ns)`,
+          `${c.descricao_pt?'<div>'+esc(c.descricao_pt)+'</div>':''}<div><b>Habilidades:</b> ${c.habilidades.map(h=>esc(h.nome)).join(', ')||'—'}</div><div><b>Itens:</b> ${c.inventario.map(i=>esc(i.nome)).join(', ')||'—'}</div>`)
+        +`<div class="row"><button class="btn sm pri" data-act="cofreNova" ${d}>▶️ Nova história</button>${podeUsarAqui()?`<button class="btn sm pri" data-act="cofreAqui" ${d}>📥 Usar nesta história</button>`:''}<button class="btn sm" data-act="cofreRen" ${d}>✏️ Renomear</button><button class="btn sm" data-act="cofreDup" ${d}>⧉ Duplicar</button><button class="btn sm" data-act="cofreExp" ${d}>⬇️ .json</button><button class="btn sm" data-act="cofreDel" ${d}>🗑️ Excluir</button></div></div>`}).join('')
+      :'<p class="mut">Nenhum personagem salvo ainda. Abra 👥 Ficha e toque em 💾 Salvar personagem.</p>');
+  hydrate(b);
+}
+const cofreItem=id=>cofreLer().find(p=>p.id===id);
+async function personagemParaHistoria(p,sid){
+  const c=cofreChar(p.char);c.cofre=p.id;
+  c.retrato=await copiarImagem(p.char.retrato,sid,true);
+  return c;
+}
+async function usarEmNova(id){
+  const p=cofreItem(id);if(!p||busyGuard())return;
+  save(true);
+  const sid=uid(),g=newGame('story');g.char=await personagemParaHistoria(p,sid);
+  try{localStorage.setItem(LS_S+sid,JSON.stringify(g))}catch(e){uiAlert('Sem espaço no aparelho para criar a história.');return}
+  IDX.order.push(sid);IDX.meta[sid]={title:'Nova história',upd:Date.now(),empty:true};IDX.active=sid;G=g;persistIdx();
+  ['cofre','char','list','studio'].forEach(s=>{if($('#sh-'+s).classList.contains('open'))closeSheet(s,true)});
+  afterSwitch();openSheet('studio');
+  toast(`Nova história com ${c_nome(p)}: monte o mundo e publique a Cena 1`);
+}
+const c_nome=p=>p.char.nome||'seu personagem';
+async function usarAqui(id){
+  const p=cofreItem(id);if(!p||busyGuard())return;
+  if(!podeUsarAqui()){uiAlert('Só dá para trocar o personagem de uma história que ainda não começou.');return}
+  const a=G.char;
+  if((a.nome||a.inventario.length||a.habilidades.length)&&!(await uiConfirm(`Trocar o personagem desta história${a.nome?' ("'+a.nome+'")':''} por "${c_nome(p)}"?`,'Trocar')))return;
+  G.char=await personagemParaHistoria(p,IDX.active);
+  if(G.ini)G.ini.kit=null;
+  UI.draft=null;UI.livreAtr=undefined;save(true);closeSheet('cofre',true);refreshChar();
+  toast(`${c_nome(p)} entrou na história no nível 1`);
+}
+async function renomearSalvo(id){
+  const p=cofreItem(id);if(!p)return;
+  const n=trimNome(await uiPrompt('Novo nome do personagem:',p.char.nome)||'');if(!n)return;
+  const L=cofreLer(),x=L.find(y=>y.id===id);x.char.nome=n;cofreGravar(L);renderCofre();
+}
+async function duplicarSalvo(id){
+  const p=cofreItem(id);if(!p)return;
+  const c=clone(p.char);c.nome=trimNome((c.nome||'Personagem')+' (cópia)');c.retrato=await copiarImagem(p.char.retrato,COFRE_IMG,false);
+  cofreGravar([{id:uid(),criado:Date.now(),origem:p.origem,char:c},...cofreLer()]);renderCofre();
+}
+async function excluirSalvo(id){
+  const p=cofreItem(id);if(!p||!(await uiConfirm(`Excluir "${c_nome(p)}" de Meus Personagens? As histórias que usam uma cópia dele não mudam.`,'Excluir')))return;
+  cofreGravar(cofreLer().filter(x=>x.id!==id));
+  if(p.char.retrato)await Img.del(p.char.retrato);
+  renderCofre();
+}
+async function exportarSalvo(id){
+  const p=cofreItem(id);if(!p)return;
+  const o={app:'isekai-engine',tipo:'personagem',versao:'4.11.0',personagem:clone(p.char)};
+  if(p.char.retrato){const b=await Img.get(p.char.retrato);if(b)o.retrato={mime:b.type||'image/jpeg',data:await blobToB64(b)}}
+  const r=await deliverFile(new Blob([JSON.stringify(o)],{type:'application/json'}),`personagem-${(p.char.nome||'sem-nome').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,30)}.json`);
+  if(r!=='cancelado')toast('Personagem '+r);
+}
+
+/* ---- importar ---- */
+const ehPersonagemJson=o=>!!o&&typeof o==='object'&&(o.tipo==='personagem'||!!o.isekaiStatSchema||!!o.paste_schema||(Array.isArray(o.stats)&&(Array.isArray(o.skills)||Array.isArray(o.inventory))));
+/* JSON do Isekai Zero (isekaiStatSchema) -> personagem da Engine, também no nível 1 */
+function charDeIZ(o){
+  const e=o.paste_schema||o,st={};
+  (Array.isArray(e.stats)?e.stats:[]).forEach(s=>{if(s&&s.name!==undefined){const v=Number(s.base);if(!isNaN(v))st[norm(s.name)]=v}});
+  const ap={forca:['str','for','forca','strength'],agilidade:['dex','agi','des','agilidade','destreza'],vigor:['con','vig','vigor','constituicao'],inteligencia:['int','inteligencia'],foco:['wis','foc','sab','foco','sabedoria'],carisma:['cha','car','carisma']};
+  const atr={};ATRS.forEach(k=>{const n=ap[k].find(a=>st[a]!==undefined);atr[k]=clamp(int(n?st[n]:10,10),1,99)});
+  const lerHab=(nome,desc)=>{
+    const L=String(desc||'').split('\n'),h={nome,tipo:'Ativa',custo_mp:0,descricao:L.join('\n')};
+    if(L.length>1&&/^(Ativa|Passiva)\b/.test(L[0])){
+      const meta=L.shift();h.tipo=meta;h.custo_mp=int((meta.match(/(\d+)\s*MP/)||[])[1]);
+      const nm=(meta.match(/Nível mín\.\s*(\d+)/)||[])[1];if(nm)h.nivel_minimo=int(nm);
+      h.descricao=L.join('\n');if(/· Item: /.test(meta))h.doItem=true;
+    }
+    return h;
+  };
+  const itens=(Array.isArray(e.inventory)?e.inventory:[]).map(i=>{
+    if(!i||!i.name)return null;
+    const mods={},habs=[],desc=[];
+    String(i.description||'').split('\n').forEach(l=>{
+      let r;
+      if((r=l.match(/^Modificadores:\s*(.+)$/))){MODK.forEach(k=>{const v=r[1].match(new RegExp(ATR_LBL(k)+' ([+-]\\d+)'));if(v)mods[k]=int(v[1])})}
+      else if((r=l.match(/^Habilidade:\s*(.+?)\s*\((Ativa|Passiva)(?:,\s*(\d+) MP)?\)\s*—\s*(.*)$/)))habs.push({nome:r[1],tipo:r[2],custo_mp:int(r[3]),descricao:r[4]});
+      else desc.push(l);
+    });
+    const q=int(i.quantity,1);
+    return {nome:i.name,descricao:desc.join('\n')+(q>1?` (x${q})`:''),equipado:i.equipped===true,modificadores:mods,habilidades:habs};
+  }).filter(Boolean);
+  const habs=(Array.isArray(e.skills)?e.skills:[]).map(s=>s&&s.name?lerHab(s.name,s.description):null).filter(h=>h&&!h.doItem);
+  let nome=o.name||'',classe='';const resto=[];
+  String(e.custom||'').split('\n').forEach(l=>{
+    const r=l.match(/^-\s*Identidade:\s*(.+?)(?:\s*\((.*)\))?\.?\s*$/);
+    if(r){if(!nome&&r[1]!=='—')nome=r[1];const cl=(r[2]||'').match(/Classe:\s*([^,)]+)/);if(cl)classe=cl[1].trim();return}
+    if(!/^-?\s*XP atual:|^-?\s*Modo Isekai:/i.test(l)&&l.trim())resto.push(l);
+  });
+  return {nome,classe,descricao_pt:o.appearance||resto.join('\n'),visual_en:o.visual_prompt_en||'',atributos_base:atr,habilidades:habs,inventario:itens,
+    modo_isekai:/Modo Isekai:/i.test(String(e.custom||'')),auto_recursos:true,hp_max:recursosBase(atr).hp,mp_max:recursosBase(atr).mp,_nivel:int(st.lvl,1)};
+}
+async function importarPersonagem(txt){
+  let o;
+  try{o=JSON.parse(String(txt||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,''))}catch(e){return uiAlert('Isso não é um JSON válido.')}
+  if(!ehPersonagemJson(o))return uiAlert('Esse JSON não é de um personagem (Isekai Zero ou Meus Personagens).');
+  let raw,nivel=1;
+  if(o.tipo==='personagem'){
+    if(!o.personagem||typeof o.personagem!=='object')return uiAlert('Arquivo de personagem incompleto.');
+    raw=clone(o.personagem);raw.retrato='';
+  }else{raw=charDeIZ(o);nivel=raw._nivel;delete raw._nivel}
+  if(!String(raw.nome||'').trim()){
+    const n=await uiPrompt('O JSON não traz o nome. Como se chama o personagem?','');
+    if(!n||!n.trim())return;raw.nome=n;
+  }
+  const c=cofreChar(raw);
+  const r=o.retrato;
+  if(r&&r.data&&/^image\//.test(r.mime||'')){try{c.retrato=await Img.put(b64ToBlob(r.data,r.mime),{historia:COFRE_IMG,tipo:'personagem',nome:c.nome,gal:false})}catch(e){console.warn('retrato:',e.message)}}
+  if(!cofreGravar([{id:uid(),criado:Date.now(),origem:'Importado',char:c},...cofreLer()]))return;
+  openSheet('cofre');renderCofre();
+  const t=$('#cofrejson');if(t)t.value='';
+  if(o.tipo!=='personagem')uiAlert(`${c.nome} importado no nível 1.${nivel>1?` O JSON era de nível ${nivel}: atributos, habilidades e itens vieram como estavam.`:''}\n\nEsse formato não traz retrato. Confira descrição e itens depois de usar em uma história.`);
+}
+document.addEventListener('input',e=>{
+  const el=e.target,ds=el.dataset,R=UI.salvar;if(!R)return;
+  if(el.id==='slv-nome')R.nome=el.value;
+  else if(ds&&ds.slvatr)R.atr[ds.slvatr]=el.value;
+  else if(ds&&ds.slv)R[ds.slv][+ds.i].on=el.checked;
+});
+$('#cofrefile').addEventListener('change',e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const r=new FileReader();r.onload=()=>importarPersonagem(String(r.result));r.readAsText(f);
+});
+const A51={
+  cofreSalvar:()=>abrirSalvar(),
+  cofreGravar:b=>withBtn(b,()=>confirmarSalvar()),
+  cofreNova:b=>usarEmNova(b.dataset.id),
+  cofreAqui:b=>usarAqui(b.dataset.id),
+  cofreRen:b=>renomearSalvo(b.dataset.id),
+  cofreDup:b=>duplicarSalvo(b.dataset.id),
+  cofreDel:b=>excluirSalvo(b.dataset.id),
+  cofreExp:b=>exportarSalvo(b.dataset.id),
+  cofreImpFile:()=>$('#cofrefile').click(),
+  cofreColar:()=>importarPersonagem($('#cofrejson').value)
+};
+Object.assign(A,A51);
 
 /* ================= BOOT ================= */
 saveCfg();applyFs();fillCfg();fillStudio();renderAll();autoSize();checkKey();
