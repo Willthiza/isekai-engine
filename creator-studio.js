@@ -1,5 +1,5 @@
 /* =====================================================================
-   Isekai Engine v4.1.0 — creator-studio.js
+   Isekai Engine v4.3.0 — creator-studio.js
    MODO CREATOR / ESTÚDIO: criação guiada de storylines para o Isekai Zero e OOC.
    - ZERO chamadas de IA: tudo aqui é formulário, validação e gerador de texto.
    - Duas plataformas por projeto (targetPlatform): Isekai Zero ou OOC.
@@ -145,7 +145,9 @@ const F = (label, path, o = {}) => {
 
 /* ---- Aba 1: Storyline (3 camadas) ---- */
 function tStory() {
-  return `<p class="hint">Arquitetura de 3 camadas: o <b>Plot</b> diz O QUÊ, as <b>Guidelines</b> dizem COMO e o <b>AI Reminder</b> repete o PORQUÊ no fim do contexto. Quanto mais curto o texto, mais peso ele ganha.</p>
+  return `<div class="row" style="margin-top:0"><button class="btn sm" data-cs-act="importHist" style="width:100%">⬇️ Importar história completa da campanha ativa</button></div>
+  <p class="hint">Traz ambientação, enredo, regras, eventos, finais, abertura, ficha do jogador e NPCs da campanha aberta no Modo Jogo.</p>
+  <p class="hint">Arquitetura de 3 camadas: o <b>Plot</b> diz O QUÊ, as <b>Guidelines</b> dizem COMO e o <b>AI Reminder</b> repete o PORQUÊ no fim do contexto. Quanto mais curto o texto, mais peso ele ganha.</p>
   <div class="card"><span class="tag">Peso baixo</span> <b>1 · Prompt Plot — O QUÊ</b>
   ${F('Mundo, conflito e situação inicial (use {{user}} para o protagonista)', 'plot', { id: 'cs-plot', rows: 7, big: 1, ph: 'Mundo, facção, conflito central. Ex.: Em Valdoria, {{user}} acorda sem memória enquanto…', meter: 'm-plot' })}</div>
   <div class="card"><span class="tag">Peso médio-alto</span> <b>2 · Prompt Guidelines — O COMO</b>
@@ -884,6 +886,47 @@ async function enviarNpc(n) {
   persist(true); toast(`NPC "${n.nome}" enviado — complete idade (18+) e ficha`); await irParaElenco();
 }
 
+/* V4.3 — importa a história completa (Estúdio + abertura + elenco) da campanha ativa do Modo Jogo */
+const escRe = t => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+async function importarHistoria() {
+  if (!emCampanha()) return;
+  const s = G.studio || {}, meta = (IDX.meta && IDX.meta[IDX.active]) || {};
+  const tit = (limparTitulo(meta.title || '').trim() || 'Historia importada').slice(0, 60);
+  const p0 = P(), cheio = [p0.plot, p0.guidelines, p0.reminder, p0.opening].some(clean);
+  let alvo = 'novo';
+  if (cheio) {
+    alvo = await uiModal({ msg: `Importar "${tit}" do Modo Jogo. O projeto atual ("${p0.nome}") já tem textos. Onde colocar?`, buttons: [{ t: 'Cancelar', v: false, cancel: 1 }, { t: 'Substituir o atual', v: 'atual' }, { t: 'Novo projeto', v: 'novo', pri: 1 }] });
+    if (!alvo) return;
+  }
+  const eu = String(G.char.nome || '').trim();
+  const reEu = eu.length >= 2 ? new RegExp('(?<![\\p{L}\\p{N}])' + escRe(eu) + '(?![\\p{L}\\p{N}])', 'gu') : null;
+  const sub = t => { t = String(t == null ? '' : t); if (reEu) t = t.replace(reEu, '{{user}}'); return t.trim(); };
+  const m0 = (G.msgs || []).find(m => m.role === 'ai');
+  const mods = [];
+  (s.events || []).forEach(e => mods.push({ id: uid(), tipo: 'side', nome: sub(e.nome), acontece: sub(e.acontece), gatilho: sub(e.gatilho) }));
+  (s.endings || []).forEach(e => mods.push({ id: uid(), tipo: 'core', nome: 'Final: ' + sub(e.titulo), acontece: sub(e.epilogo), gatilho: sub(e.condicao) }));
+  lines(s.statRules).forEach(l => { const i = l.indexOf(':'); if (i > 0) mods.push({ id: uid(), tipo: 'side', nome: 'Gatilho por status', acontece: sub(l.slice(i + 1)), gatilho: sub(l.slice(0, i)) }); });
+  lines(s.codex).forEach(l => { const i = l.indexOf(':'); if (i > 0) mods.push({ id: uid(), tipo: 'side', nome: 'Keyword: ' + sub(l.slice(0, i).split(',')[0]), acontece: sub(l.slice(i + 1)), gatilho: 'Quando mencionarem: ' + sub(l.slice(0, i)) }); });
+  const p = alvo === 'novo' ? novoProj(tit) : p0;
+  if (alvo === 'novo') p.targetPlatform = p0.targetPlatform;
+  p.plot = [s.lore, s.plot && 'Enredo: ' + s.plot, s.premise && 'Premissa: ' + s.premise].map(sub).filter(Boolean).join('\n\n');
+  p.guidelines = sub(s.rules);
+  p.reminder = sub(s.reminder);
+  p.opening = sub(m0 ? m0.text : (s.scene1 || s.premise));
+  p.hooks = (m0 && Array.isArray(m0.sugestoes) ? m0.sugestoes : []).map(sub).filter(Boolean).join('\n');
+  p.modulos = mods;
+  const pl = gameCharToCS(G.char, 'player'); pl.id = p.player.id; pl.idade = p.player.idade; pl.genero = p.player.genero;
+  const attrs = (s.attrs || []).filter(a => a.nome).map(a => 'Atributo personalizado ' + flat(a.nome) + ' (' + a.min + ' a ' + a.max + ', inicia em ' + a.inicial + ')' + (a.regra ? ': ' + flat(a.regra) : '') + (a.faixas ? ' | faixas: ' + String(a.faixas).split('\n').map(x => x.trim()).filter(Boolean).join(' / ') : ''));
+  if (attrs.length) pl.ficha.regras = [pl.ficha.regras].concat(attrs).filter(Boolean).join('\n');
+  p.player = pl;
+  p.npcs = (G.npcs || []).map(gameNpcToCS);
+  if (alvo === 'novo') { S.projetos[p.id] = p; S.ativo = p.id; }
+  persist(true);
+  ['char', 'studio', 'wiz', 'list'].forEach(id => { const e = W('#sh-' + id); if (e && e.classList.contains('open')) closeSheet(id, true); });
+  tab = 'story'; setMode('creator'); renderAll();
+  toast(`Importado: ${p.npcs.length} NPC(s), ${mods.length} módulo(s). Preencha a idade (18+) das fichas.`);
+}
+
 const ACT = {
   tab: b => { tab = b.dataset.v; renderTab(); },
   baseRules: async () => { const p = P(); if (clean(p.guidelines) && !(await uiConfirm('Substituir as Guidelines atuais pelas regras-base?', 'Substituir'))) return; p.guidelines = REGRAS_BASE; persist(); renderTab(); },
@@ -895,6 +938,7 @@ const ACT = {
   izCharSend: async () => { if (emCampanha()) await enviarChar(G.char); },
   izNpcCopy: async b => { if (!emCampanha()) return; const n = G.npcs.find(x => x.id === b.dataset.id); if (!n) return; const ok = await copyText(JSON.stringify(charJson(gameNpcToCS(n)))); toast(ok ? 'JSON do NPC copiado' : 'Falha ao copiar'); },
   izNpcSend: async b => { if (!emCampanha()) return; const n = G.npcs.find(x => x.id === b.dataset.id); if (n) await enviarNpc(n); },
+  importHist: () => importarHistoria(),
   importCampanha: async () => { if (!emCampanha()) return; await enviarChar(G.char); for (const n of G.npcs) await enviarNpc(n); },
   addNpc: b => { P().npcs.push(novoChar(b.dataset.t)); persist(); renderTab(); },
   delNpc: async b => { if (await uiConfirm('Remover este personagem?', 'Remover')) { P().npcs.splice(+b.dataset.i, 1); persist(); renderTab(); } },

@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Isekai Engine V4.2.3</title>
+<title>Isekai Engine V4.10.0</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -53,7 +53,7 @@
 <div id="app">
   <div class="top">
     <div class="hdr">
-      <div class="ht"><h1>Isekai Engine <small>V4.2.3</small></h1><div class="sub" id="sub"></div></div>
+      <div class="ht"><h1>Isekai Engine <small>V4.10.0</small></h1><div class="sub" id="sub"></div></div>
       <button class="ib" data-act="fs" data-d="-1" aria-label="Diminuir fonte">A−</button>
       <button class="ib" data-act="fs" data-d="1" aria-label="Aumentar fonte">A+</button>
     </div>
@@ -73,7 +73,7 @@
   <div id="creator"></div>
   <div id="hudwrap"><button id="hudpill" data-act="hudMax" hidden></button></div>
   <div id="chat"></div>
-  <div id="guidebar" hidden><button class="btn pri" data-act="newStory">➕ Criar Minha História no Estúdio</button></div>
+  <div id="guidebar" hidden><button class="btn pri" data-act="newStory">➕ Nova história em branco</button></div>
   <div id="dice" hidden>
     <div id="pend" hidden></div>
     <div class="row">
@@ -107,10 +107,23 @@
   <div class="sb" id="listbody"></div>
 </div>
 
+<!-- CÓDICE MESTRE -->
+<div class="sheet" id="sh-mestre">
+  <div class="sh"><h2>📚 Códice Mestre</h2><button class="ib" data-act="closeSheet" data-sh="mestre">✕</button></div>
+  <div class="sb" id="mestrebody"></div>
+</div>
+
+<!-- MUNDO UNIFICADO -->
+<div class="sheet" id="sh-unif">
+  <div class="sh"><h2>🌐 Mundo Unificado</h2><button class="ib" data-act="closeSheet" data-sh="unif">✕</button></div>
+  <div class="sb" id="unifbody"></div>
+</div>
+
 <!-- ESTÚDIO -->
 <div class="sheet" id="sh-studio">
   <div class="sh"><h2>📖 Estúdio</h2><button class="ib" data-act="closeSheet" data-sh="studio">✕</button></div>
   <div class="sb">
+    <div class="row" style="margin-top:0"><button class="btn pri" data-act="wizOpen" style="width:100%">🧭 Assistente de criação — monte a história conversando</button></div>
     <label>Ajuste na Realidade</label>
     <select data-bind="studio.reality">
       <option value="fantasia">Fantasia Livre / Sobrenatural</option>
@@ -135,6 +148,18 @@
       <option value="campaign">História com Fim</option>
       <option value="postgame">Pós-Jogo Escalável</option>
     </select>
+    <div id="ngbox"></div>
+    <label>🌀 NG+: memória do protagonista</label>
+    <select data-bind="studio.ngEco">
+      <option value="vago">Vaga (déjà-vu e intuições)</option>
+      <option value="nitido">Nítida (lembra do que viveu)</option>
+      <option value="off">Nenhuma</option>
+    </select>
+    <label>🎭 NG+: viradas secretas</label>
+    <select data-bind="studio.ngTwists">
+      <option value="on">Ligadas (a IA muda detalhes em segredo)</option>
+      <option value="off">Desligadas</option>
+    </select>
     <label>Dificuldade</label>
     <select data-bind="studio.difficulty">
       <option value="1.0">1.0x · Normal</option>
@@ -147,7 +172,8 @@
 
     <label>Ambientação &amp; Lore do Mundo</label>
     <textarea data-bind="studio.lore" placeholder="Mundo, época, regras, facções, tom…"></textarea>
-    <div class="row"><button class="btn sm" data-act="suglore">✨ Sugerir com IA</button></div>
+    <div class="row"><button class="btn sm" data-act="suglore">✨ Sugerir com IA</button><button class="btn sm" data-act="wizOpen">🧭 Assistente</button></div>
+    <div id="loresug"></div>
     <label>📖 Keyword Book (uma regra por linha)</label>
     <textarea data-bind="studio.codex" placeholder="vampiro, sangue: Vampiros queimam sob o sol.&#10;guilda: Só membros pegam missões."></textarea>
     <label>🎬 Regras de narração</label>
@@ -160,6 +186,48 @@
       <option value="on">Ligadas (3 botões abaixo da cena)</option>
       <option value="off">Desligadas</option>
     </select>
+    <label>🧩 Rascunhos automáticos do **foco**</label>
+    <select data-bind="studio.autoDraft">
+      <option value="on">Ligados (NPC, item, habilidade e lore citados em negrito viram rascunho)</option>
+      <option value="off">Desligados</option>
+    </select>
+    <label>📚 Memória em capítulos</label>
+    <select data-bind="studio.chapters">
+      <option value="on">Ligada (capítulos + Livro de Lore)</option>
+      <option value="off">Desligada (só a crônica única)</option>
+    </select>
+    <label>🌡️ Temperatura da história</label>
+    <select data-bind="studio.temp">
+      <option value="off">Desligada</option>
+      <option value="on">Ligada (mede a tensão e sugere encontros, viradas e respiros)</option>
+    </select>
+    <select data-bind="studio.tempPerfil">
+      <option value="calmo">Ritmo contemplativo (poucos encontros)</option>
+      <option value="normal">Ritmo equilibrado</option>
+      <option value="intenso">Ritmo intenso (ação frequente)</option>
+    </select>
+    <label>🐺 Bestiário de inimigos</label>
+    <select data-bind="studio.bestiary">
+      <option value="on">Ligado (inimigos novos ganham ficha de combate e entram no Bestiário)</option>
+      <option value="off">Desligado</option>
+    </select>
+    <label>🧭 Missões (Quest Log automático)</label>
+    <select data-bind="studio.quests">
+      <option value="off">Desligadas (você registra à mão no Códice)</option>
+      <option value="on">Ligadas (a IA registra missões que o mundo oferecer)</option>
+    </select>
+    <label>🏳️ Reputação de facções</label>
+    <select data-bind="studio.factions">
+      <option value="off">Desligada (você registra à mão no Códice)</option>
+      <option value="on">Ligada (a IA ajusta como cada facção vê o jogador)</option>
+    </select>
+    <label>📚 Códice: itens ainda não descobertos</label>
+    <select data-bind="studio.cdxSpoiler">
+      <option value="ocultar">Ocultar (aparecem como 🔒 ???)</option>
+      <option value="mostrar">Mostrar tudo (modo criador)</option>
+    </select>
+    <p class="hint">Nos modos RPG e D&D vira encontro (mais oponentes em dificuldades altas); na Narração Livre vira virada de tom. Respeita a Agência do Protagonista.</p>
+    <p class="hint">Rascunhos e capítulos nunca alteram a ficha do personagem sozinhos, e a Agência do Protagonista continua valendo.</p>
     <details><summary>📌 Eventos com gatilho (<span id="evn">0</span>)</summary>
       <p class="hint">Acontecimentos secretos que a IA dispara quando o gatilho se cumpre.</p>
       <div id="evbody"></div>
@@ -194,6 +262,20 @@
   </div>
 </div>
 
+<!-- ASSISTENTE DE CRIAÇÃO -->
+<div class="sheet" id="sh-wiz">
+  <div class="sh"><h2>🧭 Assistente de criação</h2><button class="ib" data-act="closeSheet" data-sh="wiz">✕</button></div>
+  <div class="sb">
+    <div id="wizprog"></div>
+    <div id="wizlog"></div>
+    <div class="card" id="wizcomp">
+      <textarea id="wizin" rows="3" placeholder="Conte uma ideia, peça algo (ex.: &quot;mais sombrio&quot;, &quot;crie um vilão&quot;) ou responda à pergunta…"></textarea>
+      <div class="row"><button class="btn pri" data-act="wizSend">Enviar</button><button class="btn" data-act="wizNext">💡 Próximo passo</button><button class="btn sm" data-act="wizClear">🧹 Limpar conversa</button></div>
+      <p class="hint">As sugestões só entram na história quando você toca em aplicar. Cada resposta usa uma chamada da sua chave do Gemini.</p>
+    </div>
+  </div>
+</div>
+
 <!-- FICHA / MEMÓRIA -->
 <div class="sheet" id="sh-char">
   <div class="sh"><h2>👥 Ficha da História</h2><button class="ib" data-act="closeSheet" data-sh="char">✕</button></div>
@@ -220,10 +302,16 @@
     </div>
     <div id="charbody"></div>
     <div id="membody">
-      <label>🧠 Crônica Cumulativa (resumo automático — editável)</label>
+      <label>🧠 Crônica única (usada antes do 1º capítulo ou com capítulos desligados — editável)</label>
       <textarea class="big" data-bind="summary" placeholder="A IA condensa aqui as mensagens antigas para não esquecer a história."></textarea>
       <label>📌 Diário de Fatos Críticos (um por linha — editável)</label>
       <textarea class="big" data-bind="facts" placeholder="Tudo que você marca com **negrito** entra aqui automaticamente."></textarea>
+      <label>🌡️ Temperatura da história</label>
+      <div id="tempbody"></div>
+      <label>📚 Capítulos da história</label>
+      <div id="capbody"></div>
+      <label>📖 Livro de Lore (rascunhos e entradas)</label>
+      <div id="livrobody"></div>
       <label>🏆 Conquistas</label>
       <div id="achlist"></div>
       <label>🃏 Cartas de Final</label>
