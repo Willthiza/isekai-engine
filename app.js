@@ -1,4 +1,4 @@
-/* Isekai Engine v4.13.0 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
+/* Isekai Engine v4.13.1 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
 'use strict';
 /* ================= UTIL ================= */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1148,13 +1148,14 @@ async function callNarrator(um,before,br,bus,juiz,codex,final,evento){
 }
 
 /* ================= GUIA & MENTOR ================= */
-function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.13.0, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
+function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.13.1, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
 
 ${OPERADORES}
 
 O QUE O APP FAZ (use para tirar dúvidas):
 - 📚 Histórias: lista com este Guia fixo no topo (não pode ser excluído, só reiniciado) e as campanhas do jogador, que podem ser renomeadas, excluídas, exportadas em .json ou em 📖 Novel (.txt, com opção de polir como capítulo com IA). ➕ Nova história em branco cria uma nova. 📥 Importar de Outro App traz uma história de outra plataforma (texto colado, arquivo .txt/.md ou link público) e a IA estrutura uma campanha pronta.
 - ✨ Novidades 4.2: no 📖 Estúdio há Regras de narração, Lembrete da IA, Eventos com gatilho, Atributos personalizados (até 5, com faixas) e Sugestões de resposta em botões; NPCs têm Exemplos de fala; em 👥 Ficha → 🖼️ Galeria, toque numa imagem e em 🎯 Referência para o Diretor de Arte seguir o estilo, personagens e cenários.
+- 🧭 Novidades 4.13.1 (Guia de IA nas edições): dentro de cada tela de edição (habilidade, item, NPC, atributos do jogador e do NPC, habilidades e itens do NPC) há 🧭 Guia de IA. Você conversa, a IA propõe e mostra o que mudaria; só vale quando você toca em ✅ Aplicar e depois em 💾 Salvar (nos atributos do jogador o Aplicar vale na hora, com ↩️ Desfazer). Os bônus de itens, o custo de MP e os atributos respeitam limites por nível. No Estúdio há 💾 Salvar e voltar ao jogo; os ajustes já eram salvos sozinhos e agora também são gravados ao minimizar o app. Atenção: Gerar Estrutura & Publicar recomeça a história.
 - ✨ Novidades 4.13 (Assistente de criação): botão ✨ em 👥 Ficha (Personagem, NPCs, Habilidades e Inventário). Você conversa, ele propõe e só avança quando você toca em ✅ Concordo: conceito, aparência e prompt em inglês, imagem (gerar, copiar o prompt ou enviar uma feita por fora), status, habilidades e itens. Nada vai para a ficha antes de 💾 Salvar na ficha. Em história já em andamento, o assistente do personagem mexe só em conceito e visual. Em um NPC existente, ✨ Visual refaz a identidade.
 - 🔒 Novidades 4.12 (Identidade visual): em 👥 Ficha (personagem e NPCs) abra 🎨 Identidade visual. Cole o prompt detalhado em inglês no campo Prompt completo e toque em ✨ Resumir para criar a Essência travada (até 400 caracteres), que entra palavra por palavra nas ilustrações. Ela acompanha nova partida, NG+, Mundo Unificado e Meus Personagens. Para usar uma imagem feita por fora como retrato: 📁 Importar.
 - 🎭 Novidades 4.11 (Meus Personagens): em 👥 Ficha há 💾 Salvar personagem, que guarda sempre no nível 1, sem XP, com os itens e habilidades da criação (há uma tela para conferir). Em 🎭 Meus Personagens (na Ficha ou em 📚 Histórias) dá para começar uma nova história com ele, usá-lo numa história ainda não publicada, renomear, duplicar, excluir, exportar e importar JSON (inclusive do Isekai Zero). Nível e XP acumulados só continuam no NG+.
@@ -1948,7 +1949,7 @@ const CFG_EXPORT=['gModel','narr','heart','grModel','orModel','autoRev','audit',
 function exportObj(){
   save(true);
   const cfg={};CFG_EXPORT.forEach(k=>cfg[k]=C[k]);
-  return {app:'isekai-engine',versao:'4.13.0',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,cofre:cofreLer(),historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',grupo:(IDX.meta[id]||{}).grupo,pn:(IDX.meta[id]||{}).pn,jogo:gameOf(id)}))};
+  return {app:'isekai-engine',versao:'4.13.1',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,cofre:cofreLer(),historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',grupo:(IDX.meta[id]||{}).grupo,pn:(IDX.meta[id]||{}).pn,jogo:gameOf(id)}))};
 }
 function addStoryFrom(h,kind){
   const g=migrate(h.jogo,'story'),id=h.novoId||uid();
@@ -2120,7 +2121,7 @@ const A={
   },
   exportone:async b=>{
     const id=b.dataset.id,g=gameOf(id),t=(IDX.meta[id]||{}).title||'historia';
-    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.13.0',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
+    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.13.1',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
     if(r!=='cancelado')toast('História '+r);
   },
   copyjson:async()=>{const ok=await copyText(JSON.stringify(exportObj()));toast(ok?'JSON copiado!':'Não foi possível copiar')},
@@ -2349,7 +2350,7 @@ function atributosHTML(){
     return `<div class="atr"><div class="atrn"><b>${i[1]} <span class="mut">(${i[0]})</span></b><small>${i[2]}</small>${mod?`<small class="eq">Equipamentos ${sinal(mod)} → total ${t[k]} (${sinal(modD(t[k]))})</small>`:''}</div><div class="step"><button class="ib" data-act="atr" data-k="${k}" data-d="-1" ${mined?'disabled':''}>−</button><span><b>${v}</b><small>${sinal(modD(v))}</small></span><button class="ib" data-act="atr" data-k="${k}" data-d="1" ${maxed?'disabled':''}>+</button></div></div>`}).join('');
   h+=`<div class="card">HP máx total <b>${t.hp_max}</b> · MP máx total <b>${t.mp_max}</b><br><span class="mut">Base: HP = 80 + VIG×4 · MP = 30 + (INT+FOC)×2${c.auto_recursos?' (automático)':' (valores próprios deste save)'}</span><div class="row"><button class="btn sm" data-act="recalc">↻ Recalcular pela fórmula</button></div></div>`;
   h+=`<div class="grid"><div><label>Nível</label><input type="number" inputmode="numeric" data-charn="nivel" value="${c.nivel}"></div><div><label>HP máx base</label><input type="number" inputmode="numeric" data-charn="hp_max" value="${c.hp_max}"></div><div><label>MP máx base</label><input type="number" inputmode="numeric" data-charn="mp_max" value="${c.mp_max}"></div></div>`;
-  return h;
+  return h+guiaHTML('atr');
 }
 const habLinha=h=>`<span class="tag t2">${esc(h.tipo)}</span> <span class="mut">${h.custo_mp?h.custo_mp+' MP':'sem custo'}</span>`;
 function habilidadesHTML(){
@@ -2363,7 +2364,7 @@ const campo=(rot,path,val,extra)=>`<label>${rot}</label><input data-d="${path}" 
 const area=(rot,path,val)=>`<label>${rot}</label><textarea data-d="${path}">${esc(val)}</textarea>`;
 function habCampos(p,h){return campo('Nome',p+'nome',h.nome)+`<div class="grid g2"><div><label>Tipo</label><select data-d="${p}tipo"><option ${h.tipo==='Ativa'?'selected':''}>Ativa</option><option ${h.tipo==='Passiva'?'selected':''}>Passiva</option></select></div><div>${campo('Custo MP',p+'custo_mp',h.custo_mp,'type="number" inputmode="numeric"')}</div></div>`+area('Descrição',p+'descricao',h.descricao)}
 const rodapeEditor=()=>`<div class="row"><button class="btn pri" data-act="dSave">💾 Salvar</button><button class="btn" data-act="dCancel">Cancelar</button></div>`;
-function editorHab(){return `<h3 class="lh">${UI.draft.i<0?'Nova':'Editar'} habilidade</h3>`+habCampos('',UI.draft.data)+rodapeEditor()}
+function editorHab(){return `<h3 class="lh">${UI.draft.i<0?'Nova':'Editar'} habilidade</h3>`+habCampos('',UI.draft.data)+guiaHTML('hab')+rodapeEditor()}
 function modsTexto(i){return MODK.filter(k=>i.modificadores[k]).map(k=>`${ATR_LBL(k)} ${sinal(i.modificadores[k])}`).join(' · ')}
 function itensHTML(){
   if(UI.draft&&UI.draft.type==='item')return editorItem();
@@ -2376,7 +2377,7 @@ function editorItem(){
   return `<h3 class="lh">${UI.draft.novo?'Novo':'Editar'} item</h3>`+campo('Nome','nome',d.nome)+area('Descrição','descricao',d.descricao)
    +`<label class="chk"><input type="checkbox" data-d="equipado" ${d.equipado?'checked':''}> Equipado</label><h3 class="lh">Modificadores</h3><div class="grid">${MODK.map(k=>`<div>${campo(ATR_LBL(k),'modificadores.'+k,d.modificadores[k],'type="number"')}</div>`).join('')}</div><h3 class="lh">Habilidades do item</h3>`
    +d.habilidades.map((h,i)=>`<div class="card">${habCampos('habilidades.'+i+'.',h)}<div class="row"><button class="btn sm" data-act="dHabDel" data-i="${i}">Remover habilidade</button></div></div>`).join('')
-   +`<div class="row"><button class="btn sm" data-act="dHabAdd">➕ Adicionar habilidade</button></div>`+rodapeEditor();
+   +`<div class="row"><button class="btn sm" data-act="dHabAdd">➕ Adicionar habilidade</button></div>`+guiaHTML('item')+rodapeEditor();
 }
 function habEquipHTML(){
   const eq=G.char.inventario.filter(i=>i.equipado&&i.habilidades.length);
@@ -2391,7 +2392,7 @@ function npcsHTML(){
 function editorNpc(){
   if(UI.sub)return npcSubEditor();
   const d=UI.draft.data;
-  return `<h3 class="lh">${UI.draft.novo?'Novo':'Editar'} NPC</h3>`+portrait('draft',d)+campo('Nome','nome',d.nome)+campo('Papel','papel',d.papel)+bestEditorHTML(d)+area('Personalidade','personalidade',d.personalidade)+area('Motivação ou trauma','motivacao_ou_trauma',d.motivacao_ou_trauma)+campo('Estado emocional','estado_emocional',d.estado_emocional)+area('Exemplos de fala (um por linha)','falas',d.falas)
+  return `<h3 class="lh">${UI.draft.novo?'Novo':'Editar'} NPC</h3>`+portrait('draft',d)+campo('Nome','nome',d.nome)+campo('Papel','papel',d.papel)+bestEditorHTML(d)+area('Personalidade','personalidade',d.personalidade)+area('Motivação ou trauma','motivacao_ou_trauma',d.motivacao_ou_trauma)+campo('Estado emocional','estado_emocional',d.estado_emocional)+area('Exemplos de fala (um por linha)','falas',d.falas)+guiaHTML('npc')
    +`<label>Afinidade: <b data-affv>${d.afinidade}</b></label><input type="range" min="-100" max="100" step="1" data-d="afinidade" value="${d.afinidade}"><label class="chk"><input type="checkbox" data-d="presente_na_cena" ${d.presente_na_cena?'checked':''}> Presente na cena</label><p class="hint">Desligar aqui trava o NPC fora de cena até você religar.</p>`
    +bilingue('draft',d,'data-d')+npcFichaHTML(d)+rodapeEditor();
 }
@@ -2758,17 +2759,17 @@ function npcInvHTML(d){
 }
 function npcFichaHTML(d){
   return `<h3 class="lh">⚔️ Ficha de RPG do NPC</h3><div class="row"><button class="btn pri" data-act="npcAI" style="width:100%">✨ Gerar Ficha Completa do NPC com IA</button></div><p class="hint">A IA usa nome, papel, personalidade e descrição em português para montar classe híbrida, atributos, habilidades, equipamentos e o prompt visual.</p>`
-   +det('np-atr','📊 Atributos & Multiclasse',npcAtrHTML(d),true)
+   +det('np-atr','📊 Atributos & Multiclasse',npcAtrHTML(d)+guiaHTML('npcatr'),true)
    +det('np-hab',`✨ Habilidades do NPC (${d.habilidades.length})`,npcHabHTML(d))
    +det('np-inv',`🎒 Equipamentos & Itens (${d.inventario.length})`,npcInvHTML(d));
 }
 function npcSubEditor(){
   const s=UI.sub,d=s.data,foot=`<div class="row"><button class="btn pri" data-act="npcSubSave">💾 Salvar</button><button class="btn" data-act="npcSubCancel">Cancelar</button></div>`;
-  if(s.type==='hab')return `<h3 class="lh">${s.i<0?'Nova':'Editar'} habilidade do NPC</h3>`+habCampos('',d)+foot;
+  if(s.type==='hab')return `<h3 class="lh">${s.i<0?'Nova':'Editar'} habilidade do NPC</h3>`+habCampos('',d)+guiaHTML('npchab')+foot;
   return `<h3 class="lh">${s.novo?'Novo':'Editar'} item do NPC</h3>`+campo('Nome','nome',d.nome)+area('Descrição','descricao',d.descricao)
    +`<label class="chk"><input type="checkbox" data-d="equipado" ${d.equipado?'checked':''}> Equipado</label><h3 class="lh">Modificadores</h3><div class="grid">${MODK.map(k=>`<div>${campo(ATR_LBL(k),'modificadores.'+k,d.modificadores[k],'type="number"')}</div>`).join('')}</div><h3 class="lh">Habilidades do item</h3>`
    +d.habilidades.map((h,i)=>`<div class="card">${habCampos('habilidades.'+i+'.',h)}<div class="row"><button class="btn sm" data-act="npcSubHabDel" data-i="${i}">Remover habilidade</button></div></div>`).join('')
-   +`<div class="row"><button class="btn sm" data-act="npcSubHabAdd">➕ Adicionar habilidade</button></div>`+foot;
+   +`<div class="row"><button class="btn sm" data-act="npcSubHabAdd">➕ Adicionar habilidade</button></div>`+guiaHTML('npcitem')+foot;
 }
 
 /* aplica uma ficha vinda da IA ou do Coração a um NPC, com as mesmas travas da build do jogador */
@@ -4153,7 +4154,7 @@ async function excluirSalvo(id){
 }
 async function exportarSalvo(id){
   const p=cofreItem(id);if(!p)return;
-  const o={app:'isekai-engine',tipo:'personagem',versao:'4.13.0',personagem:clone(p.char)};
+  const o={app:'isekai-engine',tipo:'personagem',versao:'4.13.1',personagem:clone(p.char)};
   if(p.char.retrato){const b=await Img.get(p.char.retrato);if(b)o.retrato={mime:b.type||'image/jpeg',data:await blobToB64(b)}}
   const r=await deliverFile(new Blob([JSON.stringify(o)],{type:'application/json'}),`personagem-${(p.char.nome||'sem-nome').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,30)}.json`);
   if(r!=='cancelado')toast('Personagem '+r);
@@ -4509,6 +4510,190 @@ const A53={
   ascSalvar:()=>ascSalvar()
 };
 Object.assign(A,A53);
+
+/* ================= V4.13.1 · GUIA DE EDIÇÃO (conversa que propõe; quem aplica é o jogador) ================= */
+UI.guias={};
+const GUIA_BASE={hab:'hab',npchab:'hab',item:'item',npcitem:'item',npc:'npc',npcatr:'atr',atr:'atr'};
+const GUIA_NPC=['npc','npcatr','npchab','npcitem'];
+const GUIA_ROT={hab:'esta habilidade',npchab:'esta habilidade do NPC',item:'este item',npcitem:'este item do NPC',npc:'este NPC',npcatr:'os atributos do NPC',atr:'os seus atributos'};
+const GUIA_RAPIDO=['Complete o que estiver vazio e deixe tudo coerente com a ambientação e com o nível.','Revise e corrija o que destoar da ambientação ou passar do limite do nível, mudando o mínimo possível.'];
+/* limites por nível: o app corta qualquer proposta que passe disto */
+const limitesNivel=n=>{n=Math.max(1,int(n,1));const mod=Math.min(6,2+Math.floor(n/5));return {n,mod,hp:mod*10,mp:mod*5,soma:mod*2,custo:Math.min(80,5+n*3),habsItem:2}};
+function guiaLimiteTxt(base,L){
+  if(base==='hab')return `custo de MP até ${L.custo}`;
+  if(base==='item')return `bônus até ±${L.mod} por atributo (soma dos positivos até ${L.soma}), HP máx até ±${L.hp}, MP máx até ±${L.mp}, até ${L.habsItem} habilidades por item, custo de MP até ${L.custo}`;
+  if(base==='atr')return 'nível 1 sem ajuste livre = Point Buy de 27 pontos; nos demais casos o guia só redistribui o total de pontos atual';
+  return '';
+}
+function guiaCtx(kind){
+  const D=UI.draft,S=UI.sub;
+  if(kind==='atr')return G.kind==='guide'?null:{alvo:G.char,key:'atr'};
+  if(!D)return null;
+  if(kind==='hab')return D.type==='hab'?{alvo:D.data,key:'hab'+D.i}:null;
+  if(kind==='item')return D.type==='item'?{alvo:D.data,key:'item'+D.data.id}:null;
+  if(D.type!=='npc')return null;
+  if(kind==='npc')return S?null:{alvo:D.data,key:'npc'+D.data.id};
+  if(kind==='npcatr')return S?null:{alvo:D.data,key:'npcatr'+D.data.id};
+  if(kind==='npchab')return S&&S.type==='hab'?{alvo:S.data,key:'npchab'+D.data.id+'_'+S.i}:null;
+  if(kind==='npcitem')return S&&S.type==='item'?{alvo:S.data,key:'npcitem'+D.data.id+'_'+S.data.id}:null;
+  return null;
+}
+function guiaGet(kind){
+  const c=guiaCtx(kind);if(!c){delete UI.guias[kind];return null}
+  let g=UI.guias[kind];
+  if(!g||g.key!==c.key)g=UI.guias[kind]={key:c.key,msgs:[],texto:'',prop:null,undo:null};
+  return g;
+}
+const guiaNivel=kind=>GUIA_NPC.includes(kind)&&UI.draft?int(UI.draft.data.nivel,1):G.char.nivel;
+const guiaRender=kind=>{if(kind==='atr')refreshChar();else renderChar()};
+const guiaTxt=(v,n)=>String(v==null?'':v).replace(/\*\*/g,'').trim().slice(0,n);
+/* o que a IA enxerga e pode mudar, por tipo */
+function guiaAtual(kind,c){
+  const b=GUIA_BASE[kind],a=c.alvo;
+  if(b==='hab')return {nome:a.nome||'',tipo:a.tipo==='Passiva'?'Passiva':'Ativa',custo_mp:Math.max(0,int(a.custo_mp)),descricao:a.descricao||''};
+  if(b==='item')return clone({nome:a.nome||'',descricao:a.descricao||'',modificadores:Object.assign({},...MODK.map(k=>({[k]:int(a.modificadores&&a.modificadores[k])}))),habilidades:(a.habilidades||[]).map(h=>({nome:h.nome||'',tipo:h.tipo==='Passiva'?'Passiva':'Ativa',custo_mp:Math.max(0,int(h.custo_mp)),descricao:h.descricao||''}))});
+  if(b==='npc')return {nome:a.nome||'',papel:a.papel||'',personalidade:a.personalidade||'',motivacao_ou_trauma:a.motivacao_ou_trauma||'',estado_emocional:a.estado_emocional||'',falas:a.falas||'',descricao_pt:a.descricao_pt||''};
+  return clone(a.atributos_base);
+}
+function guiaHab(cur,p,L,av){
+  const o=Object.assign({},cur);
+  if(p.nome!==undefined&&guiaTxt(p.nome,60))o.nome=guiaTxt(p.nome,60);
+  if(p.tipo!==undefined)o.tipo=/passiv/i.test(p.tipo)?'Passiva':'Ativa';
+  if(p.descricao!==undefined)o.descricao=guiaTxt(p.descricao,600);
+  if(p.custo_mp!==undefined)o.custo_mp=Math.max(0,int(p.custo_mp));
+  if(o.custo_mp!==cur.custo_mp&&o.custo_mp>L.custo){av.push(`Custo de MP de "${o.nome}" reduzido de ${o.custo_mp} para ${L.custo} (limite do nível ${L.n}).`);o.custo_mp=L.custo}
+  return o;
+}
+function guiaItem(cur,p,L,av){
+  const o=clone(cur);
+  if(p.nome!==undefined&&guiaTxt(p.nome,60))o.nome=guiaTxt(p.nome,60);
+  if(p.descricao!==undefined)o.descricao=guiaTxt(p.descricao,600);
+  if(p.modificadores&&typeof p.modificadores==='object')MODK.forEach(k=>{
+    if(p.modificadores[k]===undefined)return;
+    const v=int(p.modificadores[k]);
+    if(v===cur.modificadores[k]){o.modificadores[k]=v;return}
+    const lim=k==='hp_max'?L.hp:k==='mp_max'?L.mp:L.mod,w=clamp(v,-lim,lim);
+    if(w!==v)av.push(`${ATR_LBL(k)} limitado a ${w>0?'+':''}${w} (nível ${L.n}).`);
+    o.modificadores[k]=w;
+  });
+  let cortou=false;
+  for(let g=0;g<60&&ATRS.reduce((s,k)=>s+Math.max(0,o.modificadores[k]),0)>L.soma;g++){
+    const k=ATRS.filter(x=>o.modificadores[x]>0&&o.modificadores[x]!==cur.modificadores[x]).sort((x,y)=>o.modificadores[y]-o.modificadores[x])[0];
+    if(!k)break;o.modificadores[k]--;cortou=true;
+  }
+  if(cortou)av.push(`Soma dos bônus de atributo limitada a ${L.soma} (nível ${L.n}).`);
+  if(Array.isArray(p.habilidades)){
+    const lista=p.habilidades.map(h=>{
+      if(!h||typeof h!=='object')return null;
+      const base=cur.habilidades.find(x=>norm(x.nome)===norm(h.nome))||{nome:'',tipo:'Ativa',custo_mp:0,descricao:''};
+      const r=guiaHab(base,h,L,av);return r.nome?r:null;
+    }).filter(Boolean),max=Math.max(L.habsItem,cur.habilidades.length);
+    if(lista.length>max)av.push(`Deixei só ${max} habilidades no item (limite do nível ${L.n}).`);
+    o.habilidades=lista.slice(0,max);
+  }
+  return o;
+}
+function guiaNpc(cur,p){
+  const o=Object.assign({},cur),n={nome:60,papel:80,personalidade:700,motivacao_ou_trauma:700,estado_emocional:80,descricao_pt:900};
+  Object.keys(n).forEach(k=>{if(p[k]!==undefined&&guiaTxt(p[k],n[k]))o[k]=guiaTxt(p[k],n[k])});
+  if(p.falas!==undefined){const f=Array.isArray(p.falas)?p.falas.join('\n'):String(p.falas);if(f.trim())o.falas=f.trim().slice(0,900)}
+  return o;
+}
+function guiaAtr(cur,p,livre,av){
+  const a={};ATRS.forEach(k=>a[k]=clamp(int(p&&p[k],cur[k]),1,99));
+  if(!livre){const r=ajustarPointBuy(a);if(ATRS.some(k=>r[k]!==a[k]))av.push('Ajustei os números ao Point Buy de 27 pontos.');return r}
+  const soma=x=>ATRS.reduce((s,k)=>s+x[k],0),teto=soma(cur);
+  if(soma(a)>teto){for(let g=0;g<400&&soma(a)>teto;g++){const k=ATRS.filter(x=>a[x]>1).sort((x,y)=>a[y]-a[x])[0];a[k]--}av.push(`Mantive o total de ${teto} pontos: aqui o guia só redistribui (os atributos crescem com o nível).`)}
+  return a;
+}
+function guiaMontar(kind,c,dados,L,av){
+  const b=GUIA_BASE[kind],cur=guiaAtual(kind,c);
+  if(b==='hab')return guiaHab(cur,dados,L,av);
+  if(b==='item')return guiaItem(cur,dados,L,av);
+  if(b==='npc')return guiaNpc(cur,dados);
+  return guiaAtr(cur,dados.atributos_base||dados,kind==='atr'?modoLivreAtr(G.char):npcLivreAtr(c.alvo),av);
+}
+function guiaDifs(base,cur,novo){
+  const out=[],fmt=v=>{v=v==null?'':String(v);return !v?'—':v.length>70?v.slice(0,70)+'…':v},cmp=(r,a,b)=>{if(String(a==null?'':a)!==String(b==null?'':b))out.push(`${r}: ${fmt(a)} → ${fmt(b)}`)};
+  if(base==='hab'){cmp('Nome',cur.nome,novo.nome);cmp('Tipo',cur.tipo,novo.tipo);cmp('Custo de MP',cur.custo_mp,novo.custo_mp);cmp('Descrição',cur.descricao,novo.descricao)}
+  else if(base==='item'){
+    cmp('Nome',cur.nome,novo.nome);cmp('Descrição',cur.descricao,novo.descricao);
+    MODK.forEach(k=>cmp(ATR_LBL(k),cur.modificadores[k],novo.modificadores[k]));
+    const hs=l=>(l||[]).map(h=>`${h.nome} (${h.tipo}${h.custo_mp?', '+h.custo_mp+' MP':''}) ${String(h.descricao||'').slice(0,40)}`).join(' | ');
+    cmp('Habilidades do item',hs(cur.habilidades),hs(novo.habilidades));
+  }else if(base==='npc'){[['nome','Nome'],['papel','Papel'],['personalidade','Personalidade'],['motivacao_ou_trauma','Motivação ou trauma'],['estado_emocional','Estado emocional'],['falas','Falas'],['descricao_pt','Descrição']].forEach(([k,r])=>cmp(r,cur[k],novo[k]))}
+  else ATRS.forEach(k=>cmp(ATR_INFO[k][1],cur[k],novo[k]));
+  return out;
+}
+function guiaContexto(kind,c,atual){
+  const npc=GUIA_NPC.includes(kind),d=npc?UI.draft.data:G.char,b=GUIA_BASE[kind];
+  const nomes=l=>(l||[]).map(x=>x.nome).filter(Boolean).join(', ')||'—';
+  return `AMBIENTAÇÃO: ${cortar(G.studio.lore,1200)||'(livre)'}\nPERFIL DE REALIDADE: ${REAL[G.studio.reality]}\n`
+   +`${npc?'NPC':'PERSONAGEM DO JOGADOR'}: ${d.nome||'(sem nome)'}${npc&&d.papel?' ('+d.papel+')':''} · nível ${d.nivel} · classe ${d.classe||'—'} · atributos ${ATRS.map(k=>ATR_INFO[k][0]+' '+d.atributos_base[k]).join(', ')}\n`
+   +`Habilidades: ${nomes(d.habilidades)}\nItens: ${nomes(d.inventario)}\n\n`
+   +`${b==='atr'?'ATRIBUTOS BASE':b==='npc'?'FICHA ATUAL DO NPC':b==='item'?'ITEM ATUAL':'HABILIDADE ATUAL'} (JSON): ${cortar(JSON.stringify(atual),3000)}`;
+}
+const GUIA_ESQ={
+  hab:'{"nome":"","tipo":"Ativa|Passiva","custo_mp":0,"descricao":""}',
+  item:'{"nome":"","descricao":"","modificadores":{"hp_max":0,"mp_max":0,"forca":0,"agilidade":0,"vigor":0,"inteligencia":0,"foco":0,"carisma":0},"habilidades":[{"nome":"","tipo":"Ativa|Passiva","custo_mp":0,"descricao":""}]}',
+  npc:'{"nome":"","papel":"","personalidade":"","motivacao_ou_trauma":"","estado_emocional":"","falas":"uma fala por linha","descricao_pt":""}',
+  atr:'{"atributos_base":{"forca":10,"agilidade":10,"vigor":10,"inteligencia":10,"foco":10,"carisma":10}}'
+};
+async function guiaEnviar(kind,forcado){
+  if(busyGuard())return;
+  const g=guiaGet(kind);if(!g)return;
+  const texto=String(forcado||g.texto||'').trim();if(!texto){toast('Escreva o que quer ajustar');return}
+  const c=guiaCtx(kind),b=GUIA_BASE[kind],L=limitesNivel(guiaNivel(kind)),atual=guiaAtual(kind,c),lim=guiaLimiteTxt(b,L);
+  const sys=`Você é o GUIA DE EDIÇÃO de um RPG narrativo. Conversa em português do Brasil, curta e direta, e ajuda o jogador a preencher e ajustar ${GUIA_ROT[kind]}. Você só CONVERSA e PROPÕE: nada é gravado até o jogador aplicar e salvar.
+REGRAS: obedeça ao pedido e mude só o que foi pedido, completando campos vazios quando ele pedir; mantenha coerência com a ambientação, a realidade e o nível; personagens são sempre adultos; não invente nomes de obras protegidas.${lim?`\nLIMITES DO NÍVEL ${L.n} (o app corta o que passar): ${lim}.`:''}
+Se o jogador só perguntar ou pedir opinião, devolva "dados": null. Quando propuser, devolva os campos COMPLETOS do esquema (listas inteiras).
+Em "fala", diga em 1 a 3 frases o que propõe e por quê.
+Devolva SOMENTE JSON: {"fala":"","dados":null ou ${GUIA_ESQ[b]}}`;
+  const user=`${guiaContexto(kind,c,atual)}\n\nCONVERSA RECENTE:\n${g.msgs.slice(-6).map(m=>(m.r==='u'?'Jogador: ':'Guia: ')+m.t).join('\n')||'—'}\n\nPEDIDO DO JOGADOR: ${texto.slice(0,3000)}`;
+  UI.run=true;setBusy('🧭 Guia pensando…');
+  try{
+    const j=await textAI(sys,user,{json:true,temp:0.7})||{};
+    const c2=guiaCtx(kind);if(UI.guias[kind]!==g||!c2||c2.key!==g.key)return;
+    const av=[];let prop=null;
+    if(j.dados&&typeof j.dados==='object'){const novo=guiaMontar(kind,c2,j.dados,L,av),difs=guiaDifs(b,atual,novo);if(difs.length)prop={novo,difs}}
+    g.msgs.push({r:'u',t:texto.slice(0,800)},{r:'a',t:[guiaTxt(j.fala||(prop?'Veja a proposta abaixo.':'Entendi.'),800),...av].join(' ')});
+    g.msgs=g.msgs.slice(-12);g.texto='';g.prop=prop;
+  }catch(e){uiAlert(e.message||String(e))}
+  finally{UI.run=false;setBusy('');guiaRender(kind)}
+}
+function guiaAplicar(kind){
+  const g=guiaGet(kind);if(!g||!g.prop)return;
+  const c=guiaCtx(kind),b=GUIA_BASE[kind],novo=clone(g.prop.novo);
+  if(b==='atr'){
+    if(kind==='atr'){g.undo=clone(G.char.atributos_base);UI.livreAtr=modoLivreAtr(G.char);setAtributos(novo);save()}
+    else{c.alvo.atributos_base=novo;if(c.alvo.auto_recursos)autoRecursos(c.alvo)}
+  }else Object.assign(c.alvo,novo);
+  g.msgs.push({r:'a',t:kind==='atr'?'✅ Aplicado nos seus atributos.':'✅ Aplicado no formulário. Confira e toque em 💾 Salvar para gravar.'});
+  g.prop=null;guiaRender(kind);toast(kind==='atr'?'Atributos ajustados':'Aplicado — falta 💾 Salvar');
+}
+function guiaHTML(kind){
+  const g=guiaGet(kind);if(!g)return '';
+  const b=GUIA_BASE[kind],L=limitesNivel(guiaNivel(kind)),lim=guiaLimiteTxt(b,L);
+  let h=`<p class="hint">Converse para ajustar ${GUIA_ROT[kind]}. A IA só propõe: você confere e toca em ✅ Aplicar${kind==='atr'?' (vale na hora, com ↩️ Desfazer)':'; nada é gravado até 💾 Salvar'}.${lim?` Limites do nível ${L.n}: ${lim}.`:''}</p>`;
+  h+=g.msgs.map(m=>`<div class="ascm ${m.r==='u'?'u':''}">${esc(m.t)}</div>`).join('');
+  if(g.prop)h+=`<div class="card"><b>📝 Proposta</b><ul class="gdl">${g.prop.difs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="row"><button class="btn sm pri" data-act="guiaAplicar" data-k="${kind}">✅ Aplicar</button><button class="btn sm" data-act="guiaDescartar" data-k="${kind}">Descartar</button></div></div>`;
+  if(g.undo)h+=`<div class="row"><button class="btn sm" data-act="guiaDesfazer" data-k="${kind}">↩️ Desfazer último ajuste</button></div>`;
+  h+=`<textarea data-guia="${kind}" rows="3" placeholder="Ex.: deixe mais sombrio · troque por fogo · reduza o custo…">${esc(g.texto)}</textarea><div class="row"><button class="btn sm pri" data-act="guiaEnviar" data-k="${kind}">➤ Enviar</button><button class="btn sm" data-act="guiaRapido" data-k="${kind}" data-i="0">✨ Completar o que falta</button><button class="btn sm" data-act="guiaRapido" data-k="${kind}" data-i="1">⚖️ Revisar pelo nível</button></div>`;
+  return det('gd-'+kind,'🧭 Guia de IA — ajustar conversando'+(g.prop?' · 📝':''),h,false);
+}
+const A4131={
+  guiaEnviar:b=>guiaEnviar(b.dataset.k),
+  guiaRapido:b=>guiaEnviar(b.dataset.k,GUIA_RAPIDO[+b.dataset.i]),
+  guiaAplicar:b=>guiaAplicar(b.dataset.k),
+  guiaDescartar:b=>{const g=guiaGet(b.dataset.k);if(g){g.prop=null;guiaRender(b.dataset.k)}},
+  guiaDesfazer:b=>{const g=guiaGet(b.dataset.k);if(!g||!g.undo)return;setAtributos(g.undo);g.undo=null;g.msgs.push({r:'a',t:'↩️ Voltei aos atributos de antes.'});save();guiaRender(b.dataset.k)},
+  studioSalvar:()=>{save(true);closeSheet('studio',true);toast('✅ Alterações salvas')}
+};
+Object.assign(A,A4131);
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.guia;if(!k)return;const g=guiaGet(k);if(g)g.texto=e.target.value});
+/* grava na hora ao minimizar ou fechar o app (o salvamento normal espera 250 ms) */
+window.addEventListener('pagehide',()=>{try{save(true)}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){try{save(true)}catch(e){}}});
 
 /* ================= BOOT ================= */
 saveCfg();applyFs();fillCfg();fillStudio();renderAll();autoSize();checkKey();

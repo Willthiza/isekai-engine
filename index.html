@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Isekai Engine V4.13.0</title>
+<title>Isekai Engine V4.13.1</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -53,7 +53,7 @@
 <div id="app">
   <div class="top">
     <div class="hdr">
-      <div class="ht"><h1>Isekai Engine <small>V4.13.0</small></h1><div class="sub" id="sub"></div></div>
+      <div class="ht"><h1>Isekai Engine <small>V4.13.1</small></h1><div class="sub" id="sub"></div></div>
       <button class="ib" data-act="fs" data-d="-1" aria-label="Diminuir fonte">A−</button>
       <button class="ib" data-act="fs" data-d="1" aria-label="Aumentar fonte">A+</button>
     </div>
@@ -257,8 +257,10 @@
       <div id="endbody"></div>
       <div class="row"><button class="btn sm" data-act="endAdd">➕ Novo final</button></div>
     </details>
-    <div class="row"><button class="btn pri" data-act="genpub" style="width:100%">Gerar Estrutura &amp; Publicar Cena 1</button></div>
-    <p class="hint">Campos vazios são completados pela IA. Publicar recomeça esta história do zero.</p>
+    <div class="row"><button class="btn pri" data-act="studioSalvar" style="width:100%">💾 Salvar e voltar ao jogo</button></div>
+    <p class="hint">Os ajustes deste Estúdio já são salvos sozinhos; este botão confirma e fecha sem mexer na conversa. Cena 1 e Cenários de início só valem ao publicar.</p>
+    <div class="row"><button class="btn" data-act="genpub" style="width:100%">⚠️ Gerar Estrutura &amp; Publicar Cena 1 (recomeça a história)</button></div>
+    <p class="hint">Campos vazios são completados pela IA. Publicar recomeça esta história do zero e apaga a conversa atual.</p>
   </div>
 </div>
 
