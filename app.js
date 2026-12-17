@@ -1,4 +1,4 @@
-/* Isekai Engine v4.17.0 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
+/* Isekai Engine v4.18.0 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
 'use strict';
 /* ================= UTIL ================= */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1148,13 +1148,14 @@ async function callNarrator(um,before,br,bus,juiz,codex,final,evento){
 }
 
 /* ================= GUIA & MENTOR ================= */
-function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.17.0, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
+function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.18.0, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
 
 ${OPERADORES}
 
 O QUE O APP FAZ (use para tirar dúvidas):
 - 📚 Histórias: lista com este Guia fixo no topo (não pode ser excluído, só reiniciado) e as campanhas do jogador, que podem ser renomeadas, excluídas, exportadas em .json ou em 📖 Novel (.txt, com opção de polir como capítulo com IA). ➕ Nova história em branco cria uma nova. 📥 Importar de Outro App traz uma história de outra plataforma (texto colado, arquivo .txt/.md ou link público) e a IA estrutura uma campanha pronta.
 - ✨ Novidades 4.2: no 📖 Estúdio há Regras de narração, Lembrete da IA, Eventos com gatilho, Atributos personalizados (até 5, com faixas) e Sugestões de resposta em botões; NPCs têm Exemplos de fala; em 👥 Ficha → 🖼️ Galeria, toque numa imagem e em 🎯 Referência para o Diretor de Arte seguir o estilo, personagens e cenários.
+- 🛠️ Novidades 4.18 (Modo Creator, OOC): o botão "Importar campanha ativa para o OOC" monta perfil, Story Details, prólogo, stats, Keyword Book e finais, adaptados para conteúdo adequado a menores, e só grava após aprovação; limites atualizados; gênero e público em lista.
 - 🛠️ Novidades 4.17 (Modo Creator, Isekai Zero): importar a campanha traz só o que monta a história inicial, já com {{user}}, 6 regras no Prompt Guidelines e módulos M1, M2…; há 🏷️ converter para {{user}}, 📋 copiar cada camada e ✨ Revisar e Otimizar com IA (só aplica se você aprovar).
 - 🐺 Novidades 4.16: ao editar um inimigo, em 🐺 Categoria & Bestiário há o 🧭 Guia de IA da ficha de combate (espécie, ataques, tática, fraquezas e saque). A criação automática de inimigos pela IA continua igual.
 - 📚 Novidades 4.15: na aba 📚 Códice há o 🧭 Guia de IA para Missões, Facções, Keyword Book, Regras e Ambientação; as propostas vêm item a item, você marca e aplica, com Desfazer.
@@ -1958,7 +1959,7 @@ const CFG_EXPORT=['gModel','narr','heart','grModel','orModel','autoRev','audit',
 function exportObj(){
   save(true);
   const cfg={};CFG_EXPORT.forEach(k=>cfg[k]=C[k]);
-  return {app:'isekai-engine',versao:'4.17.0',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,cofre:cofreLer(),historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',grupo:(IDX.meta[id]||{}).grupo,pn:(IDX.meta[id]||{}).pn,jogo:gameOf(id)}))};
+  return {app:'isekai-engine',versao:'4.18.0',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,cofre:cofreLer(),historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',grupo:(IDX.meta[id]||{}).grupo,pn:(IDX.meta[id]||{}).pn,jogo:gameOf(id)}))};
 }
 function addStoryFrom(h,kind){
   const g=migrate(h.jogo,'story'),id=h.novoId||uid();
@@ -2130,7 +2131,7 @@ const A={
   },
   exportone:async b=>{
     const id=b.dataset.id,g=gameOf(id),t=(IDX.meta[id]||{}).title||'historia';
-    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.17.0',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
+    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.18.0',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
     if(r!=='cancelado')toast('História '+r);
   },
   copyjson:async()=>{const ok=await copyText(JSON.stringify(exportObj()));toast(ok?'JSON copiado!':'Não foi possível copiar')},
@@ -4164,7 +4165,7 @@ async function excluirSalvo(id){
 }
 async function exportarSalvo(id){
   const p=cofreItem(id);if(!p)return;
-  const o={app:'isekai-engine',tipo:'personagem',versao:'4.17.0',personagem:clone(p.char)};
+  const o={app:'isekai-engine',tipo:'personagem',versao:'4.18.0',personagem:clone(p.char)};
   if(p.char.retrato){const b=await Img.get(p.char.retrato);if(b)o.retrato={mime:b.type||'image/jpeg',data:await blobToB64(b)}}
   const r=await deliverFile(new Blob([JSON.stringify(o)],{type:'application/json'}),`personagem-${(p.char.nome||'sem-nome').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,30)}.json`);
   if(r!=='cancelado')toast('Personagem '+r);
