@@ -1,7 +1,7 @@
 /* =====================================================================
-   Isekai Engine v4.3.0 — creator-studio.js
+   Isekai Engine v4.17.0 — creator-studio.js
    MODO CREATOR / ESTÚDIO: criação guiada de storylines para o Isekai Zero e OOC.
-   - ZERO chamadas de IA: tudo aqui é formulário, validação e gerador de texto.
+   - Formulário, validação e gerador de texto; a única chamada de IA é a revisão opcional (textAI).
    - Duas plataformas por projeto (targetPlatform): Isekai Zero ou OOC.
    - Abas de criação + aba Projeto (pastas locais, importar/exportar).
    - Persistência: localStorage (rascunhos) + File System Access API (pastas no celular)
@@ -38,7 +38,8 @@ function countSentences(t) {
 /* conta regras numeradas / com marcador */
 function countRules(t) {
   const L = lines(t); if (!L.length) return 0;
-  const marked = L.filter(s => /^(\d+[.)]|[-*•])\s+/.test(s)).length;
+  const num = L.filter(s => /^\d+[.)]\s+/.test(s)).length;
+  const marked = num || L.filter(s => /^[-*•]\s+/.test(s)).length;
   return marked || L.length;
 }
 
@@ -146,19 +147,26 @@ const F = (label, path, o = {}) => {
 /* ---- Aba 1: Storyline (3 camadas) ---- */
 function tStory() {
   return `<div class="row" style="margin-top:0"><button class="btn sm" data-cs-act="importHist" style="width:100%">⬇️ Importar história completa da campanha ativa</button></div>
-  <p class="hint">Traz ambientação, enredo, regras, eventos, finais, abertura, ficha do jogador e NPCs da campanha aberta no Modo Jogo.</p>
+  <p class="hint">Traz o que monta a história inicial: premissa, ambientação, regras, finais, eventos, Keyword Book, abertura, ficha e NPCs. Fatos de partida, crônica, rascunhos e inimigos ficam de fora.</p>
   <p class="hint">Arquitetura de 3 camadas: o <b>Plot</b> diz O QUÊ, as <b>Guidelines</b> dizem COMO e o <b>AI Reminder</b> repete o PORQUÊ no fim do contexto. Quanto mais curto o texto, mais peso ele ganha.</p>
   <div class="card"><span class="tag">Peso baixo</span> <b>1 · Prompt Plot — O QUÊ</b>
-  ${F('Mundo, conflito e situação inicial (use {{user}} para o protagonista)', 'plot', { id: 'cs-plot', rows: 7, big: 1, ph: 'Mundo, facção, conflito central. Ex.: Em Valdoria, {{user}} acorda sem memória enquanto…', meter: 'm-plot' })}</div>
+  ${F('Mundo, conflito e situação inicial (use {{user}} para o protagonista)', 'plot', { id: 'cs-plot', rows: 7, big: 1, ph: 'Mundo, facção, conflito central. Ex.: Em Valdoria, {{user}} acorda sem memória enquanto…', meter: 'm-plot' })}
+  ${botoesCamada('plot')}</div>
   <div class="card"><span class="tag">Peso médio-alto</span> <b>2 · Prompt Guidelines — O COMO</b>
   ${F('5 a 6 regras claras', 'guidelines', { id: 'cs-gl', rows: 8, big: 1, ph: '1. Player Agency is Sacred…', meter: 'm-gl' })}
-  <div class="row"><button class="btn sm" data-cs-act="baseRules">✨ Inserir regras-base</button></div></div>
+  <div class="row"><button class="btn sm" data-cs-act="baseRules">✨ Inserir regras-base</button></div>
+  ${botoesCamada('guidelines')}
+  <div class="row"><button class="btn sm" data-cs-act="copyMods">📋 Copiar módulos (cole no fim das Guidelines)</button></div></div>
   <div class="card"><span class="tag">Peso altíssimo</span> <b>3 · AI Reminder — O PORQUÊ</b>
-  ${F('No máximo 2 frases', 'reminder', { id: 'cs-rm', rows: 3, ph: 'Ex.: Conduza uma tragédia sombria em que cada escolha de {{user}} cobra um preço. Nunca decida pelo jogador.', meter: 'm-rm' })}</div>
+  ${F('No máximo 2 frases', 'reminder', { id: 'cs-rm', rows: 3, ph: 'Ex.: Conduza uma tragédia sombria em que cada escolha de {{user}} cobra um preço. Nunca decida pelo jogador.', meter: 'm-rm' })}
+  ${botoesCamada('reminder')}</div>
   <div class="card"><b>4 · Opening / Prologue</b>
   ${F('Primeira mensagem (não escreva ações nem falas de {{user}})', 'opening', { id: 'cs-op', rows: 7, big: 1, ph: 'Cena de abertura…', meter: 'm-op' })}
+  ${botoesCamada('opening')}
   ${F('Ganchos de resposta iniciais (um por linha)', 'hooks', { rows: 4, ph: 'Examinar o estranho amuleto\nPerguntar onde estou\nSair em silêncio da sala' })}</div>
-  <div class="row"><button class="btn pri" data-cs-act="validate" style="width:100%">✅ Validar Checklist</button></div>
+  <div class="row"><button class="btn pri" data-cs-act="validate" style="width:100%">✅ Validar Checklist</button><button class="btn" data-cs-act="revIA" style="width:100%">✨ Revisar e Otimizar com IA (Guia Isekai Zero)</button></div>
+  <p class="hint">A revisão usa a IA já configurada em ⚙️ Config e só altera o projeto se você aplicar.</p>
+  <div id="cs-rev">${revHTML()}</div>
   <div id="cs-check"></div>`;
 }
 function meters() {
@@ -429,7 +437,7 @@ async function salvarPasta() {
   const d4 = await sub(root, '04_trilha_sonora'); await wr(d4, 'LEIA-ME.txt', 'Salve aqui as trilhas .mp3 / .ogg (loopáveis) geradas no Suno/Udio.');
   const d5 = await sub(root, '05_animacoes'); await wr(d5, 'LEIA-ME.txt', 'Salve aqui o video_cover.mp4 (loop SFW) gerado no Kling/PixVerse.');
   await scanAssets(root);
-  await wr(root, 'projeto_mestre.json', JSON.stringify({ app: 'isekai-engine-creator', versao: '4.0', projeto: p }, null, 2));
+  await wr(root, 'projeto_mestre.json', JSON.stringify({ app: 'isekai-engine-creator', versao: '4.17.0', projeto: p }, null, 2));
   persist(true);
   toast(`💾 Salvo em "${base.name}/${safeName(p.nome)}"`);
 }
@@ -486,7 +494,7 @@ function importar(j) {
   S.projetos[p.id] = p; S.ativo = p.id; persist(true); tab = 'story'; renderAll(); toast('Projeto carregado: ' + p.nome);
 }
 async function baixarMestre(msg) {
-  const p = P(), blob = new Blob([JSON.stringify({ app: 'isekai-engine-creator', versao: '4.0', projeto: p }, null, 2)], { type: 'application/json' });
+  const p = P(), blob = new Blob([JSON.stringify({ app: 'isekai-engine-creator', versao: '4.17.0', projeto: p }, null, 2)], { type: 'application/json' });
   const r = await deliverFile(blob, safeName(p.nome) + '_projeto_mestre.json');
   if (r !== 'cancelado') toast(msg || '⬇️ Projeto exportado');
 }
@@ -776,7 +784,7 @@ const tipoNome = t => (MOD_TIPOS.find(x => x[0] === t) || [0, t])[1];
 function compilarMCP(p) {
   const A = p.assets, L = (a, fb) => a.length ? a.map(x => '- ' + x).join('\n') : fb;
   const sec = (t, c) => `\n### ${t}\n\`\`\`\n${clean(c) || '(vazio)'}\n\`\`\`\n`;
-  const mods = p.modulos.map((m, i) => `[${i + 1}] ${tipoNome(m.tipo)} — ${m.nome}\nO que acontece: ${m.acontece}\nGatilho (trigger): ${m.gatilho}`).join('\n\n');
+  const mods = textoModulos(p.modulos);
   const cast = p.npcs.map(n => `• ${n.nome} (${n.tipo === 'standalone' ? 'Standalone' : 'Story Character'}, ${n.idade || '?'} anos) — ${n.papel}\n  Aparência: ${n.aparencia}\n  Personalidade: ${n.personalidade}\n  Contradição interna: ${n.contradicao}\n  Falas de exemplo:\n${lines(n.falas).map(f => '    - ' + f).join('\n')}`).join('\n\n');
   return `# TAREFA — Criar a storyline "${p.nome}" no ISEKAI ZERO como RASCUNHO
 
@@ -886,8 +894,67 @@ async function enviarNpc(n) {
   persist(true); toast(`NPC "${n.nome}" enviado — complete idade (18+) e ficha`); await irParaElenco();
 }
 
-/* V4.3 — importa a história completa (Estúdio + abertura + elenco) da campanha ativa do Modo Jogo */
+/* V4.17 — importa da campanha ativa só o que constrói a storyline inicial (sem fatos, crônica ou inimigos) */
 const escRe = t => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const palavra = (t, f) => new RegExp('(?<![\\p{L}\\p{N}])(?:' + t + ')(?![\\p{L}\\p{N}])', f || 'gu');
+/* troca nome, "o jogador"/"o protagonista" e "você" por {{user}}. "você" dentro de falas entre aspas é preservado */
+function paraUser(texto, nome) {
+  let t = String(texto == null ? '' : texto), n = 0;
+  const troca = (s, re, f) => s.replace(re, (...a) => { n++; return f(...a); });
+  nome = String(nome || '').trim();
+  if (nome.length >= 2 && !USER_TAG.test(nome)) {
+    const partes = [nome], primeiro = nome.split(/\s+/)[0];
+    if (primeiro !== nome && primeiro.length >= 4) partes.push(primeiro);
+    partes.forEach(x => { t = troca(t, palavra(escRe(x)), () => '{{user}}'); });
+  }
+  const PREP = { do: 'de ', da: 'de ', ao: 'a ', 'à': 'a ', no: 'em ', na: 'em ', pelo: 'por ', pela: 'por ', o: '', a: '' };
+  t = troca(t, palavra('(do|da|ao|à|no|na|pelo|pela|o|a)\\s+(?:jogador(?:a|\\(a\\))?|protagonista)', 'giu'), (m, art) => PREP[art.toLowerCase()] + '{{user}}');
+  t = t.split(/("[^"\n]*"|“[^”\n]*”|«[^»\n]*»)/).map((s, i) => i % 2 ? s : troca(s, palavra('você', 'giu'), () => '{{user}}')).join('');
+  return { t, n };
+}
+const duasFrases = t => {
+  const s = clean(t).replace(/\s*\n\s*/g, ' ');
+  if (countSentences(s) <= 2) return s;
+  const m = s.replace(/\b(Dr|Sr|Sra|Mr|Mrs|Ms|etc|vs)\./gi, '$1\u0001').match(/[^.!?…]+[.!?…]+|[^.!?…]+$/g) || [];
+  return m.slice(0, 2).join('').replace(/\u0001/g, '.').trim();
+};
+const TOM = { fantasia: 'fantasia livre e sobrenatural, com coerência interna', hibrido: 'isekai: mundo físico somado a magia e tecnologia com custo e limites', realismo: 'realismo estrito, com limites humanos reais e sem magia', historico: 'simulação histórica fiel, sem anacronismos' };
+const RE_ROMANCE = /romance|rom[aâ]ntic|namor|paix[aã]o|apaixon|beij|amor|afeto|afinidade|v[ií]nculo|casamento/i;
+const curto = (t, n) => { t = clean(t).replace(/\s*\n\s*/g, ' '); return t.length > n ? t.slice(0, n - 1).trim() + '…' : t; };
+const marcantes = () => (G.npcs || []).filter(n => n.cat !== 'inimigo' && !n.rascunho);
+
+function montarGuidelines(s, sub) {
+  const npcs = marcantes().slice(0, 8).map(n => '→ ' + n.nome + (n.papel ? ' (' + curto(n.papel, 60) + ')' : '') + ': ' + [curto(n.personalidade, 160), n.motivacao_ou_trauma && 'Motivação/contradição: ' + curto(n.motivacao_ou_trauma, 160)].filter(Boolean).join(' '));
+  const ritmo = { calmo: 'Ritmo contemplativo: dê espaço a diálogos e exploração; conflitos são raros e pesam.', intenso: 'Ritmo intenso: ação e complicações frequentes, com pausas curtas.' }[s.temp === 'on' ? s.tempPerfil : ''] || 'Alterne tensão e respiro.';
+  const fim = s.endMode === 'campaign' || s.endMode === 'postgame' ? 'A história caminha para um final definido pelas escolhas de {{user}}.' : 'História aberta: siga o interesse de {{user}} sem forçar uma linha única.';
+  const mec = lines(s.rules).map(l => '→ ' + l.replace(/^(\d+[.)]|[-*•])\s*/, ''));
+  if (s.mode === 'rpg' || s.mode === 'dnd') mec.push('→ Ações arriscadas têm chance real de falha; respeite HP, MP e o custo das habilidades.');
+  (s.attrs || []).filter(a => a.nome).forEach(a => mec.push('→ Acompanhe ' + a.nome + ' (' + a.min + ' a ' + a.max + ')' + (a.regra ? ': ' + curto(a.regra, 160) : '') + '.'));
+  if (!mec.length) mec.push('→ Magia e habilidades têm custo, alcance e limites coerentes com o mundo.');
+  return [
+    '1. Narrative Perspective & Tone:\nNarre em 2ª pessoa, falando diretamente com {{user}}. Tom: ' + (TOM[s.reality] || TOM.hibrido) + '.',
+    '2. Player Agency is Sacred:\nNunca fale, pense, sinta ou aja por {{user}}. Descreva o mundo e as consequências e devolva a decisão a cada turno.',
+    '3. Pacing & Structure:\n' + ritmo + ' ' + fim + ' Ofereça ganchos (um rumor, um convite, um acontecimento) e use os módulos quando o gatilho ocorrer.',
+    '4. Core Dynamics:\nOs personagens têm objetivos próprios e não existem só para servir {{user}}.' + (npcs.length ? '\n' + npcs.join('\n') : ''),
+    '5. Agency and Consequences:\nAs escolhas têm consequências permanentes. Não há plot armor: {{user}}, aliados e inimigos podem se ferir, falhar ou morrer.',
+    '6. Key Mechanic Guidelines:\n' + mec.join('\n')
+  ].map(sub).join('\n\n');
+}
+function montarModulos(s, sub) {
+  const M = [], add = (tipo, nome, acontece, gatilho) => { if (clean(nome) || clean(acontece)) M.push({ id: uid(), tipo, nome: sub(nome), acontece: sub(acontece), gatilho: sub(gatilho) }); };
+  const lado = t => RE_ROMANCE.test(t) ? 'romance' : 'side';
+  (s.endings || []).forEach(e => add('core', 'Final: ' + (e.titulo || 'sem título'), e.epilogo || e.condicao, e.condicao || 'No clímax da história.'));
+  (s.events || []).forEach(e => add(lado(e.nome + ' ' + e.acontece), e.nome || 'Evento', e.acontece, e.gatilho));
+  lines(s.statRules).forEach(l => { const i = l.indexOf(':'); if (i > 0) add(lado(l), 'Reação: ' + l.slice(0, i).trim(), l.slice(i + 1).trim(), l.slice(0, i).trim()); });
+  const nomes = new Set();
+  lines(s.codex).forEach(l => { const i = l.indexOf(':'); if (i < 1) return; const ch = l.slice(0, i).trim(), k = ch.split(',')[0].trim(); nomes.add(k.toLowerCase()); add(lado(l), k, l.slice(i + 1).trim(), 'Quando a cena citar: ' + ch); });
+  (G.livro || []).filter(e => e.origem === 'manual' || (e.editado && !e.rascunho)).forEach(e => {
+    if (!clean(e.resumo) || nomes.has(String(e.nome).toLowerCase())) return;
+    add(lado(e.nome + ' ' + e.resumo), e.nome, e.resumo, 'Quando a cena citar: ' + e.nome);
+  });
+  const ordem = { core: 0, side: 1, romance: 2 };
+  return M.sort((a, b) => ordem[a.tipo] - ordem[b.tipo]);
+}
 async function importarHistoria() {
   if (!emCampanha()) return;
   const s = G.studio || {}, meta = (IDX.meta && IDX.meta[IDX.active]) || {};
@@ -899,33 +966,105 @@ async function importarHistoria() {
     if (!alvo) return;
   }
   const eu = String(G.char.nome || '').trim();
-  const reEu = eu.length >= 2 ? new RegExp('(?<![\\p{L}\\p{N}])' + escRe(eu) + '(?![\\p{L}\\p{N}])', 'gu') : null;
-  const sub = t => { t = String(t == null ? '' : t); if (reEu) t = t.replace(reEu, '{{user}}'); return t.trim(); };
-  const m0 = (G.msgs || []).find(m => m.role === 'ai');
-  const mods = [];
-  (s.events || []).forEach(e => mods.push({ id: uid(), tipo: 'side', nome: sub(e.nome), acontece: sub(e.acontece), gatilho: sub(e.gatilho) }));
-  (s.endings || []).forEach(e => mods.push({ id: uid(), tipo: 'core', nome: 'Final: ' + sub(e.titulo), acontece: sub(e.epilogo), gatilho: sub(e.condicao) }));
-  lines(s.statRules).forEach(l => { const i = l.indexOf(':'); if (i > 0) mods.push({ id: uid(), tipo: 'side', nome: 'Gatilho por status', acontece: sub(l.slice(i + 1)), gatilho: sub(l.slice(0, i)) }); });
-  lines(s.codex).forEach(l => { const i = l.indexOf(':'); if (i > 0) mods.push({ id: uid(), tipo: 'side', nome: 'Keyword: ' + sub(l.slice(0, i).split(',')[0]), acontece: sub(l.slice(i + 1)), gatilho: 'Quando mencionarem: ' + sub(l.slice(0, i)) }); });
+  const sub = t => paraUser(t, eu).t.trim();
+  /* personagem como era na criação (se o app guardou), sem XP nem itens ganhos em jogo */
+  const kit = G.ini && G.ini.kit;
+  const base = Object.assign({}, G.char, kit || {}, kit ? { nivel: 1 } : {}, { xp: 0 });
+  const papel = '{{user}}' + (base.classe ? ' começa como ' + base.classe : ' é o protagonista') + '.';
+  const bloco = (t, l) => { const c = l.map(sub).filter(Boolean).join('\n\n'); return c ? t + '\n' + c : ''; };
   const p = alvo === 'novo' ? novoProj(tit) : p0;
   if (alvo === 'novo') p.targetPlatform = p0.targetPlatform;
-  p.plot = [s.lore, s.plot && 'Enredo: ' + s.plot, s.premise && 'Premissa: ' + s.premise].map(sub).filter(Boolean).join('\n\n');
-  p.guidelines = sub(s.rules);
-  p.reminder = sub(s.reminder);
+  p.plot = [bloco('SITUAÇÃO INICIAL', [papel, s.premise]), bloco('MUNDO, MAGIA E SISTEMA', [s.lore, s.plot])].filter(Boolean).join('\n\n');
+  p.guidelines = montarGuidelines(s, sub);
+  p.reminder = duasFrases(sub(s.reminder) || 'Mantenha o tom de ' + (TOM[s.reality] || TOM.hibrido) + ', com consequências reais para cada escolha. Nunca fale, pense ou aja por {{user}}.');
+  /* depois de um NG+ a primeira mensagem é do ciclo novo: aí vale a Cena 1 do Estúdio */
+  const m0 = G.ng && G.ng.ciclo ? null : (G.msgs || []).find(m => m.role === 'ai');
   p.opening = sub(m0 ? m0.text : (s.scene1 || s.premise));
   p.hooks = (m0 && Array.isArray(m0.sugestoes) ? m0.sugestoes : []).map(sub).filter(Boolean).join('\n');
-  p.modulos = mods;
-  const pl = gameCharToCS(G.char, 'player'); pl.id = p.player.id; pl.idade = p.player.idade; pl.genero = p.player.genero;
+  p.modulos = montarModulos(s, sub);
+  const pl = gameCharToCS(base, 'player'); pl.id = p.player.id; pl.idade = p.player.idade; pl.genero = p.player.genero; pl.nome = '{{user}}';
+  pl.aparencia = sub(pl.aparencia);
   const attrs = (s.attrs || []).filter(a => a.nome).map(a => 'Atributo personalizado ' + flat(a.nome) + ' (' + a.min + ' a ' + a.max + ', inicia em ' + a.inicial + ')' + (a.regra ? ': ' + flat(a.regra) : '') + (a.faixas ? ' | faixas: ' + String(a.faixas).split('\n').map(x => x.trim()).filter(Boolean).join(' / ') : ''));
-  if (attrs.length) pl.ficha.regras = [pl.ficha.regras].concat(attrs).filter(Boolean).join('\n');
+  pl.ficha.regras = [base.modo_isekai ? 'Modo Isekai: habilidades liberadas desde o nível 1' : ''].concat(attrs).filter(Boolean).join('\n');
   p.player = pl;
-  p.npcs = (G.npcs || []).map(gameNpcToCS);
+  p.npcs = marcantes().map(n => { const o = gameNpcToCS(n); ['papel', 'aparencia', 'personalidade', 'contradicao', 'falas'].forEach(k => { o[k] = sub(o[k]); }); return o; });
   if (alvo === 'novo') { S.projetos[p.id] = p; S.ativo = p.id; }
+  rev = null;
   persist(true);
   ['char', 'studio', 'wiz', 'list'].forEach(id => { const e = W('#sh-' + id); if (e && e.classList.contains('open')) closeSheet(id, true); });
   tab = 'story'; setMode('creator'); renderAll();
-  toast(`Importado: ${p.npcs.length} NPC(s), ${mods.length} módulo(s). Preencha a idade (18+) das fichas.`);
+  toast(`Importado: ${p.npcs.length} NPC(s), ${p.modulos.length} módulo(s). Preencha a idade (18+) das fichas.`);
 }
+
+/* ---- V4.17: revisão com IA pelo guia do Isekai Zero (nada é gravado sem aprovação) ---- */
+let rev = null;   // { proj, antes, novo, diag, aplicado }
+const CAMPOS_REV = [['plot', 'Prompt Plot'], ['guidelines', 'Prompt Guidelines'], ['reminder', 'AI Reminder'], ['opening', 'Opening']];
+const retrato = p => JSON.stringify([p.plot, p.guidelines, p.reminder, p.opening, p.modulos]);
+const SYS_REV = `Você é o revisor de storylines do Isekai Zero. Revise e otimize o projeto recebido seguindo o Guia Prático:
+1. Use {{user}} para o protagonista no Plot e nas instruções; nunca "você" ou "o jogador" nas regras.
+2. O Prompt Plot precisa de um conflito ou decisão imediata logo nas primeiras frases.
+3. O Prompt Guidelines tem 5 a 6 regras numeradas ("1. ", "2. "...), com os títulos EM INGLÊS (Narrative Perspective & Tone, Player Agency is Sacred, Pacing & Structure, Core Dynamics, Agency and Consequences, Key Mechanic Guidelines) e o texto detalhado em português. Dentro de uma regra, use "→ " para sublinhas. A regra 5 deve proibir "plot armor".
+4. O AI Reminder tem no máximo 2 frases curtas de alto impacto.
+5. Todo módulo precisa de gatilho claro. Finais e arcos principais (core) dão direção sem forçar o jogador. Devolva TODOS os módulos recebidos, sem remover nenhum.
+6. O Opening termina em um gancho de ação e nunca decide falas, pensamentos ou ações de {{user}}.
+REGRAS: preserve nomes próprios, fatos, o mundo e o idioma do criador; não invente tramas novas; não resuma a ambientação a ponto de perder informação; personagens são adultos.
+Responda SOMENTE JSON puro: {"diagnostico":["lista curta do que foi melhorado"],"plot":"","guidelines":"","reminder":"","opening":"","modulos":[{"tipo":"core|side|romance","nome":"","acontece":"","gatilho":""}]}`;
+async function revisarIA(b) {
+  const p = P();
+  if (![p.plot, p.guidelines, p.opening].some(clean)) return toast('Preencha ou importe a storyline antes de revisar');
+  if (b.disabled) return;
+  b.disabled = true; const rot = b.textContent; b.textContent = '⏳ Revisando… (pode levar um minuto)';
+  const antes = retrato(p);
+  try {
+    const user = JSON.stringify({ plot: p.plot, guidelines: p.guidelines, reminder: p.reminder, opening: p.opening,
+      modulos: p.modulos.map(m => ({ tipo: m.tipo, nome: m.nome, acontece: m.acontece, gatilho: m.gatilho })),
+      npcs: p.npcs.map(n => ({ nome: n.nome, papel: n.papel, personalidade: n.personalidade, contradicao: n.contradicao })) });
+    const j = await textAI(SYS_REV, user, { json: true, temp: 0.4 }) || {};
+    const novo = {};
+    CAMPOS_REV.forEach(([k]) => { const v = typeof j[k] === 'string' ? clean(j[k]) : ''; if (v && v !== clean(p[k])) novo[k] = k === 'reminder' ? duasFrases(v) : v; });
+    if (Array.isArray(j.modulos)) {
+      const M = j.modulos.filter(m => m && typeof m === 'object' && (clean(m.nome) || clean(m.acontece))).map(m => ({ id: uid(), tipo: MOD_TIPOS.some(t => t[0] === m.tipo) ? m.tipo : 'side', nome: clean(m.nome).replace(/^M\d+\s*:\s*/i, ''), acontece: clean(m.acontece), gatilho: clean(m.gatilho) }));
+      const chave = l => JSON.stringify(l.map(m => [m.tipo, m.nome, m.acontece, m.gatilho]));
+      if (M.length && chave(M) !== chave(p.modulos)) novo.modulos = M;
+    }
+    rev = { proj: p.id, antes, novo, diag: (Array.isArray(j.diagnostico) ? j.diagnostico : []).map(x => clean(x)).filter(Boolean).slice(0, 12) };
+    if (!Object.keys(novo).length && !rev.diag.length) { rev = null; uiAlert('A IA não devolveu nenhuma melhoria. Tente de novo.'); }
+  } catch (e) { uiAlert('Não foi possível revisar: ' + ((e && e.message) || e)); }
+  finally { b.disabled = false; b.textContent = rot; mostrarRev(); }
+}
+function revHTML() {
+  const p = P(); if (!rev || rev.proj !== p.id) return '';
+  if (rev.aplicado) return `<div class="card"><b>✅ Otimizações aplicadas.</b><div class="row"><button class="btn sm" data-cs-act="revUndo">↩️ Desfazer</button><button class="btn sm" data-cs-act="revNo">✕ Fechar</button></div></div>`;
+  const n = rev.novo, avisos = [];
+  CAMPOS_REV.forEach(([k, nome]) => { if (n[k] && clean(p[k]).length > 300 && n[k].length < clean(p[k]).length * 0.6 && k !== 'reminder') avisos.push(`${nome} ficou bem menor (${clean(p[k]).length} → ${n[k].length} caracteres). Leia antes de aplicar.`); });
+  if (n.modulos && n.modulos.length < p.modulos.length) avisos.push(`Os módulos caem de ${p.modulos.length} para ${n.modulos.length}.`);
+  if (n.plot && !USER_TAG.test(n.plot)) avisos.push('O novo Plot não usa {{user}}.');
+  const ver = (t, c) => `<details><summary>Ver ${t}</summary><pre class="pre">${esc(c)}</pre></details>`;
+  const corpo = CAMPOS_REV.map(([k, nome]) => n[k] ? ver('novo ' + nome, n[k]) : '').join('') + (n.modulos ? ver(`módulos (${n.modulos.length})`, textoModulos(n.modulos)) : '');
+  return `<div class="card"><b>✨ Diagnóstico da IA</b>${rev.diag.map(d => `<div class="ck">• ${esc(d)}</div>`).join('')}${avisos.map(a => `<div class="ck">⚠️ ${esc(a)}</div>`).join('')}${corpo || '<p class="mut">Nenhum texto muda.</p>'}
+    <div class="row">${corpo ? '<button class="btn pri" data-cs-act="revOk">✅ Aplicar Otimizações</button>' : ''}<button class="btn" data-cs-act="revNo">✕ Descartar</button></div></div>`;
+}
+function mostrarRev() { const e = W('#cs-rev'); if (e) { e.innerHTML = revHTML(); if (e.innerHTML) e.scrollIntoView({ block: 'start' }); } }
+async function aplicarRev() {
+  const p = P(); if (!rev || rev.proj !== p.id || rev.aplicado) return;
+  if (retrato(p) !== rev.antes && !(await uiConfirm('Você editou a storyline depois de pedir a revisão. Aplicar mesmo assim substitui essas edições.', 'Aplicar'))) return;
+  const volta = {}; Object.keys(rev.novo).forEach(k => { volta[k] = p[k]; p[k] = rev.novo[k]; });
+  rev.volta = volta; rev.aplicado = true; persist(true); renderTab(true); toast('Otimizações aplicadas');
+}
+function desfazerRev() {
+  const p = P(); if (!rev || rev.proj !== p.id || !rev.volta) return;
+  Object.assign(p, rev.volta); rev = null; persist(true); renderTab(true); toast('Voltei ao texto anterior');
+}
+const textoModulos = L => L.map((m, i) => `M${i + 1}: ${m.nome}\n(${tipoNome(m.tipo)})\nO que acontece: ${m.acontece}\nGatilho: ${m.gatilho}`).join('\n\n');
+function converterUser(campo) {
+  const p = P(), pl = clean(p.player.nome);
+  let nome = pl && !USER_TAG.test(pl) ? pl : '';
+  if (!nome && typeof G !== 'undefined' && G && G.kind !== 'guide') nome = G.char.nome;
+  const r = paraUser(p[campo], nome);
+  if (!r.n) return toast('Nada para converter neste campo');
+  p[campo] = r.t; persist(true); renderTab(true); toast(`${r.n} substituição(ões) por {{user}}`);
+}
+const botoesCamada = k => `<div class="row"><button class="btn sm" data-cs-act="copyLayer" data-v="${k}">📋 Copiar</button><button class="btn sm" data-cs-act="toUser" data-v="${k}">🏷️ Converter nome/você → {{user}}</button></div>`;
 
 const ACT = {
   tab: b => { tab = b.dataset.v; renderTab(); },
@@ -939,6 +1078,10 @@ const ACT = {
   izNpcCopy: async b => { if (!emCampanha()) return; const n = G.npcs.find(x => x.id === b.dataset.id); if (!n) return; const ok = await copyText(JSON.stringify(charJson(gameNpcToCS(n)))); toast(ok ? 'JSON do NPC copiado' : 'Falha ao copiar'); },
   izNpcSend: async b => { if (!emCampanha()) return; const n = G.npcs.find(x => x.id === b.dataset.id); if (n) await enviarNpc(n); },
   importHist: () => importarHistoria(),
+  revIA: b => revisarIA(b), revOk: () => aplicarRev(), revUndo: () => desfazerRev(), revNo: () => { rev = null; mostrarRev(); },
+  toUser: b => converterUser(b.dataset.v),
+  copyLayer: async b => { const t = clean(P()[b.dataset.v]); if (!t) return toast('Campo vazio'); toast((await copyText(t)) ? 'Copiado ✓' : 'Falha ao copiar'); },
+  copyMods: async () => { if (!P().modulos.length) return toast('Nenhum módulo ainda'); toast((await copyText(textoModulos(P().modulos))) ? 'Módulos copiados ✓' : 'Falha ao copiar'); },
   importCampanha: async () => { if (!emCampanha()) return; await enviarChar(G.char); for (const n of G.npcs) await enviarNpc(n); },
   addNpc: b => { P().npcs.push(novoChar(b.dataset.t)); persist(); renderTab(); },
   delNpc: async b => { if (await uiConfirm('Remover este personagem?', 'Remover')) { P().npcs.splice(+b.dataset.i, 1); persist(); renderTab(); } },

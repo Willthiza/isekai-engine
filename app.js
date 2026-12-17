@@ -1,4 +1,4 @@
-/* Isekai Engine v4.13.4 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
+/* Isekai Engine v4.17.0 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
 'use strict';
 /* ================= UTIL ================= */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1148,13 +1148,17 @@ async function callNarrator(um,before,br,bus,juiz,codex,final,evento){
 }
 
 /* ================= GUIA & MENTOR ================= */
-function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.13.4, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
+function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.17.0, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
 
 ${OPERADORES}
 
 O QUE O APP FAZ (use para tirar dúvidas):
 - 📚 Histórias: lista com este Guia fixo no topo (não pode ser excluído, só reiniciado) e as campanhas do jogador, que podem ser renomeadas, excluídas, exportadas em .json ou em 📖 Novel (.txt, com opção de polir como capítulo com IA). ➕ Nova história em branco cria uma nova. 📥 Importar de Outro App traz uma história de outra plataforma (texto colado, arquivo .txt/.md ou link público) e a IA estrutura uma campanha pronta.
 - ✨ Novidades 4.2: no 📖 Estúdio há Regras de narração, Lembrete da IA, Eventos com gatilho, Atributos personalizados (até 5, com faixas) e Sugestões de resposta em botões; NPCs têm Exemplos de fala; em 👥 Ficha → 🖼️ Galeria, toque numa imagem e em 🎯 Referência para o Diretor de Arte seguir o estilo, personagens e cenários.
+- 🛠️ Novidades 4.17 (Modo Creator, Isekai Zero): importar a campanha traz só o que monta a história inicial, já com {{user}}, 6 regras no Prompt Guidelines e módulos M1, M2…; há 🏷️ converter para {{user}}, 📋 copiar cada camada e ✨ Revisar e Otimizar com IA (só aplica se você aprovar).
+- 🐺 Novidades 4.16: ao editar um inimigo, em 🐺 Categoria & Bestiário há o 🧭 Guia de IA da ficha de combate (espécie, ataques, tática, fraquezas e saque). A criação automática de inimigos pela IA continua igual.
+- 📚 Novidades 4.15: na aba 📚 Códice há o 🧭 Guia de IA para Missões, Facções, Keyword Book, Regras e Ambientação; as propostas vêm item a item, você marca e aplica, com Desfazer.
+- 🧠 Novidades 4.14: na aba 🧠 Memória o 🧭 Guia de IA revisa erros de digitação e incoerências na crônica, no Diário de Fatos, nos capítulos e no Livro de Lore. Edições manuais do Diário, missões e facções agora continuam ao re-rolar.
 - 💬 Novidades 4.13.4: a resposta do 🧭 Guia de IA aparece num cartão grande, de largura total e letra maior, e a tela rola até ela; a conversa antiga fica recolhida. O campo de digitação cresce menos com o teclado aberto.
 - 📝 Novidades 4.13.3: o campo do 🧭 Guia de IA ficou maior e cresce conforme você escreve; propostas e respostas do guia aparecem sem cortes curtos.
 - 🎨 Novidades 4.13.2: o 🧭 Guia de IA também ajuda na 🎨 Identidade visual (descrição em português, prompt completo em inglês e essência travada), do personagem e dos NPCs; serve de ponto de referência para montar o prompt final. Em inimigos (categoria Inimigo) o guia não aplica limites de nível: a IA decide pela ambientação, pelos temas e pela dificuldade, e a ficha de combate gerada também considera o enredo.
@@ -1848,7 +1852,9 @@ document.addEventListener('input',e=>{
     if(LISTS.includes(p))v=v.split('\n').map(s=>s.trim()).filter(Boolean);
     if(el.dataset.num!==undefined)v=Math.max(0,parseInt(v)||0);
     if(p==='studio.difficulty'&&ngBloqueiaDif(v)){v=G.studio.difficulty;el.value=v;toast('No NG+ a dificuldade só pode subir (mínimo '+G.ng.difMin+'x).')}
+    const fAnt=p==='facts'?G.facts.slice():null;
     setP(p,v);
+    if(fAnt)espFatos(fAnt,G.facts);
     if(/^studio\.(mode|reality|agency)$/.test(p)){if(p==='studio.mode')G.hud=null;renderStatus();renderDice()}
     if(/^studio\.temp/.test(p)){renderStatus();renderTemp()}
     save();
@@ -1952,7 +1958,7 @@ const CFG_EXPORT=['gModel','narr','heart','grModel','orModel','autoRev','audit',
 function exportObj(){
   save(true);
   const cfg={};CFG_EXPORT.forEach(k=>cfg[k]=C[k]);
-  return {app:'isekai-engine',versao:'4.13.4',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,cofre:cofreLer(),historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',grupo:(IDX.meta[id]||{}).grupo,pn:(IDX.meta[id]||{}).pn,jogo:gameOf(id)}))};
+  return {app:'isekai-engine',versao:'4.17.0',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,cofre:cofreLer(),historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',grupo:(IDX.meta[id]||{}).grupo,pn:(IDX.meta[id]||{}).pn,jogo:gameOf(id)}))};
 }
 function addStoryFrom(h,kind){
   const g=migrate(h.jogo,'story'),id=h.novoId||uid();
@@ -2124,7 +2130,7 @@ const A={
   },
   exportone:async b=>{
     const id=b.dataset.id,g=gameOf(id),t=(IDX.meta[id]||{}).title||'historia';
-    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.13.4',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
+    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.17.0',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
     if(r!=='cancelado')toast('História '+r);
   },
   copyjson:async()=>{const ok=await copyText(JSON.stringify(exportObj()));toast(ok?'JSON copiado!':'Não foi possível copiar')},
@@ -3254,6 +3260,7 @@ REGRAS: seja fiel ao que foi escrito e não invente; nunca descreva falas, pensa
 /* ---- aba 🧠 Memória: capítulos e Livro de Lore ---- */
 function renderMemoria(){
   renderTemp();
+  const mg=$('#memguia');if(mg)mg.innerHTML=G.kind==='guide'?'':loteMemHTML();
   const c=$('#capbody'),l=$('#livrobody');if(!c||!l)return;
   const caps=G.caps||[],pend=Math.max(0,G.msgs.length-HIST_WIN-(G.sumN||0));
   c.innerHTML=(G.studio.chapters==='off'?'<p class="hint">A memória em capítulos está desligada nesta história (📖 Estúdio → Memória em capítulos). A crônica única continua valendo.</p>':'')
@@ -3422,7 +3429,7 @@ async function gerarFichas(br){
 }
 function bestEditorHTML(d){
   const lt=d.lootTxt!==undefined?d.lootTxt:(d.loot||[]).map(l=>l.nome+(l.descricao?' — '+l.descricao:'')).join('\n');
-  return det('np-bes','🐺 Categoria & Bestiário',`<label>Categoria</label><select data-d="cat">${[['inimigo','🐺 Inimigo'],['neutro','⚪ Neutro'],['aliado','🤝 Aliado']].map(([v,l])=>`<option value="${v}" ${d.cat===v?'selected':''}>${l}</option>`).join('')}</select>`+campo('Espécie (agrupa no Bestiário)','especie',d.especie)+area('Ataques','ataques',d.ataques)+area('Tática de combate','tatica',d.tatica)+area('Fraquezas','fraquezas',d.fraquezas)+area('Saque (um por linha: Nome — descrição)','lootTxt',lt),d.cat==='inimigo');
+  return det('np-bes','🐺 Categoria & Bestiário',`<label>Categoria</label><select data-d="cat">${[['inimigo','🐺 Inimigo'],['neutro','⚪ Neutro'],['aliado','🤝 Aliado']].map(([v,l])=>`<option value="${v}" ${d.cat===v?'selected':''}>${l}</option>`).join('')}</select>`+campo('Espécie (agrupa no Bestiário)','especie',d.especie)+area('Ataques','ataques',d.ataques)+area('Tática de combate','tatica',d.tatica)+area('Fraquezas','fraquezas',d.fraquezas)+area('Saque (um por linha: Nome — descrição)','lootTxt',lt)+guiaHTML('npcbest'),d.cat==='inimigo');
 }
 function bestCard(n){
   const t=calcularStatusTotais(n),st=n.derrotado?'<span class="tag lk">💀 derrotado</span>':n.presente_na_cena?'<span class="tag">⚔️ em cena</span>':'<span class="tag lk">fora de cena</span>';
@@ -3574,16 +3581,16 @@ function codiceHTML(){
   const rank=e=>e.locked?3:e.live?0:e.tipo==='conquista'?2:1;
   L.sort((a,b)=>rank(a)-rank(b));
   const ch=CDX_TIPOS.map(([k,l])=>`<button class="btn sm ${f===k?'pri':''}" data-act="cdxF" data-f="${k}">${l}</button>`).join('');
-  return `<p class="hint">📚 ${desc}/${E.length} descobertas${G.studio.cdxSpoiler==='mostrar'?' (spoilers visíveis)':''} · tokens são estimativas do que a entrada ocuparia no contexto.</p><input class="cdxq" data-cdxq placeholder="🔎 Buscar no Códice" value="${esc(UI.cdxQ||'')}"><div class="row">${ch}</div>`
+  return loteCodiceHTML()+`<p class="hint">📚 ${desc}/${E.length} descobertas${G.studio.cdxSpoiler==='mostrar'?' (spoilers visíveis)':''} · tokens são estimativas do que a entrada ocuparia no contexto.</p><input class="cdxq" data-cdxq placeholder="🔎 Buscar no Códice" value="${esc(UI.cdxQ||'')}"><div class="row">${ch}</div>`
    +(L.map(e=>e.locked?`<div class="card lockd">🔒 <b>???</b></div>`:`<div class="cdxe">${det('cx-'+norm(e.tipo+e.nome),`${e.live?'<span class="tag live">AO VIVO</span> ':''}<b>${esc(e.nome)}</b> <span class="mut">${e.tokens} tokens${e.pend?' · não descoberto':''}</span>`,e.body||'<p class="mut">Ainda sem registros.</p>')}</div>`).join('')||'<p class="mut">Nada por aqui.</p>');
 }
 const A47={
   cdxF:b=>{UI.cdxF=b.dataset.f;renderChar()},
   goBest:()=>goTab('best'),
-  mNew:()=>{const q={id:uid(),nome:'Nova missão',estado:'andamento',objetivo:'',progresso:'',recompensa:'',turno:turnoAtual(),upd:Date.now(),origem:'manual',editado:true};G.missoes.push(q);UI.det['ms-'+q.id]=true;save(true);renderChar()},
-  fNew:()=>{const f={id:uid(),nome:'Nova facção',rep:0,notas:'',upd:Date.now(),origem:'manual'};G.facs.push(f);UI.det['fc-'+f.id]=true;save(true);renderChar()},
-  mDel:async b=>{const q=G.missoes.find(x=>x.id===b.dataset.id);if(!q||!(await uiConfirm(`Excluir a missão "${q.nome}"?`,'Excluir')))return;G.missoes=G.missoes.filter(x=>x!==q);save(true);renderChar()},
-  fDel:async b=>{const f=G.facs.find(x=>x.id===b.dataset.id);if(!f||!(await uiConfirm(`Excluir a facção "${f.nome}"?`,'Excluir')))return;G.facs=G.facs.filter(x=>x!==f);save(true);renderChar()}
+  mNew:()=>{const q={id:uid(),nome:'Nova missão',estado:'andamento',objetivo:'',progresso:'',recompensa:'',turno:turnoAtual(),upd:Date.now(),origem:'manual',editado:true};G.missoes.push(q);espNovo('missoes',q);UI.det['ms-'+q.id]=true;save(true);renderChar()},
+  fNew:()=>{const f={id:uid(),nome:'Nova facção',rep:0,notas:'',upd:Date.now(),origem:'manual'};G.facs.push(f);espNovo('facs',f);UI.det['fc-'+f.id]=true;save(true);renderChar()},
+  mDel:async b=>{const q=G.missoes.find(x=>x.id===b.dataset.id);if(!q||!(await uiConfirm(`Excluir a missão "${q.nome}"?`,'Excluir')))return;G.missoes=G.missoes.filter(x=>x!==q);espFora('missoes',q.id);save(true);renderChar()},
+  fDel:async b=>{const f=G.facs.find(x=>x.id===b.dataset.id);if(!f||!(await uiConfirm(`Excluir a facção "${f.nome}"?`,'Excluir')))return;G.facs=G.facs.filter(x=>x!==f);espFora('facs',f.id);save(true);renderChar()}
 };
 Object.assign(A,A47);
 /* ================= V4.8 · PARTIDAS E CÓDICE MESTRE ================= */
@@ -3976,13 +3983,13 @@ function grupoMeta(h){return h&&/^[\w-]{1,40}$/.test(String(h.grupo||''))?{grupo
 
 document.addEventListener('input',e=>{
   const el=e.target,ds=el.dataset;if(!ds)return;
-  if(ds.msf!==undefined){const q=G.missoes.find(x=>x.id===ds.mid);if(q&&ds.msf!=='estado'){q[ds.msf]=el.value;if(ds.msf!=='progresso')q.editado=true;q.upd=Date.now();save()}}
-  else if(ds.fcf!==undefined){const f=G.facs.find(x=>x.id===ds.fid);if(f){f[ds.fcf]=ds.fcf==='rep'?clamp(parseInt(el.value)||0,-100,100):el.value;f.upd=Date.now();save()}}
+  if(ds.msf!==undefined){const q=G.missoes.find(x=>x.id===ds.mid);if(q&&ds.msf!=='estado'){q[ds.msf]=el.value;if(ds.msf!=='progresso')q.editado=true;q.upd=Date.now();espItem('missoes',q,ds.msf);save()}}
+  else if(ds.fcf!==undefined){const f=G.facs.find(x=>x.id===ds.fid);if(f){const ant=f.rep;f[ds.fcf]=ds.fcf==='rep'?clamp(parseInt(el.value)||0,-100,100):el.value;f.upd=Date.now();espItem('facs',f,ds.fcf,ant);save()}}
   else if(ds.cdxq!==undefined){UI.cdxQ=el.value;const p=el.selectionStart;renderChar();const n=document.querySelector('[data-cdxq]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}
 });
 document.addEventListener('change',e=>{
   const el=e.target,ds=el.dataset;if(!ds)return;
-  if(ds.msf==='estado'){const q=G.missoes.find(x=>x.id===ds.mid);if(q){q.estado=el.value;q.editado=true;q.upd=Date.now();save(true);renderChar()}}
+  if(ds.msf==='estado'){const q=G.missoes.find(x=>x.id===ds.mid);if(q){q.estado=el.value;q.editado=true;q.upd=Date.now();espItem('missoes',q,'estado');save(true);renderChar()}}
   else if(ds.msf==='nome'||ds.fcf==='nome'||ds.fcf==='rep')renderChar();
 });
 
@@ -4157,7 +4164,7 @@ async function excluirSalvo(id){
 }
 async function exportarSalvo(id){
   const p=cofreItem(id);if(!p)return;
-  const o={app:'isekai-engine',tipo:'personagem',versao:'4.13.4',personagem:clone(p.char)};
+  const o={app:'isekai-engine',tipo:'personagem',versao:'4.17.0',personagem:clone(p.char)};
   if(p.char.retrato){const b=await Img.get(p.char.retrato);if(b)o.retrato={mime:b.type||'image/jpeg',data:await blobToB64(b)}}
   const r=await deliverFile(new Blob([JSON.stringify(o)],{type:'application/json'}),`personagem-${(p.char.nome||'sem-nome').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,30)}.json`);
   if(r!=='cancelado')toast('Personagem '+r);
@@ -4516,14 +4523,14 @@ Object.assign(A,A53);
 
 /* ================= V4.13.1 · GUIA DE EDIÇÃO (conversa que propõe; quem aplica é o jogador) ================= */
 UI.guias={};
-const GUIA_BASE={hab:'hab',npchab:'hab',item:'item',npcitem:'item',npc:'npc',npcatr:'atr',atr:'atr',vis:'vis',npcvis:'vis'};
+const GUIA_BASE={hab:'hab',npchab:'hab',item:'item',npcitem:'item',npc:'npc',npcatr:'atr',atr:'atr',vis:'vis',npcvis:'vis',npcbest:'best'};
 const GUIA_VIVO=['atr','vis'];   /* aplicam na hora (com Desfazer); os demais só preenchem o formulário */
-const GUIA_NPC=['npc','npcatr','npchab','npcitem','npcvis'];
-const GUIA_ROT={hab:'esta habilidade',npchab:'esta habilidade do NPC',item:'este item',npcitem:'este item do NPC',npc:'este NPC',npcatr:'os atributos do NPC',atr:'os seus atributos',vis:'a sua identidade visual (descrição, prompt completo e essência)',npcvis:'a identidade visual do NPC (descrição, prompt completo e essência)'};
+const GUIA_NPC=['npc','npcatr','npchab','npcitem','npcvis','npcbest'];
+const GUIA_ROT={hab:'esta habilidade',npchab:'esta habilidade do NPC',item:'este item',npcitem:'este item do NPC',npc:'este NPC',npcatr:'os atributos do NPC',atr:'os seus atributos',vis:'a sua identidade visual (descrição, prompt completo e essência)',npcvis:'a identidade visual do NPC (descrição, prompt completo e essência)',npcbest:'a ficha de combate deste inimigo (espécie, ataques, tática, fraquezas e saque)'};
 const GUIA_RAPIDO=['Complete o que estiver vazio e deixe tudo coerente com a ambientação e com o nível.','Revise e corrija o que destoar da ambientação ou passar do limite do nível, mudando o mínimo possível.'];
 /* limites por nível: o app corta qualquer proposta que passe disto */
 const limitesNivel=n=>{n=Math.max(1,int(n,1));const mod=Math.min(6,2+Math.floor(n/5));return {n,mod,hp:mod*10,mp:mod*5,soma:mod*2,custo:Math.min(80,5+n*3),habsItem:2}};
-const guiaSolto=kind=>['npcatr','npchab','npcitem'].includes(kind)&&!!UI.draft&&UI.draft.data.cat==='inimigo';
+const guiaSolto=kind=>['npcatr','npchab','npcitem','npcbest'].includes(kind)&&!!UI.draft&&UI.draft.data.cat==='inimigo';
 /* inimigos do Bestiário: a IA decide tudo pela ambientação, temas e dificuldade (sem limites numéricos do app) */
 const guiaLimites=kind=>guiaSolto(kind)?{n:guiaNivel(kind),mod:99,hp:9999,mp:9999,soma:9999,custo:9999,habsItem:8,solto:true}:limitesNivel(guiaNivel(kind));
 function guiaLimiteTxt(base,L){
@@ -4545,6 +4552,7 @@ function guiaCtx(kind){
   if(kind==='npc')return S?null:{alvo:D.data,key:'npc'+D.data.id};
   if(kind==='npcatr')return S?null:{alvo:D.data,key:'npcatr'+D.data.id};
   if(kind==='npcvis')return S?null:{alvo:D.data,key:'npcvis'+D.data.id};
+  if(kind==='npcbest')return S||D.data.cat!=='inimigo'?null:{alvo:D.data,key:'npcbest'+D.data.id};
   if(kind==='npchab')return S&&S.type==='hab'?{alvo:S.data,key:'npchab'+D.data.id+'_'+S.i}:null;
   if(kind==='npcitem')return S&&S.type==='item'?{alvo:S.data,key:'npcitem'+D.data.id+'_'+S.data.id}:null;
   return null;
@@ -4569,6 +4577,7 @@ function guiaAtual(kind,c){
   const b=GUIA_BASE[kind],a=c.alvo;
   if(b==='hab')return {nome:a.nome||'',tipo:a.tipo==='Passiva'?'Passiva':'Ativa',custo_mp:Math.max(0,int(a.custo_mp)),descricao:a.descricao||''};
   if(b==='item')return clone({nome:a.nome||'',descricao:a.descricao||'',modificadores:Object.assign({},...MODK.map(k=>({[k]:int(a.modificadores&&a.modificadores[k])}))),habilidades:(a.habilidades||[]).map(h=>({nome:h.nome||'',tipo:h.tipo==='Passiva'?'Passiva':'Ativa',custo_mp:Math.max(0,int(h.custo_mp)),descricao:h.descricao||''}))});
+  if(b==='best')return {especie:a.especie||'',ataques:a.ataques||'',tatica:a.tatica||'',fraquezas:a.fraquezas||'',saque:a.lootTxt!==undefined?a.lootTxt:(a.loot||[]).map(l=>l.nome+(l.descricao?' — '+l.descricao:'')).join('\n')};
   if(b==='vis')return {descricao_pt:a.descricao_pt||'',visual_en:a.visual_en||'',essencia:a.essencia||''};
   if(b==='npc')return {nome:a.nome||'',papel:a.papel||'',personalidade:a.personalidade||'',motivacao_ou_trauma:a.motivacao_ou_trauma||'',estado_emocional:a.estado_emocional||'',falas:a.falas||'',descricao_pt:a.descricao_pt||''};
   return clone(a.atributos_base);
@@ -4628,6 +4637,12 @@ function guiaVis(cur,p,av){
   }
   return o;
 }
+function guiaBest(cur,p){
+  const o=Object.assign({},cur),n={especie:60,ataques:300,tatica:300,fraquezas:200};
+  Object.keys(n).forEach(k=>{const v=Array.isArray(p[k])?p[k].join('; '):p[k];if(v!==undefined&&guiaTxt(v,n[k]))o[k]=guiaTxt(v,n[k])});
+  if(p.saque!==undefined){const t=(Array.isArray(p.saque)?p.saque.map(x=>x&&typeof x==='object'?x.nome+(x.descricao?' — '+x.descricao:''):x).join('\n'):String(p.saque)).trim();if(t)o.saque=t.split('\n').slice(0,8).join('\n').slice(0,900)}
+  return o;
+}
 function guiaAtr(cur,p,livre,av,solto){
   const a={};ATRS.forEach(k=>a[k]=clamp(int(p&&p[k],cur[k]),1,99));
   if(solto)return a;
@@ -4641,6 +4656,7 @@ function guiaMontar(kind,c,dados,L,av){
   if(b==='hab')return guiaHab(cur,dados,L,av);
   if(b==='item')return guiaItem(cur,dados,L,av);
   if(b==='npc')return guiaNpc(cur,dados);
+  if(b==='best')return guiaBest(cur,dados);
   if(b==='vis')return guiaVis(cur,dados,av);
   return guiaAtr(cur,dados.atributos_base||dados,kind==='atr'?modoLivreAtr(G.char):npcLivreAtr(c.alvo),av,!!L.solto);
 }
@@ -4654,6 +4670,7 @@ function guiaDifs(base,cur,novo){
     cmp('Habilidades do item',hs(cur.habilidades),hs(novo.habilidades));
   }else if(base==='vis'){cmp('Descrição (PT)',cur.descricao_pt,novo.descricao_pt);cmp('Prompt completo (EN)',cur.visual_en,novo.visual_en);cmp('Essência 🔒',cur.essencia,novo.essencia)}
   else if(base==='npc'){[['nome','Nome'],['papel','Papel'],['personalidade','Personalidade'],['motivacao_ou_trauma','Motivação ou trauma'],['estado_emocional','Estado emocional'],['falas','Falas'],['descricao_pt','Descrição']].forEach(([k,r])=>cmp(r,cur[k],novo[k]))}
+  else if(base==='best'){[['especie','Espécie'],['ataques','Ataques'],['tatica','Tática'],['fraquezas','Fraquezas'],['saque','Saque']].forEach(([k,r])=>cmp(r,cur[k],novo[k]))}
   else ATRS.forEach(k=>cmp(ATR_INFO[k][1],cur[k],novo[k]));
   return out;
 }
@@ -4664,13 +4681,14 @@ function guiaContexto(kind,c,atual){
   return `AMBIENTAÇÃO: ${cortar(G.studio.lore,1200)||'(livre)'}\nENREDO E TEMAS: ${cortar(G.studio.plot,600)||'—'}\nPERFIL DE REALIDADE: ${REAL[G.studio.reality]}\n${guiaSolto(kind)?`DIFICULDADE: ${dif}x (${DIFS[dif][0]})\n`:''}`
    +`${npc?'NPC':'PERSONAGEM DO JOGADOR'}: ${d.nome||'(sem nome)'}${npc&&d.papel?' ('+d.papel+')':''} · nível ${d.nivel} · classe ${d.classe||'—'} · atributos ${ATRS.map(k=>ATR_INFO[k][0]+' '+d.atributos_base[k]).join(', ')}\n`
    +`Habilidades: ${nomes(d.habilidades)}\nItens: ${nomes(d.inventario)}\n${b==='vis'?`Equipamentos equipados (devem aparecer no visual): ${equip||'—'}\n`:''}\n`
-   +`${b==='vis'?'IDENTIDADE VISUAL ATUAL':b==='atr'?'ATRIBUTOS BASE':b==='npc'?'FICHA ATUAL DO NPC':b==='item'?'ITEM ATUAL':'HABILIDADE ATUAL'} (JSON): ${cortar(JSON.stringify(atual),3000)}`;
+   +`${b==='vis'?'IDENTIDADE VISUAL ATUAL':b==='atr'?'ATRIBUTOS BASE':b==='npc'?'FICHA ATUAL DO NPC':b==='item'?'ITEM ATUAL':b==='best'?'FICHA DE COMBATE ATUAL':'HABILIDADE ATUAL'} (JSON): ${cortar(JSON.stringify(atual),3000)}`;
 }
 const GUIA_ESQ={
   hab:'{"nome":"","tipo":"Ativa|Passiva","custo_mp":0,"descricao":""}',
   item:'{"nome":"","descricao":"","modificadores":{"hp_max":0,"mp_max":0,"forca":0,"agilidade":0,"vigor":0,"inteligencia":0,"foco":0,"carisma":0},"habilidades":[{"nome":"","tipo":"Ativa|Passiva","custo_mp":0,"descricao":""}]}',
   npc:'{"nome":"","papel":"","personalidade":"","motivacao_ou_trauma":"","estado_emocional":"","falas":"uma fala por linha","descricao_pt":""}',
   vis:'{"descricao_pt":"aparência em português","visual_en":"prompt técnico em INGLÊS, bem detalhado: idade aparente, rosto, cabelo, olhos, pele, corpo, marcas, cada peça de roupa com cor e material, equipamentos; sem fundo, pose, estilo artístico nem nomes","essencia":"resumo em inglês, tags separadas por vírgula, até 380 caracteres, mantendo os traços que mais identificam"}',
+  best:'{"especie":"","ataques":"","tatica":"","fraquezas":"","saque":"um item por linha: Nome — descrição"}',
   atr:'{"atributos_base":{"forca":10,"agilidade":10,"vigor":10,"inteligencia":10,"foco":10,"carisma":10}}'
 };
 async function guiaEnviar(kind,forcado){
@@ -4704,7 +4722,8 @@ function guiaAplicar(kind){
   }else if(b==='atr'){
     if(kind==='atr'){g.undo=clone(G.char.atributos_base);UI.livreAtr=modoLivreAtr(G.char);setAtributos(novo);save()}
     else{c.alvo.atributos_base=novo;if(c.alvo.auto_recursos)autoRecursos(c.alvo)}
-  }else Object.assign(c.alvo,novo);
+  }else if(b==='best'){const {saque,...r}=novo;Object.assign(c.alvo,r,{lootTxt:saque,fichaGerada:true})}
+  else Object.assign(c.alvo,novo);
   g.msgs.push({r:'a',t:GUIA_VIVO.includes(kind)?'✅ Aplicado na sua ficha.':'✅ Aplicado no formulário. Confira e toque em 💾 Salvar para gravar.'});
   g.prop=null;guiaRender(kind);toast(GUIA_VIVO.includes(kind)?'Ajustado':'Aplicado — falta 💾 Salvar');
 }
@@ -4736,6 +4755,208 @@ document.addEventListener('toggle',e=>{if(e.target.open)e.target.querySelectorAl
 /* grava na hora ao minimizar ou fechar o app (o salvamento normal espera 250 ms) */
 window.addEventListener('pagehide',()=>{try{save(true)}catch(e){}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){try{save(true)}catch(e){}}});
+
+/* ================= V4.14 · EDIÇÕES DE MEMÓRIA E CÓDICE SOBREVIVEM AO RE-ROLAR ================= */
+function espFatos(antes,depois){
+  const sai=antes.filter(x=>!depois.includes(x)),entra=depois.filter(x=>!antes.includes(x));
+  if(!sai.length&&!entra.length)return;
+  G.msgs.forEach(m=>{const s=m.snap;if(!s||!Array.isArray(s.facts))return;
+    sai.forEach((v,i)=>{const k=s.facts.indexOf(v);if(k<0)return;if(i<entra.length)s.facts[k]=entra[i];else s.facts.splice(k,1)});
+    entra.slice(sai.length).forEach(x=>{if(!s.facts.includes(x))s.facts.push(x)});
+  });
+}
+/* missões e facções: chave = 'missoes' | 'facs'. Reputação replica só a diferença */
+function espItem(chave,obj,campo,antes){G.msgs.forEach(m=>{const x=m.snap&&(m.snap[chave]||[]).find(y=>y.id===obj.id);if(!x)return;
+  if(campo==='rep')x.rep=clamp(x.rep+obj.rep-antes,-100,100);else x[campo]=obj[campo];
+  if(chave==='missoes')x.editado=obj.editado;x.upd=obj.upd})}
+function espNovo(chave,obj){G.msgs.forEach(m=>{const l=m.snap&&m.snap[chave];if(l&&!l.some(x=>x.id===obj.id))l.push(clone(obj))})}
+function espFora(chave,id){G.msgs.forEach(m=>{if(m.snap&&m.snap[chave])m.snap[chave]=m.snap[chave].filter(x=>x.id!==id)})}
+
+/* ================= V4.15 · GUIA DE MEMÓRIA E CÓDICE (correções item a item; o jogador marca e aplica) ================= */
+const LOTE_ASSUNTOS={miss:['🧭','Missões','as missões'],fac:['🏳️','Facções','as facções e a reputação'],kw:['📖','Keyword Book','o Keyword Book'],regras:['🎬','Regras','as regras de narração e o lembrete'],amb:['🌍','Ambientação','a ambientação do mundo']};
+const LOTE_REVISAR='Revise tudo: corrija erros de digitação, ortografia e acentuação e aponte incoerências (contradições, nomes escritos de formas diferentes, estados desatualizados). Mude o mínimo possível.';
+const LOTE_COMPLETAR='Complete o que estiver vazio ou fraco e sugira acréscimos coerentes com a ambientação, sem reescrever o que já existe.';
+UI.lotes={};UI.loteK='miss';
+function loteGet(k){const key=IDX.active+':'+k;let g=UI.lotes[k];if(!g||g.key!==key)g=UI.lotes[k]={key,msgs:[],texto:'',prop:null,undo:null};return g}
+/* cada campo sabe ler e gravar o próprio valor (sempre pelo id, para valer mesmo depois de um turno novo) */
+function loteCampos(k){
+  const L=[],add=c=>L.push(Object.assign({tipo:'texto',max:600},c));
+  const studio=(ref,rot,campo,tipo,max)=>add({ref,rot,tipo,max,get:()=>String(G.studio[campo]||''),set:v=>{G.studio[campo]=v}});
+  const obj=(ref,rot,achar,campo,extra,pos)=>add(Object.assign({ref,rot,get:()=>{const o=achar();return o?String(o[campo]==null?'':o[campo]):null},set:v=>{const o=achar();if(o)pos(o,campo,v)}},extra));
+  if(k==='mem'){
+    add({ref:'cronica',rot:'Crônica única',tipo:'linhas',max:2500,get:()=>String(G.summary||''),set:v=>{G.summary=v}});
+    (G.facts||[]).forEach((f,i)=>{let atual=f,p=i;add({ref:'fato'+(i+1),rot:'Diário · fato '+(i+1),tipo:'fato',max:200,get:()=>G.facts.includes(atual)?atual:(atual?null:''),set:v=>{
+      const old=G.facts.slice(),j=G.facts.indexOf(atual);
+      if(j<0){if(!v)return;G.facts.splice(Math.min(p,G.facts.length),0,v)}else if(v)G.facts[j]=v;else{p=j;G.facts.splice(j,1)}
+      atual=v;espFatos(old,G.facts)}})});
+    (G.caps||[]).forEach(c=>{const a=()=>(G.caps||[]).find(x=>x.id===c.id),set=(o,cp,v)=>{o[cp]=v};
+      [['titulo','título',80],['resumo','resumo',1500],['curto','frase curta',200]].forEach(([cp,r,max])=>obj(`cap${c.n}.${cp}`,`Cap. ${c.n} · ${r}`,a,cp,{max},set))});
+    (G.livro||[]).forEach((e,i)=>{const a=()=>(G.livro||[]).find(x=>x.id===e.id),set=(o,cp,v)=>{o[cp]=v;o.editado=true;o.upd=Date.now()};
+      [['nome','nome',80],['resumo','resumo',700],['estado','estado atual',300],['notas','intenções/notas',500]].forEach(([cp,r,max])=>{if(String(e[cp]||''))obj(`livro${i+1}.${cp}`,`Livro · ${e.nome} · ${r}`,a,cp,{max,nome:cp==='nome'},set)})});
+  }else if(k==='miss'){
+    (G.missoes||[]).forEach((q,i)=>{const a=()=>(G.missoes||[]).find(x=>x.id===q.id),set=(o,cp,v)=>{o[cp]=v;if(cp!=='progresso')o.editado=true;o.upd=Date.now();espItem('missoes',o,cp)};
+      [['nome','nome',80],['estado','estado',20],['objetivo','objetivo',300],['progresso','progresso',300],['recompensa','recompensa',160]].forEach(([cp,r,max])=>obj(`missao${i+1}.${cp}`,`Missão "${q.nome}" · ${r}`,a,cp,{max,nome:cp==='nome',tipo:cp==='estado'?'enum':'texto',opts:Object.keys(MS_EST)},set))});
+  }else if(k==='fac'){
+    (G.facs||[]).forEach((f,i)=>{const a=()=>(G.facs||[]).find(x=>x.id===f.id),set=(o,cp,v)=>{const ant=o.rep;o[cp]=cp==='rep'?clamp(int(v),-100,100):v;o.upd=Date.now();espItem('facs',o,cp,ant)};
+      [['nome','nome',60],['rep','reputação (-100 a 100)',4],['notas','notas',300]].forEach(([cp,r,max])=>obj(`faccao${i+1}.${cp}`,`Facção "${f.nome}" · ${r}`,a,cp,{max,nome:cp==='nome',tipo:cp==='rep'?'num':'texto'},set))});
+  }else if(k==='kw')studio('keyword','Keyword Book','codex','linhas',20000);
+  else if(k==='regras'){studio('regras','Regras de narração','rules','linhas',20000);studio('lembrete','Lembrete da IA','reminder','texto',600)}
+  else if(k==='amb')studio('lore','Ambientação & Lore','lore','linhas',40000);
+  return L;
+}
+/* calcula o novo valor de um campo; devolve null quando a mudança não se aplica */
+function loteNovoValor(c,m){
+  const v=c.get();if(v==null)return null;
+  let ac=m.acao,d=String(m.depois==null?'':m.depois).replace(/\r/g,'');
+  if(c.tipo==='num'||c.tipo==='enum'){
+    if(ac==='remover'||!d.trim())return null;
+    if(c.tipo==='num'){const n=parseInt(d,10);if(isNaN(n))return null;d=String(clamp(n,-100,100))}
+    else{d=norm(d);if(!c.opts.includes(d))return null}
+    return d===v?null:d;
+  }
+  let n=null;
+  if(ac==='remover')n=c.tipo==='fato'?'':null;
+  else if(ac==='trocar'){const a=String(m.antes||'');if(a&&v.includes(a))n=v.replace(a,()=>d)}
+  else if(ac==='acrescentar'){const t=d.trim();if(t&&!v.includes(t))n=v?v.replace(/\s+$/,'')+(c.tipo==='linhas'?'\n':' ')+t:t}
+  else if(ac==='definir'){if(d.trim()&&(!v.trim()||c.max<=600))n=d.trim()}   /* texto longo preenchido nunca é sobrescrito inteiro */
+  if(n==null||n===v)return null;
+  if(c.tipo==='fato')n=n.replace(/\s+/g,' ').trim();
+  else if(c.nome&&!n.trim())return null;
+  if(n.length>c.max&&n.length>v.length)return null;
+  return n;
+}
+const LOTE_NOVOS={mem:['fato'],miss:['missao'],fac:['faccao']};
+function loteNovoItem(k,x){
+  if(!x||typeof x!=='object'||!(LOTE_NOVOS[k]||[]).includes(x.tipo))return null;
+  const d=x.dados&&typeof x.dados==='object'?x.dados:{},t=(v,n)=>String(v==null?'':v).replace(/\*\*/g,'').trim().slice(0,n),motivo=t(x.motivo,200);
+  if(x.tipo==='fato'){const f=t(d.texto||x.dados,200);if(!f||typeof(d.texto||x.dados)!=='string'||G.facts.some(y=>norm(y)===norm(f))||G.facts.length>=30)return null;return {novo:'fato',dados:{texto:f},rot:'Novo fato no Diário',txt:f,motivo}}
+  const nome=t(d.nome,x.tipo==='missao'?80:60);if(!nome)return null;
+  if(x.tipo==='missao'){if(G.missoes.some(y=>sameName(y.nome,nome))||G.missoes.length>=40)return null;
+    const o={nome,estado:'andamento',objetivo:t(d.objetivo,300),progresso:t(d.progresso,300),recompensa:t(d.recompensa,160)};
+    return {novo:'missao',dados:o,rot:'Nova missão',txt:[nome,o.objetivo,o.recompensa?'Recompensa: '+o.recompensa:''].filter(Boolean).join(' · '),motivo}}
+  if(G.facs.some(y=>sameName(y.nome,nome))||G.facs.length>=20)return null;
+  const o={nome,rep:clamp(int(d.rep),-100,100),notas:t(d.notas,300)};
+  return {novo:'faccao',dados:o,rot:'Nova facção',txt:`${nome} · ${facRotulo(o.rep)} (${o.rep})${o.notas?' · '+o.notas:''}`,motivo};
+}
+/* cria o item e devolve a função que o desfaz */
+function loteCriar(p){
+  if(p.novo==='fato'){const f=p.dados.texto;if(G.facts.includes(f))return null;const old=G.facts.slice();G.facts.push(f);espFatos(old,G.facts);
+    return ()=>{const o=G.facts.slice();G.facts=G.facts.filter(x=>x!==f);espFatos(o,G.facts)}}
+  const chave=p.novo==='missao'?'missoes':'facs';
+  if(G[chave].some(y=>sameName(y.nome,p.dados.nome)))return null;
+  const o=Object.assign({id:uid(),upd:Date.now(),origem:'manual'},chave==='missoes'?{turno:turnoAtual(),editado:true}:{},p.dados);
+  G[chave].push(o);espNovo(chave,o);
+  return ()=>{G[chave]=G[chave].filter(x=>x.id!==o.id);espFora(chave,o.id)};
+}
+function loteContexto(k){
+  const s=G.studio,nomes=l=>(l||[]).map(x=>x.nome).filter(Boolean).join(', ')||'—';
+  let t=`${k==='amb'?'':`AMBIENTAÇÃO: ${cortar(s.lore,2500)||'(livre)'}\n`}ENREDO: ${cortar(s.plot,600)||'—'}\nPREMISSA: ${cortar(s.premise,400)||'—'}\nPERFIL DE REALIDADE: ${REAL[s.reality]}\nPERSONAGEM DO JOGADOR: ${G.char.nome||'—'}\nNPCs: ${nomes(G.npcs)}\nLOCAL ATUAL: ${G.local||'—'}`;
+  if(k!=='kw'&&String(s.codex||'').trim())t+=`\nKEYWORD BOOK (referência): ${cortar(s.codex,1200)}`;
+  if(k!=='mem'&&(G.facts||[]).length)t+=`\nFATOS CRÍTICOS: ${cortar(G.facts.join('; '),1200)}`;
+  if((G.caps||[]).length)t+=`\nCAPÍTULOS (resumo): ${cortar(G.caps.slice(-20).map(c=>`${c.n}. ${c.curto||c.titulo}`).join(' | '),1500)}`;
+  return t;
+}
+function loteBlocos(campos){
+  const B=[];let cur='';
+  campos.forEach(c=>{const l=`[${c.ref}] ${c.rot}: ${JSON.stringify(c.get()||'')}\n`;if(cur&&cur.length+l.length>18000){B.push(cur);cur=''}cur+=l});
+  if(cur||!B.length)B.push(cur);
+  return B;
+}
+const loteRender=k=>{
+  if(k==='mem')renderMemoria();else renderChar();
+  document.querySelectorAll('textarea[data-lotetxt]').forEach(guiaAuto);
+  const r=[...document.querySelectorAll(`[data-k="lt-${k==='mem'?'mem':'cod'}"] .guiaresp`)].pop();
+  if(r)setTimeout(()=>{try{r.scrollIntoView({block:'start'})}catch(e){}},60);
+};
+async function loteEnviar(k,forcado){
+  if(busyGuard()||G.kind==='guide')return;
+  const g=loteGet(k),texto=String(forcado||g.texto||'').trim();if(!texto){toast('Escreva o que quer ajustar');return}
+  const campos=loteCampos(k),todos=loteBlocos(campos),blocos=todos.slice(0,6),alvo=k==='mem'?'a memória da história (crônica, Diário de Fatos, capítulos e Livro de Lore)':LOTE_ASSUNTOS[k][2];
+  if(k==='mem'&&!campos.some(c=>String(c.get()||'').trim())){toast('A memória ainda está vazia');return}
+  const tipos=LOTE_NOVOS[k]||[];
+  const sys=`Você é o GUIA DE MEMÓRIA E CÓDICE de um RPG narrativo. Conversa em português do Brasil, curta e direta, e ajuda o jogador a preencher e revisar ${alvo}. Você só PROPÕE: nada muda até o jogador marcar e aplicar.
+CAMPOS: cada linha vem como [ref] nome: "valor atual".
+AÇÕES em "mudancas":
+- "trocar": substitui um trecho. "antes" = cópia EXATA e curta de um trecho do valor atual (o suficiente para ser único); "depois" = o texto novo (vazio apaga o trecho). Use esta ação para corrigir; um item por correção.
+- "acrescentar": "depois" é o texto a somar no fim do campo.
+- "definir": valor completo, SOMENTE para campo vazio, número, estado ou campo curto.
+- "remover": só para fatos do Diário repetidos ou falsos.
+${tipos.length?`ITENS NOVOS em "novos" (só quando o jogador pedir para criar ou completar): tipo ${tipos.join(' ou ')}; dados: ${k==='miss'?'{"nome":"","objetivo":"","progresso":"","recompensa":""}':k==='fac'?'{"nome":"","rep":0,"notas":""}':'{"texto":""}'}.\n`:'Não crie itens novos: deixe "novos" vazio.\n'}REGRAS: mude só o que o pedido exigir e preserve o estilo do criador; nunca reescreva um texto inteiro; não invente acontecimentos da história; não altere nomes próprios a não ser para unificar grafias. Se houver contradição e não der para saber qual versão vale, NÃO proponha: pergunte em "fala".${k==='kw'?'\nKEYWORD BOOK: uma regra por linha, no formato "palavra1, palavra2: regra do mundo".':''}${k==='miss'?'\nESTADO de missão: andamento, concluida ou falhou.':''}
+Responda SOMENTE JSON puro: {"fala":"","mudancas":[{"ref":"","acao":"trocar|acrescentar|definir|remover","antes":"","depois":"","motivo":""}],"novos":[{"tipo":"","dados":{},"motivo":""}]}`;
+  UI.run=true;
+  const itens=[],falas=[];let fora=0,erro=null;
+  try{
+    for(let i=0;i<blocos.length;i++){
+      setBusy('🧭 Guia revisando…'+(blocos.length>1?` parte ${i+1} de ${blocos.length}`:''));
+      const user=`${loteContexto(k)}\n\nCAMPOS PARA EDITAR${blocos.length>1?` (parte ${i+1} de ${blocos.length})`:''}:\n${blocos[i]||'(nenhum ainda)'}\nCONVERSA RECENTE:\n${g.msgs.slice(-6).map(m=>(m.r==='u'?'Jogador: ':'Guia: ')+m.t).join('\n')||'—'}\n\nPEDIDO DO JOGADOR: ${texto.slice(0,3000)}`;
+      const j=await textAI(sys,user,{json:true,temp:0.3})||{};
+      if(UI.lotes[k]!==g||g.key!==IDX.active+':'+k)return;
+      const f=guiaTxt(j.fala,2000);if(f)falas.push(f);
+      (Array.isArray(j.mudancas)?j.mudancas:[]).forEach(m=>{
+        const c=m&&campos.find(x=>x.ref===String(m.ref||'').replace(/[\[\]]/g,''));
+        const n=c?loteNovoValor(c,m):null;
+        if(n==null){fora++;return}
+        itens.push({c,m:{acao:m.acao,antes:m.antes,depois:m.depois},rot:c.rot,antes:m.acao==='trocar'?String(m.antes):m.acao==='acrescentar'?'':c.get(),depois:m.acao==='remover'?'':String(m.depois),motivo:guiaTxt(m.motivo,200),marcado:!(c.nome||(c.tipo==='fato'&&!n))});
+      });
+      (Array.isArray(j.novos)?j.novos:[]).slice(0,8).forEach(x=>{const n=loteNovoItem(k,x);if(n&&!itens.some(y=>y.novo===n.novo&&y.txt===n.txt))itens.push(Object.assign(n,{marcado:true}))});
+    }
+  }catch(e){erro=e}
+  finally{UI.run=false;setBusy('')}
+  if(erro&&!itens.length&&!falas.length){uiAlert(erro.message||String(erro));loteRender(k);return}
+  if(fora)falas.push(`(${fora} sugestão(ões) não batiam com o texto atual e ficaram de fora.)`);
+  if(erro)falas.push('(Parte da revisão falhou: '+(erro.message||erro)+')');
+  if(todos.length>blocos.length)falas.push('(A memória é muito grande: revisei só o começo.)');
+  g.msgs.push({r:'u',t:texto.slice(0,3000)},{r:'a',t:falas.join('\n')||(itens.length?'Veja as propostas abaixo.':'Não encontrei nada para mudar.')});
+  g.msgs=g.msgs.slice(-12);g.texto='';g.prop=itens.length?itens:null;
+  loteRender(k);
+}
+function loteAplicar(k){
+  const g=loteGet(k);if(!g.prop||busyGuard())return;
+  const sel=g.prop.filter(p=>p.marcado);if(!sel.length){toast('Marque ao menos uma mudança');return}
+  const undo=[];let pulou=0;
+  sel.forEach(p=>{
+    if(p.novo){const u=loteCriar(p);if(u)undo.push(u);else pulou++;return}
+    const n=loteNovoValor(p.c,p.m);if(n==null){pulou++;return}
+    const v=p.c.get();p.c.set(n);undo.push(()=>p.c.set(v));
+  });
+  g.prop=null;g.undo=undo.length?undo:null;
+  g.msgs.push({r:'a',t:`✅ ${undo.length} mudança(s) aplicada(s).${pulou?` ${pulou} não se aplicava(m) mais.`:''}`});
+  save(true);fillStudio();loteRender(k);toast('Aplicado');
+}
+function loteDesfazer(k){
+  const g=loteGet(k);if(!g.undo||busyGuard())return;
+  g.undo.slice().reverse().forEach(f=>f());g.undo=null;g.msgs.push({r:'a',t:'↩️ Voltei ao que era antes.'});
+  save(true);fillStudio();loteRender(k);
+}
+function loteCorpo(k){
+  const g=loteGet(k),corta=s=>{s=String(s||'');return s.length>300?s.slice(0,300)+'…':s};
+  let h=`<p class="hint">A IA só propõe. Você marca o que quer e toca em ✅ Aplicar; dá para desfazer.${k==='mem'?' As mensagens do chat não são alteradas. Trocas de nome e exclusões vêm desmarcadas.':k==='kw'||k==='regras'||k==='amb'?' Só os trechos listados mudam; o resto do texto fica como está.':''}</p>`;
+  const ult=g.msgs.slice(-2),ant=g.msgs.slice(0,-2);
+  if(ant.length)h+=det('lh-'+k,`Conversa anterior (${ant.length})`,ant.map(m=>`<div class="ascm ${m.r==='u'?'u':''}">${esc(m.t)}</div>`).join(''),false);
+  h+=ult.map(m=>m.r==='u'?`<div class="guiaq">${esc(m.t)}</div>`:`<div class="guiaresp">${esc(m.t)}</div>`).join('');
+  if(g.prop)h+=`<div class="card"><b>📝 ${g.prop.length} proposta(s)</b>${g.prop.map((p,i)=>`<label class="chk lti"><input type="checkbox" data-lote="${k}" data-i="${i}" ${p.marcado?'checked':''}><span><b>${esc(p.rot)}</b><br>${p.novo?esc(corta(p.txt)):p.m.acao==='acrescentar'?'➕ '+esc(corta(p.depois)):`<span class="mut">${esc(corta(p.antes))||'(vazio)'}</span> → ${esc(corta(p.depois))||'<i>(apagar)</i>'}`}${p.motivo?`<br><small class="mut">${esc(p.motivo)}</small>`:''}</span></label>`).join('')}<div class="row"><button class="btn sm pri" data-act="loteAplicar" data-k="${k}">✅ Aplicar marcadas</button><button class="btn sm" data-act="loteDescartar" data-k="${k}">Descartar</button></div></div>`;
+  if(g.undo)h+=`<div class="row"><button class="btn sm" data-act="loteDesfazer" data-k="${k}">↩️ Desfazer último ajuste</button></div>`;
+  h+=`<textarea data-lotetxt="${k}" class="guiat" rows="4" placeholder="${k==='mem'?'Ex.: o nome certo é Lyra, não Lira · a ponte caiu no capítulo 2…':'Ex.: crie uma facção de mercadores · deixe mais sombrio…'}">${esc(g.texto)}</textarea><div class="row"><button class="btn sm pri" data-act="loteEnviar" data-k="${k}">➤ Enviar</button><button class="btn sm" data-act="loteRevisar" data-k="${k}">🔍 Revisar erros e incoerências</button>${k==='mem'?'':`<button class="btn sm" data-act="loteCompletar" data-k="${k}">✨ Completar o que falta</button>`}</div>`;
+  return h;
+}
+const loteMemHTML=()=>det('lt-mem','🧭 Guia de IA — revisar a memória'+(loteGet('mem').prop?' · 📝':''),loteCorpo('mem'),false);
+function loteCodiceHTML(){
+  if(G.kind==='guide')return '';
+  const k=UI.loteK;
+  return det('lt-cod','🧭 Guia de IA — preencher e revisar'+(loteGet(k).prop?' · 📝':''),`<div class="clsg">${Object.entries(LOTE_ASSUNTOS).map(([id,a])=>`<button type="button" class="cls ${id===k?'on':''}" data-act="loteAssunto" data-k="${id}">${a[0]} ${a[1]}</button>`).join('')}</div>`+loteCorpo(k),false);
+}
+Object.assign(A,{
+  loteAssunto:b=>{UI.loteK=b.dataset.k;renderChar()},
+  loteEnviar:b=>loteEnviar(b.dataset.k),
+  loteRevisar:b=>loteEnviar(b.dataset.k,LOTE_REVISAR),
+  loteCompletar:b=>loteEnviar(b.dataset.k,LOTE_COMPLETAR),
+  loteAplicar:b=>loteAplicar(b.dataset.k),
+  loteDescartar:b=>{loteGet(b.dataset.k).prop=null;loteRender(b.dataset.k)},
+  loteDesfazer:b=>loteDesfazer(b.dataset.k)
+});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.lotetxt;if(!k)return;loteGet(k).texto=e.target.value;guiaAuto(e.target)});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(!d||!d.lote)return;const p=(loteGet(d.lote).prop||[])[+d.i];if(p)p.marcado=e.target.checked});
+document.addEventListener('toggle',e=>{if(e.target.open)e.target.querySelectorAll('textarea[data-lotetxt]').forEach(guiaAuto)},true);
 
 /* ================= BOOT ================= */
 saveCfg();applyFs();fillCfg();fillStudio();renderAll();autoSize();checkKey();
