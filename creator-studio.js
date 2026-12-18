@@ -1,5 +1,5 @@
 /* =====================================================================
-   Isekai Engine v4.18.0 — creator-studio.js
+   Isekai Engine v4.19.0 — creator-studio.js
    MODO CREATOR / ESTÚDIO: criação guiada de storylines para o Isekai Zero e OOC.
    - Formulário, validação e gerador de texto; a única chamada de IA é a revisão opcional (textAI).
    - Duas plataformas por projeto (targetPlatform): Isekai Zero ou OOC.
@@ -110,7 +110,7 @@ function setMode(m) {
    4. RENDER — ESQUELETO E ABAS
    --------------------------------------------------------------- */
 const TABS = [['story', '📖 Storyline'], ['mods', '🎬 Módulos'], ['cast', '🎭 Elenco'], ['vis', '🎨 Visual/Áudio'], ['proj', '📁 Projeto']];
-const TABS_OOC = [['perfil', '🪪 Perfil/Publicar'], ['basico', '⚙️ Básico'], ['intros', '🚪 Intros'], ['stats', '📊 Stats'], ['kw', '🔑 Keywords'], ['finais', '🏁 Finais'], ['proj', '📁 Projeto']];
+const TABS_OOC = [['perfil', '🪪 Perfil/Publicar'], ['basico', '⚙️ Básico'], ['intros', '🚪 Intros'], ['stats', '📊 Stats'], ['kw', '🔑 Keywords'], ['cmd', '⌨️ Comandos'], ['finais', '🏁 Finais'], ['proj', '📁 Projeto']];
 const PLATAFORMAS = [['isekai_zero', '🔮 Isekai Zero'], ['ooc', '📜 OOC (Oficial)']];
 const ehOOC = () => P().targetPlatform === 'ooc';
 const abas = () => ehOOC() ? TABS_OOC : TABS;
@@ -127,7 +127,7 @@ function renderTab(manterRolagem) {
   const b = W('#cs-body'); if (!b) return;
   const y = b.scrollTop;
   $$('#cs-tabs .tb').forEach(x => x.classList.toggle('on', x.dataset.v === tab));
-  const views = ehOOC() ? { perfil: oPerfil, basico: oBasico, intros: oIntros, stats: oStats, kw: oKeywords, finais: oFinais, proj: tProj }
+  const views = ehOOC() ? { perfil: oPerfil, basico: oBasico, intros: oIntros, stats: oStats, kw: oKeywords, cmd: oComandos, finais: oFinais, proj: tProj }
     : { story: tStory, mods: tMods, cast: tCast, vis: tVis, proj: tProj };
   b.innerHTML = (views[tab] || views[abas()[0][0]])();
   b.scrollTop = manterRolagem === true ? y : 0;
@@ -268,7 +268,8 @@ function tCast() {
     <select data-cs="npcs.${i}.tipo" style="margin-top:.4rem"><option value="story" ${n.tipo !== 'standalone' ? 'selected' : ''}>Story Character</option><option value="standalone" ${n.tipo === 'standalone' ? 'selected' : ''}>Standalone</option></select>
     ${charForm('npcs.' + i, n, true, i)}</div>`).join('')}
   <div class="row"><button class="btn sm" data-cs-act="importCampanha" style="width:100%">⬇️ Importar personagem e NPCs da campanha ativa</button></div>
-  ${p.npcs.length ? '<div class="row"><button class="btn pri" data-cs-act="copyCast" style="width:100%">📋 Copiar elenco completo (JSON)</button></div>' : ''}`;
+  ${p.npcs.length ? '<div class="row"><button class="btn pri" data-cs-act="copyCast" style="width:100%">📋 Copiar elenco completo (JSON)</button></div>' : ''}
+  <div class="row"><button class="btn sm" data-cs-act="castFile" style="width:100%">⬇️ Baixar .json (jogador + NPCs)</button></div>`;
 }
 
 /* Paste Schema JSON — formato oficial do Isekai Zero:
@@ -437,7 +438,7 @@ async function salvarPasta() {
   const d4 = await sub(root, '04_trilha_sonora'); await wr(d4, 'LEIA-ME.txt', 'Salve aqui as trilhas .mp3 / .ogg (loopáveis) geradas no Suno/Udio.');
   const d5 = await sub(root, '05_animacoes'); await wr(d5, 'LEIA-ME.txt', 'Salve aqui o video_cover.mp4 (loop SFW) gerado no Kling/PixVerse.');
   await scanAssets(root);
-  await wr(root, 'projeto_mestre.json', JSON.stringify({ app: 'isekai-engine-creator', versao: '4.18.0', projeto: p }, null, 2));
+  await wr(root, 'projeto_mestre.json', JSON.stringify({ app: 'isekai-engine-creator', versao: '4.19.0', projeto: p }, null, 2));
   persist(true);
   toast(`💾 Salvo em "${base.name}/${safeName(p.nome)}"`);
 }
@@ -494,7 +495,7 @@ function importar(j) {
   S.projetos[p.id] = p; S.ativo = p.id; persist(true); tab = 'story'; renderAll(); toast('Projeto carregado: ' + p.nome);
 }
 async function baixarMestre(msg) {
-  const p = P(), blob = new Blob([JSON.stringify({ app: 'isekai-engine-creator', versao: '4.18.0', projeto: p }, null, 2)], { type: 'application/json' });
+  const p = P(), blob = new Blob([JSON.stringify({ app: 'isekai-engine-creator', versao: '4.19.0', projeto: p }, null, 2)], { type: 'application/json' });
   const r = await deliverFile(blob, safeName(p.nome) + '_projeto_mestre.json');
   if (r !== 'cancelado') toast(msg || '⬇️ Projeto exportado');
 }
@@ -506,7 +507,25 @@ async function baixarMestre(msg) {
    --------------------------------------------------------------- */
 const LIM = { titMin: 2, tit: 50, linha: 50, desc: 2000, cena: 2000, hashtags: 10, exemplos: 3, introNome: 25, sug: 3,
   stats: 7, statNome: 20, num: 99999, unit: 6, niveis: 4, nivelNome: 20, nivelPrompt: 200,
-  finais: 10, finalTit: 40, turnos: 10, regras: 7, kwAtivas: 3, prompt: 8000 };
+  finais: 10, finalTit: 40, turnos: 10, regras: 7, kwAtivas: 3, prompt: 8000,
+  condicao: 1000, epilogo: 2000, dica: 40, statDesc: 1000, sugTxt: 400, comandos: 20, cmdNome: 20, cmdDesc: 60, cmdCorpo: 800 };
+const OPS = { '=': '=', '>': '>', '>=': '≥', '≥': '≥', '<': '<', '<=': '≤', '≤': '≤', '!=': '≠', '≠': '≠' };
+/* "Afinidade >= 80" -> { stat, op, valor }; null se o site não aceitaria */
+const lerRegra = l => { const m = String(l).trim().match(/^(.+?)\s*(>=|<=|!=|≥|≤|≠|=|>|<)\s*(-?\d+)$/); return m ? { stat: m[1].trim(), op: OPS[m[2]], valor: +m[3] } : null; };
+const novoComando = () => ({ nome: '', desc: '', corpo: '' });
+/* Comandos que já existem no site: aqui só se escolhe o nome; o texto fica na plataforma. [nome, o que faz] */
+const CMD_MEUS = [['Recap', 'Resume a história até agora'], ['Continue', 'Avança a cena sem falar por você'], ['Advance', 'Coloca um evento novo quando a cena parar'],
+  ['Inner', 'Mostra os pensamentos do personagem'], ['Diary', 'Escreve a entrada de diário do dia'], ['Relations', 'Mapa de quem sente o quê por você'],
+  ['Reputation', 'Como cada grupo vê você'], ['Forum', 'Fórum anônimo comentando'], ['LuckyRoll', 'A sorte (dados) decide o que acontece'],
+  ['Ending', 'Encerra com o final que suas escolhas levaram'], ['POVSwitch', 'Reconta a cena por outro ponto de vista'], ['Audience', 'Plateia imaginária reage à cena'],
+  ['Daydream', 'Fantasia particular do personagem sobre você'], ['Admirer', 'Surge alguém novo interessado'], ['Transform', 'Transforma um personagem em outra coisa']];
+const CMD_HUB = [['MemoryContinuity', 'Mantém eventos, laços e tramas passadas'], ['Memory_recovery', 'Para quando a IA começa a esquecer'], ['retcon', 'Procura erros de continuidade'],
+  ['Timeskip', 'Pula um tempo definido'], ['Skip', 'Pula para a próxima cena interessante'], ['Meanwhile', 'Mostra o que outros fazem agora'],
+  ['NPCThoughts', 'Revela o que os NPCs pensam'], ['OOC', 'Fala com a IA fora do personagem'], ['Anti-Impersonation', 'Impede a IA de agir pelo seu personagem (a escolha é sua)']];
+const CMD_KIT = ['Recap', 'Continue', 'Inner'];
+const noCatalogo = n => CMD_MEUS.concat(CMD_HUB).some(c => c[0] === n);
+const totalCmds = o => o.comandos.length + o.cmdCatalogo.length;
+const nomeCmd = t => String(t || '').trim().replace(/^\/+/, '').replace(/\s+/g, '');
 const OOC_GENEROS = ['Romance', 'Fantasy', 'Sci-Fi', 'Boys Love', 'Girls Love', 'History', 'Horror', 'Slice of Life', 'Oriental Fantasy', 'Fan Fiction', 'Utility', 'Others'];
 const OOC_PUBLICOS = ['Male-oriented', 'Female-oriented', 'All'];
 const tagsDe = t => String(t || '').split(/[\s,]+/).map(x => x.replace(/^#+/, '')).filter(Boolean);
@@ -515,12 +534,12 @@ const limRaridade = n => n <= 2 ? { SR: 0, SSR: 0 } : n <= 5 ? { SR: 1, SSR: 0 }
 
 const novoIntro = () => ({ id: uid(), nome: '', prologo: '', situacao: '', playGuide: '', sugestoes: ['', '', ''], stats: [], endings: [] });
 const novoStat = () => ({ id: uid(), nome: '', icone: '', cor: '', min: 0, max: 100, def: 0, unidade: '', regra: '', niveis: [] });
-const novoNivel = () => ({ id: uid(), levelName: '', op: '>=', valor: 0, levelPrompt: '' });
+const novoNivel = () => ({ id: uid(), levelName: '', min: '', max: '', levelPrompt: '' });
 const novoFinal = () => ({ id: uid(), titulo: '', raridade: 'N', turnos_min: LIM.turnos, condicao: '', regras: '', epilogo: '', dica: '' });
 const novaNota = () => ({ id: uid(), keyword: '', body: '', introScope: 'all', ativa: true });
 const novoExemplo = () => ({ usuario: '', resposta: '' });
 const novoOOC = () => ({ titulo: '', linha: '', descricao: '', genero: '', publico: '', modo: 'Superb', faixa: 'General', hashtags: '',
-  visibilidade: 'Private', comentarios: 'on', template: 'Default', detalhes: '', exemplos: [], intros: [novoIntro()], keywords: [] });
+  visibilidade: 'Private', comentarios: 'on', template: 'Default', detalhes: '', exemplos: [], intros: [novoIntro()], keywords: [], comandos: [], cmdCatalogo: [] });
 
 /* completa o que faltar sem apagar nem cortar nada do que já existe */
 function normalizarOOC(src) {
@@ -528,6 +547,8 @@ function normalizarOOC(src) {
   const lista = (a, fab) => (Array.isArray(a) ? a : []).map(x => Object.assign(fab(), x));
   o.exemplos = lista(o.exemplos, novoExemplo);
   o.keywords = lista(o.keywords, novaNota);
+  o.comandos = lista(o.comandos, novoComando);
+  o.cmdCatalogo = (Array.isArray(o.cmdCatalogo) ? o.cmdCatalogo : []).filter(noCatalogo);
   o.intros = lista(o.intros, novoIntro);
   if (!o.intros.length) o.intros = [novoIntro()];
   o.faixa = 'General';   // o site só permite história adequada a menores de 18
@@ -535,7 +556,9 @@ function normalizarOOC(src) {
     i.sugestoes = Array.isArray(i.sugestoes) ? i.sugestoes.slice() : [];
     while (i.sugestoes.length < LIM.sug) i.sugestoes.push('');
     i.stats = lista(i.stats, novoStat);
-    i.stats.forEach(s => { s.niveis = lista(s.niveis, novoNivel); });
+    i.stats.forEach(s => { s.niveis = lista(s.niveis, novoNivel);
+      /* até a 4.18 o nível era "≥ valor" ou "≤ valor"; o site usa mínimo e máximo */
+      s.niveis.forEach(n => { if (n.op === undefined) return; if (n.op === '<=') n.max = n.valor; else n.min = n.valor; delete n.op; delete n.valor; }); });
     i.endings = lista(i.endings, novoFinal);
   });
   return o;
@@ -602,7 +625,7 @@ function oIntros() {
     ${C('Prólogo', b + '.prologo', { rows: 7, max: LIM.cena, soft: 1, ph: 'Texto de abertura. Use {{user}} e *ações* entre asteriscos.', hint: 'Códigos de imagem valem pelas imagens do primeiro cenário.' })}${btUser(b + '.prologo')}
     ${C('Opening Scene / situação inicial (opcional)', b + '.situacao', { rows: 3, max: LIM.cena, soft: 1 })}${btUser(b + '.situacao')}
     ${C('Play Guide (só o jogador vê; a IA não lê)', b + '.playGuide', { rows: 3 })}
-    ${it.sugestoes.slice(0, LIM.sug).map((s, k) => C('Sugestão de resposta ' + (k + 1), `${b}.sugestoes.${k}`)).join('')}
+    ${it.sugestoes.slice(0, LIM.sug).map((s, k) => C('Sugestão de resposta ' + (k + 1), `${b}.sugestoes.${k}`, { rows: 2, max: LIM.sugTxt, soft: 1 })).join('')}
     ${botoesLista('ooc.intros', i, 1)}<div class="row"><button class="btn sm" data-cs-act="oocDup" data-i="${i}">📑 Duplicar (com Stats e Finais)</button></div></div>`; }).join('')}
   ${botaoAdd('Novo cenário inicial', 'ooc.intros', 'intro')}${rodapeOOC()}`;
 }
@@ -621,11 +644,11 @@ function oStats() {
     ${C('Nome', b + '.nome', { max: LIM.statNome })}
     <div class="grid3">${N('Mín.', b + '.min', -LIM.num, LIM.num)}${N('Máx.', b + '.max', -LIM.num, LIM.num)}${N('Default', b + '.def', -LIM.num, LIM.num)}</div>
     ${C('Unidade', b + '.unidade', { max: LIM.unit, ph: 'pts, %' })}
-    ${C('Ícone (anotação)', b + '.icone')}${C('Cor (anotação)', b + '.cor')}
-    ${C('Regra de alteração', b + '.regra', { rows: 4, ph: 'Se {{user}} for atingido, diminui de 8 a 12…' })}
+    ${C('Ícone (obrigatório no site; anote o que escolher)', b + '.icone')}${C('Cor (obrigatória no site; anote a escolha)', b + '.cor')}
+    ${C('Stat Description (quando sobe e desce)', b + '.regra', { rows: 4, max: LIM.statDesc, soft: 1, ph: 'Se {{user}} for atingido, diminui de 8 a 12…' })}
     <details ${s.niveis.length ? 'open' : ''}><summary>📶 Stat Levels (${s.niveis.length}/${LIM.niveis})</summary>
     ${s.niveis.map((n, j) => { const q = `${b}.niveis.${j}`; return `<div class="card">${C('Level name', q + '.levelName', { max: LIM.nivelNome })}
-      <div class="grid3"><div>${Sel('Condição', q + '.op', [['>=', '≥'], ['<=', '≤']])}</div>${N('Valor', q + '.valor', -LIM.num, LIM.num)}</div>
+      <div class="grid3">${N('Min Value (ou acima)', q + '.min', -LIM.num, LIM.num)}${N('Max Value (ou abaixo)', q + '.max', -LIM.num, LIM.num)}</div>
       ${C('Level prompt', q + '.levelPrompt', { max: LIM.nivelPrompt, rows: 3 })}${botoesLista(b + '.niveis', j, 1)}</div>`; }).join('')}
     ${botaoAdd('Faixa de nível', b + '.niveis', 'nivel', s.niveis.length >= LIM.niveis)}</details>
     ${botoesLista(base, k, 1)}</div>`; }).join('')}
@@ -644,18 +667,36 @@ function oKeywords() {
   return `<div class="card"><b>⚠️ Máximo de 3 notas ativas ao mesmo tempo</b><p class="hint">Quando várias disparam juntas, vale a ordem da lista. Deixe as mais importantes no topo.</p></div>
   ${cards || '<p class="mut">Nenhuma nota ainda (opcional).</p>'}${botaoAdd('Nova nota', 'ooc.keywords', 'nota')}${rodapeOOC()}`;
 }
+function oComandos() {
+  const o = P().ooc, L = o.comandos, tot = totalCmds(o), cheio = tot >= LIM.comandos;
+  const marcar = lista => lista.map(([n, d]) => { const on = o.cmdCatalogo.includes(n);
+    return `<label class="chk"><input type="checkbox" data-cs-cat="${esc(n)}" ${on ? 'checked' : ''} ${!on && cheio ? 'disabled' : ''}> <span><b>/${esc(n)}</b> · ${esc(d)}</span></label>`; }).join('');
+  return `<p class="hint">Atalhos que o jogador chama com "/". Opcional, até ${LIM.comandos} por história. <b>Usados: ${tot}/${LIM.comandos}</b>.</p>
+  <p class="hint">Nada vem marcado: escolha só o que a sua história usa. Os que já existem no site você importa lá (o texto fica na plataforma); crie aqui apenas o que for próprio da história.</p>
+  <div class="row"><button class="btn sm" data-cs-act="cmdKit" style="width:100%">Marcar kit básico (${CMD_KIT.map(n => '/' + n).join(', ')})</button></div>
+  <details class="card" data-cmd="meus" ${UI_CMD.meus ? 'open' : ''}><summary><b>Meus comandos no site</b> (Import from my slash commands)</summary>${marcar(CMD_MEUS)}</details>
+  <details class="card" data-cmd="hub" ${UI_CMD.hub ? 'open' : ''}><summary><b>Do Hub</b> (busque pelo nome no site)</summary>${marcar(CMD_HUB)}<p class="hint">São feitos por outros usuários: leia o texto no site antes de importar.</p></details>
+  <h3 class="lh">Comandos próprios (${L.length})</h3>
+  ${L.map((c, i) => { const b = 'ooc.comandos.' + i; return `<div class="card"><span class="tag">Comando próprio ${i + 1}</span>
+    ${C('Nome (sem a barra e sem espaços)', b + '.nome', { max: LIM.cmdNome, ph: 'loja' })}
+    ${C('Descrição', b + '.desc', { max: LIM.cmdDesc })}
+    ${C('Prompt Body (o que a IA recebe)', b + '.corpo', { max: LIM.cmdCorpo, rows: 6, soft: 1 })}${botoesLista('ooc.comandos', i, 1)}</div>`; }).join('')}
+  ${botaoAdd('Novo comando', 'ooc.comandos', 'comando', cheio)}${rodapeOOC()}`;
+}
+const UI_CMD = { meus: false, hub: false };
 function oFinais() {
   const seletor = seletorIntro('endings'), i = introAtual(), L = P().ooc.intros[i].endings, base = `ooc.intros.${i}.endings`;
   const lim = limRaridade(L.length), qt = r => L.filter(f => f.raridade === r).length;
   return `${seletor}
+  <p class="hint">Cada final exige uma imagem (card 1005 × 1490 px, até 5 MB), enviada no site. O site confere os finais a cada 5 turnos e entrega só o primeiro que cumprir as condições.</p>
   <p class="hint">Com ${L.length} final(is): SR ${qt('SR')}/${lim.SR} · SSR ${qt('SSR')}/${lim.SSR}. N e R livres. Máximo de ${LIM.finais} por cenário.</p>
   ${L.map((f, k) => { const b = `${base}.${k}`; return `<div class="card"><span class="tag">Final ${k + 1} · ${esc(f.raridade)}</span>
     ${C('Título', b + '.titulo', { max: LIM.finalTit })}
     ${Sel('Raridade', b + '.raridade', RARIDADES.map(r => [r, r, r in lim && f.raridade !== r && qt(r) >= lim[r]]))}
     <div class="grid3">${N('Turnos mín.', b + '.turnos_min', LIM.turnos, 9999)}</div>
-    ${C('Condição (prompt do final)', b + '.condicao', { rows: 4 })}
-    ${C('Regras de stat (opcional, uma por linha, máx. 7)', b + '.regras', { rows: 2, ph: 'Afinidade >= 80' })}
-    ${C('Epílogo', b + '.epilogo', { rows: 5 })}${C('Dica para o jogador', b + '.dica', { rows: 2 })}
+    ${C('Regras de stat (opcional, uma por linha, máx. 7)', b + '.regras', { rows: 2, ph: 'Afinidade >= 80', hint: 'Formato: nome do stat, sinal (= > >= < <= !=) e número.' })}
+    ${C('Prompt (condições do final)', b + '.condicao', { rows: 4, max: LIM.condicao, soft: 1 })}
+    ${C('Epilogue (opcional, serve de exemplo para a IA)', b + '.epilogo', { rows: 5, max: LIM.epilogo, soft: 1 })}${C('Ending hint (dica para o jogador)', b + '.dica', { max: LIM.dica })}
     ${botoesLista(base, k, 1)}</div>`; }).join('')}
   ${botaoAdd('Novo final', base, 'final', L.length >= LIM.finais)}${rodapeOOC()}`;
 }
@@ -686,6 +727,7 @@ function validarOOC() {
     const c = nomeIntro(it, i);
     req(it.nome, c + ' · nome'); max(it.nome, LIM.introNome, c + ' · nome'); req(it.prologo, c + ' · prólogo'); max(it.prologo, LIM.cena, c + ' · prólogo'); max(it.situacao, LIM.cena, c + ' · Opening Scene');
     if (it.sugestoes.filter(clean).length > LIM.sug) bad(c + ': máximo de 3 sugestões.');
+    it.sugestoes.forEach((x, k) => max(x, LIM.sugTxt, `${c} · sugestão ${k + 1}`));
     if (it.stats.length > LIM.stats) bad(c + ': máximo de 7 stats.');
     if (rep(it.stats, 'nome')) warn(c + ': há stats com o mesmo nome.');
     it.stats.forEach((s, k) => {
@@ -697,25 +739,37 @@ function validarOOC() {
         if (+s.min >= +s.max) bad(q + ': mín. deve ser menor que máx.');
         else if (+s.def < +s.min || +s.def > +s.max) bad(q + ': default fora do intervalo.');
       }
-      if (!clean(s.regra)) warn(q + ': sem regra de alteração.');
+      req(s.regra, q + ' · Stat Description'); max(s.regra, LIM.statDesc, q + ' · Stat Description');
+      if (!clean(s.icone) || !clean(s.cor)) warn(q + ': escolha ícone e cor no site (obrigatórios).');
       if (s.niveis.length > LIM.niveis) bad(q + ': máximo de 4 faixas.');
-      s.niveis.forEach((n, j) => { const z = `${q} · nível ${j + 1}`;
-        req(n.levelName, z + ' · nome'); max(n.levelName, LIM.nivelNome, z + ' · nome'); req(n.levelPrompt, z + ' · prompt'); max(n.levelPrompt, LIM.nivelPrompt, z + ' · prompt');
-        if (!num(n.valor) || +n.valor < +s.min || +n.valor > +s.max) bad(z + ': valor vazio ou fora do intervalo do stat.'); });
+      s.niveis.forEach((n, j) => { const z = `${q} · nível ${j + 1}`, tem = v => v !== '' && v != null;
+        req(n.levelName, z + ' · nome'); max(n.levelName, LIM.nivelNome, z + ' · nome'); max(n.levelPrompt, LIM.nivelPrompt, z + ' · prompt');
+        const vals = [n.min, n.max].filter(tem).map(Number);
+        if (!vals.length) bad(z + ': preencha Min Value ou Max Value.');
+        else if (vals.some(v => !num(v) || v < +s.min || v > +s.max)) bad(z + ': valor fora do intervalo do stat.');
+        else if (vals.length > 1 && vals[0] > vals[1]) bad(z + ': mínimo maior que o máximo.'); });
     });
     const F_ = it.endings, lim = limRaridade(F_.length), qt = r => F_.filter(f => f.raridade === r).length;
     if (F_.length > LIM.finais) bad(c + ': máximo de 10 finais.');
     ['SR', 'SSR'].forEach(r => { if (qt(r) > lim[r]) bad(`${c}: ${qt(r)} final(is) ${r}, mas com ${F_.length} finais o limite é ${lim[r]}.`); });
     if (qt('SSR') > qt('SR') || qt('SR') > qt('R') + qt('N')) warn(c + ': raridades altas devem ser menos numerosas que as baixas.');
     F_.forEach((f, k) => { const q = `${c} · final ${k + 1}`;
-      req(f.titulo, q + ' · título'); max(f.titulo, LIM.finalTit, q + ' · título'); req(f.condicao, q + ' · condição'); req(f.epilogo, q + ' · epílogo');
+      req(f.titulo, q + ' · título'); max(f.titulo, LIM.finalTit, q + ' · título'); req(f.condicao, q + ' · prompt'); max(f.condicao, LIM.condicao, q + ' · prompt'); max(f.epilogo, LIM.epilogo, q + ' · epílogo'); max(f.dica, LIM.dica, q + ' · dica');
       if (!(+f.turnos_min >= LIM.turnos)) bad(q + ': turnos mínimos devem ser 10 ou mais.');
       if (lines(f.regras).length > LIM.regras) bad(q + ': máximo de 7 regras de stat.');
+      lines(f.regras).forEach(l => { const x = lerRegra(l); if (!x) bad(`${q}: regra "${l}" fora do formato (ex.: Afinidade >= 80).`); else if (!it.stats.some(s => clean(s.nome).toLowerCase() === x.stat.toLowerCase())) bad(`${q}: a regra cita "${x.stat}", que não é um stat deste cenário.`); });
       if (!clean(f.dica)) warn(q + ': sem dica.'); });
   });
   const ativas = o.keywords.filter(n => n.ativa);
   ativas.forEach((n, i) => { if (!clean(n.keyword) || !clean(n.body)) bad(`Nota ativa ${i + 1}: preencha keyword e body.`); });
   if (ativas.length > LIM.kwAtivas) warn(`${ativas.length} notas ativas: só 3 funcionam ao mesmo tempo, na ordem da lista.`);
+  if (totalCmds(o) > LIM.comandos) bad(`Máximo de ${LIM.comandos} slash commands.`);
+  o.comandos.forEach((x, i) => { const q = 'Comando ' + (i + 1);
+    req(x.nome, q + ' · nome'); req(x.desc, q + ' · descrição'); req(x.corpo, q + ' · Prompt Body');
+    max(nomeCmd(x.nome), LIM.cmdNome, q + ' · nome'); max(x.desc, LIM.cmdDesc, q + ' · descrição'); max(x.corpo, LIM.cmdCorpo, q + ' · Prompt Body');
+    if (/\s/.test(clean(x.nome))) bad(q + ': o nome não pode ter espaços.'); });
+  if (rep(o.comandos, 'nome')) bad('Há slash commands com o mesmo nome.');
+  o.comandos.forEach(x => { if (o.cmdCatalogo.some(n => n.toLowerCase() === nomeCmd(x.nome).toLowerCase())) bad(`/${nomeCmd(x.nome)} está marcado no catálogo e também criado como próprio.`); });
   const nb = R.filter(r => r.st === 'bad').length, nw = R.length - nb;
   return `<div class="card"><b>${nb ? '❌ ' + nb + ' item(ns) a corrigir' : '✅ Checklist OOC OK'}${nw ? ' · ⚠️ ' + nw + ' aviso(s)' : ''}</b>
     ${R.map(r => `<div class="ck ${r.st}">${r.st === 'bad' ? '❌' : '⚠️'} ${esc(r.txt)}</div>`).join('')}
@@ -754,15 +808,19 @@ function secoesOOC(p) {
   o.intros.forEach((it, i) => it.stats.forEach((s, k) => { const c = `[${nomeIntro(it, i)}] Stat ${k + 1} · `;
     f(c + 'Name', s.nome); if (clean(s.icone)) f(c + 'Icon', s.icone); if (clean(s.cor)) f(c + 'Color', s.cor);
     f(c + 'Min', s.min); f(c + 'Max', s.max); f(c + 'Default', s.def); if (clean(s.unidade)) f(c + 'Unit', s.unidade); f(c + 'Description', s.regra);
-    s.niveis.forEach((n, j) => { const z = c + `Level ${j + 1} `; f(z + 'Name', n.levelName); f(z + 'Condition', n.op + ' ' + n.valor); f(z + 'Prompt', n.levelPrompt); }); }));
+    s.niveis.forEach((n, j) => { const z = c + `Level ${j + 1} `; f(z + 'Name', n.levelName); f(z + 'Min Value', n.min); f(z + 'Max Value', n.max); f(z + 'Prompt', n.levelPrompt); }); }));
   f = sec('5. Keyword Book');
   o.keywords.filter(n => n.ativa).forEach((n, i) => { const c = `Nota ${i + 1} · `, k = o.intros.findIndex(x => x.id === n.introScope);
     f(c + 'Keyword', n.keyword); f(c + 'Body', n.body); f(c + 'Intro Scope', k < 0 ? 'All Intros' : nomeIntro(o.intros[k], k)); });
-  f = sec('6. Endings');
+  f = sec('6. Slash Commands');
+  [['Importar no site (Import from my slash commands)', CMD_MEUS], ['Importar do Hub (Import from the Hub)', CMD_HUB]].forEach(([r, L]) => {
+    const n = L.map(c => c[0]).filter(x => o.cmdCatalogo.includes(x)); if (n.length) f(r, n.map(x => '/' + x).join(', ')); });
+  o.comandos.forEach((x, i) => { const c = `Comando ${i + 1} · `; f(c + 'Name', nomeCmd(x.nome)); f(c + 'Description', x.desc); f(c + 'Prompt Body', x.corpo); });
+  f = sec('7. Endings');
   o.intros.forEach((it, i) => it.endings.forEach((e, k) => { const c = `[${nomeIntro(it, i)}] Final ${k + 1} · `;
     f(c + 'Name', e.titulo); f(c + 'Rarity', e.raridade); f(c + 'Turn Count', e.turnos_min); if (clean(e.regras)) f(c + 'Stat Rules', e.regras);
     f(c + 'Prompt', e.condicao); f(c + 'Epilogue', e.epilogo); f(c + 'Hint', e.dica); }));
-  f = sec('7. Publish'); f('Detailed Description', o.descricao); f('Genre', o.genero); f('Target Audience', o.publico); f('Recommended Mode', o.modo);
+  f = sec('8. Publish'); f('Detailed Description', o.descricao); f('Genre', o.genero); f('Target Audience', o.publico); f('Recommended Mode', o.modo);
   f('Age Restriction', o.faixa); f('Hashtags', o.hashtags); f('Visibility', o.visibilidade); f('Disable Comments', o.comentarios === 'off' ? 'Yes' : 'No');
   return S_;
 }
@@ -770,7 +828,7 @@ function compilarOOC(p) {
   return secoesOOC(p).map(s => `══════════ ${s.titulo} ══════════\n\n` + (s.campos.map(c => `▸ ${c.label}\n${c.valor || '(vazio)'}\n`).join('\n') || '(nada cadastrado)\n')).join('\n');
 }
 
-const novoItem = { intro: novoIntro, stat: novoStat, nivel: novoNivel, final: novoFinal, nota: novaNota, exemplo: novoExemplo };
+const novoItem = { intro: novoIntro, stat: novoStat, nivel: novoNivel, final: novoFinal, nota: novaNota, exemplo: novoExemplo, comando: novoComando };
 const mudou = () => { persist(); renderTab(true); };
 const ACT_OOC = {
   platform: b => { if (P().targetPlatform === b.dataset.v) return; P().targetPlatform = b.dataset.v; persist(true); if (tab !== 'proj') tab = ''; renderAll(); },
@@ -891,6 +949,14 @@ function gameNpcToCS(n) {
   const o = gameCharToCS(n, 'story');   // NPC do jogo tem a mesma ficha completa do jogador (V4.0)
   Object.assign(o, { nome: n.nome, papel: n.papel || '', aparencia: n.descricao_pt || '', visual_en: n.visual_en || '', personalidade: n.personalidade || '', contradicao: n.motivacao_ou_trauma || '', falas: n.falas || '' });
   return o;
+}
+/* arquivo único com o jogador e os NPCs; cada item leva o paste_schema do Isekai Zero */
+function baixarElenco(jogador, npcs, titulo) {
+  const chars = [jogador].concat(npcs).filter(c => c && (c.nome || '').trim()).map(charFull);
+  if (!chars.length) return toast('Nenhum personagem com nome para exportar');
+  const slug = String(titulo || 'historia').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'historia';
+  baixar(new File([JSON.stringify({ formato: 'isekai_engine_elenco', versao: 1, personagens: chars }, null, 2)], `Personagens_${slug}.json`, { type: 'application/json' }));
+  toast(`Arquivo com ${chars.length} personagem(ns) gerado`);
 }
 const emCampanha = () => { if (typeof G === 'undefined' || !G || G.kind === 'guide') { toast('Abra uma campanha (não o Guia) para usar isto'); return false; } return true; };
 async function irParaElenco() {
@@ -1025,10 +1091,17 @@ function aparar(t, max) {
 const inteiro = (v, d) => Number.isFinite(+v) && v !== '' && v != null ? Math.max(-LIM.num, Math.min(LIM.num, Math.round(+v))) : d;
 function statDe(x) {
   const min = inteiro(x.min, 0); let max = inteiro(x.max, 100); if (max <= min) max = min + 100;
-  return Object.assign(novoStat(), { nome: txt(x.nome).slice(0, LIM.statNome), min, max, def: Math.max(min, Math.min(max, inteiro(x.def, max))), unidade: txt(x.unidade).slice(0, LIM.unit), regra: txt(x.regra) });
+  const dentro = v => v === '' || v == null || !Number.isFinite(+v) ? '' : Math.max(min, Math.min(max, Math.round(+v)));
+  const niveis = (Array.isArray(x.niveis) ? x.niveis : []).filter(n => n && txt(n.levelName) && (dentro(n.min) !== '' || dentro(n.max) !== '')).slice(0, LIM.niveis)
+    .map(n => Object.assign(novoNivel(), { levelName: txt(n.levelName).slice(0, LIM.nivelNome), min: dentro(n.min), max: dentro(n.max), levelPrompt: aparar(txt(n.levelPrompt), LIM.nivelPrompt) }));
+  return Object.assign(novoStat(), { nome: txt(x.nome).slice(0, LIM.statNome), min, max, def: Math.max(min, Math.min(max, inteiro(x.def, max))), unidade: txt(x.unidade).slice(0, LIM.unit), regra: aparar(txt(x.regra) || `Muda conforme as ações de {{user}} afetam ${txt(x.nome)}.`, LIM.statDesc), niveis });
 }
-const finalDe = e => Object.assign(novoFinal(), { titulo: txt(e.titulo).slice(0, LIM.finalTit) || 'Final', condicao: txt(e.condicao), epilogo: txt(e.epilogo), dica: txt(e.dica) });
+/* só entram regras que o site aceita e que citam um stat importado */
+const regrasDe = (r, stats) => (Array.isArray(r) ? r : lines(r)).map(x => lerRegra(typeof x === 'string' ? x : `${x && x.stat} ${x && x.op} ${x && x.valor}`))
+  .map(x => { const s = x && stats.find(s => s.nome.toLowerCase() === x.stat.toLowerCase()); return s ? `${s.nome} ${x.op} ${x.valor}` : ''; }).filter(Boolean).slice(0, LIM.regras).join('\n');
+const finalDe = (e, stats) => Object.assign(novoFinal(), { titulo: txt(e.titulo).slice(0, LIM.finalTit) || 'Final', condicao: aparar(txt(e.condicao) || txt(e.titulo), LIM.condicao), regras: regrasDe(e.regras, stats), epilogo: aparar(txt(e.epilogo), LIM.epilogo), dica: aparar(txt(e.dica), LIM.dica) });
 const notaDe = n => Object.assign(novaNota(), { keyword: txt(n.keyword), body: txt(n.body) });
+const comandoDe = c => Object.assign(novoComando(), { nome: nomeCmd(txt(c.nome)).slice(0, LIM.cmdNome), desc: aparar(txt(c.desc), LIM.cmdDesc), corpo: aparar(txt(c.corpo), LIM.cmdCorpo) });
 
 /* material da campanha, só com o que monta a história inicial */
 function materialOOC() {
@@ -1060,10 +1133,11 @@ function materialOOC() {
 
 const SYS_OOC = `Você adapta uma campanha de RPG para o editor de Story do OOC. Devolva os campos prontos, no idioma do material, usando {{user}} para o protagonista.
 CONTEÚDO (obrigatório): o site só aceita histórias adequadas para menores de 18. Nada sexual, nada de violência gráfica, crime ensinado ou glorificado, drogas ou abuso. Conflitos e perigos continuam, contados sem gore. Romance só leve e apenas entre adultos; havendo dúvida sobre idade, sem romance. Cada vez que mudar algo por esse motivo, registre em "mudancas" o campo, o que saiu e como ficou.
+LIMITES DO SITE (respeite sem cortar frases): sugestao 400; descrição de stat (regra) 1000; cada stat com até 4 niveis (levelName 20, levelPrompt 200, min e max dentro do stat, sem sobrepor faixas); condicao do final 1000; epilogo 2000; dica 40; regras do final só com stats que você listou, op um de = > >= < <= !=, máximo 7; até 3 comandos úteis (nome sem barra e sem espaços, até 20; desc até 60; corpo até 800); até 3 exemplos de diálogo curtos.
 LIMITES: titulo 2 a 50 (só letras, números e espaços); linha até 50, uma linha; descricao até 2000, pública e sem revelar finais; detalhes até 8000 (universo, personagens, cenário, missão, conflitos e as regras de narração, incluindo nunca decidir nem falar por {{user}}); prologo até 2000, termina num gancho e não decide nada por {{user}}; situacao até 2000; 3 sugestoes curtas; até 7 stats com nome de até 20 caracteres; até 10 finais com titulo de até 40.
 Preserve nomes, fatos e o mundo; não invente tramas. Keywords: as mais importantes primeiro.
 genero: exatamente um de ${OOC_GENEROS.join(' | ')}. publico: um de ${OOC_PUBLICOS.join(' | ')}.
-Responda SOMENTE JSON puro: {"titulo":"","linha":"","descricao":"","genero":"","publico":"","hashtags":["até 10"],"detalhes":"","prologo":"","situacao":"","playGuide":"","sugestoes":["","",""],"stats":[{"nome":"","min":0,"max":100,"def":0,"unidade":"","regra":""}],"keywords":[{"keyword":"","body":""}],"finais":[{"titulo":"","condicao":"","epilogo":"","dica":""}],"mudancas":["campo: o que mudou"]}`;
+Responda SOMENTE JSON puro: {"titulo":"","linha":"","descricao":"","genero":"","publico":"","hashtags":["até 10"],"detalhes":"","prologo":"","situacao":"","playGuide":"","sugestoes":["","",""],"stats":[{"nome":"","min":0,"max":100,"def":0,"unidade":"","regra":"","niveis":[{"levelName":"","min":0,"max":30,"levelPrompt":""}]}],"comandos":[{"nome":"","desc":"","corpo":""}],"exemplos":[{"usuario":"","resposta":""}],"keywords":[{"keyword":"","body":""}],"finais":[{"titulo":"","condicao":"","regras":[{"stat":"","op":">=","valor":0}],"epilogo":"","dica":""}],"mudancas":["campo: o que mudou"]}`;
 
 /* monta o objeto OOC; o que a IA não devolver vem do material, com aviso */
 function montarOOC(m, j) {
@@ -1086,11 +1160,14 @@ function montarOOC(m, j) {
   it.situacao = campo(j.situacao, m.jogador + (m.premissa ? '\n' + m.premissa : ''), LIM.cena, 'Opening Scene');
   it.playGuide = txt(j.playGuide);
   const sug = (Array.isArray(j.sugestoes) ? j.sugestoes : []).map(txt).filter(Boolean);
-  (sug.length ? sug : m.sugestoes).slice(0, LIM.sug).forEach((x, k) => { it.sugestoes[k] = x; });
+  (sug.length ? sug : m.sugestoes).slice(0, LIM.sug).forEach((x, k) => { it.sugestoes[k] = aparar(x, LIM.sugTxt); });
   const lista = (ia, reserva, filtro, nome) => { const a = (Array.isArray(ia) ? ia : []).filter(x => x && typeof x === 'object' && filtro(x)); if (a.length) return a; if (reserva.length && !semIA) avisos.push(nome + ': usei os da campanha, sem revisão de conteúdo.'); return reserva; };
   it.stats = lista(j.stats, m.stats, x => txt(x.nome), 'Stats').slice(0, LIM.stats).map(statDe);
   o.keywords = lista(j.keywords, m.notas, x => txt(x.keyword) && txt(x.body), 'Keyword Book').map(notaDe);
-  it.endings = lista(j.finais, m.finais, x => txt(x.titulo) || txt(x.condicao), 'Finais').slice(0, LIM.finais).map(finalDe);
+  it.endings = lista(j.finais, m.finais, x => txt(x.titulo) || txt(x.condicao), 'Finais').slice(0, LIM.finais).map(e => finalDe(e, it.stats));
+  const objs = a => (Array.isArray(a) ? a : []).filter(x => x && typeof x === 'object');
+  o.comandos = objs(j.comandos).filter(x => txt(x.nome) && txt(x.corpo)).slice(0, 3).map(comandoDe);
+  o.exemplos = objs(j.exemplos).filter(x => txt(x.usuario) && txt(x.resposta)).slice(0, LIM.exemplos).map(x => ({ usuario: txt(x.usuario), resposta: txt(x.resposta) }));
   const mudancas = (Array.isArray(j.mudancas) ? j.mudancas : []).map(txt).filter(Boolean).slice(0, 20);
   return { ooc: o, avisos, mudancas, semIA };
 }
@@ -1119,9 +1196,11 @@ function impHTML() {
     ${imp.mudancas.length ? '<p class="mut">Suavizado para a faixa etária:</p>' + imp.mudancas.map(a => `<div class="ck">• ${esc(a)}</div>`).join('') : ''}
     ${ver('Perfil', [o.titulo, o.linha, o.genero, o.publico, o.hashtags].filter(Boolean).join('\n'))}
     ${ver('Descrição', o.descricao)}${ver(`Story Details (${o.detalhes.length})`, o.detalhes)}${ver(`Prólogo (${it.prologo.length})`, it.prologo)}${ver('Opening Scene', it.situacao)}${ver('Sugestões e Play Guide', it.sugestoes.filter(clean).concat(it.playGuide || []).join('\n'))}
-    ${ver(`Stats (${it.stats.length})`, it.stats.map(s => `${s.nome}: ${s.min} a ${s.max}, inicia em ${s.def}\n${s.regra}`).join('\n\n'))}
+    ${ver(`Stats (${it.stats.length})`, it.stats.map(s => `${s.nome}: ${s.min} a ${s.max}, inicia em ${s.def}\n${s.regra}${s.niveis.map(n => `\n· ${n.levelName} (${n.min} a ${n.max}): ${n.levelPrompt}`).join('')}`).join('\n\n'))}
+    ${ver(`Plot Examples (${o.exemplos.length})`, o.exemplos.map(x => 'Jogador: ' + x.usuario + '\nHistória: ' + x.resposta).join('\n\n'))}
+    ${ver(`Slash Commands (${o.comandos.length})`, o.comandos.map(c => '/' + c.nome + ' — ' + c.desc + '\n' + c.corpo).join('\n\n'))}
     ${ver(`Keyword Book (${o.keywords.length})`, o.keywords.map(n => n.keyword + ': ' + n.body).join('\n\n'))}
-    ${ver(`Finais (${it.endings.length})`, it.endings.map(f => `${f.titulo}\nCondição: ${f.condicao}\nEpílogo: ${f.epilogo}`).join('\n\n'))}
+    ${ver(`Finais (${it.endings.length})`, it.endings.map(f => `${f.titulo}\nCondição: ${f.condicao}\nRegras: ${f.regras || '(nenhuma)'}\nEpílogo: ${f.epilogo}\nDica: ${f.dica}`).join('\n\n'))}
     <div class="row"><button class="btn pri" data-cs-act="impNovo">✅ Criar projeto novo</button><button class="btn" data-cs-act="impAtual">Substituir o OOC atual</button><button class="btn" data-cs-act="impNo">✕ Descartar</button></div></div>`;
 }
 function mostrarImp() { const e = W('#cs-imp'); if (e) { e.innerHTML = impHTML(); if (e.innerHTML) e.scrollIntoView({ block: 'start' }); } }
@@ -1232,6 +1311,9 @@ const ACT = {
   calc: b => { const c = getP(P(), b.dataset.p), f = c.ficha; f.hp = 80 + (+f.atr.con || 0) * 4; f.mp = 30 + ((+f.atr.int || 0) + (+f.atr.wis || 0)) * 2; persist(); renderTab(); },
   copyJson: async b => { const ok = await copyText(JSON.stringify(charJson(getP(P(), b.dataset.p)), null, 2)); toast(ok ? 'Paste Schema JSON copiado' : 'Falha ao copiar'); },
   copyCast: async () => { const ok = await copyText(JSON.stringify(P().npcs.map(charFull), null, 2)); toast(ok ? 'Elenco copiado' : 'Falha ao copiar'); },
+  cmdKit: () => { const o = P().ooc; CMD_KIT.forEach(n => { if (!o.cmdCatalogo.includes(n) && totalCmds(o) < LIM.comandos) o.cmdCatalogo.push(n); }); UI_CMD.meus = true; mudou(); },
+  castFile: () => baixarElenco(P().player, P().npcs, P().nome),
+  izFile: () => { if (!emCampanha()) return; baixarElenco(gameCharToCS(G.char, 'player'), G.npcs.map(gameNpcToCS), G.char.nome); },
   copy: async b => { const ok = await copyText(OUT[b.dataset.v] || ''); toast(ok ? 'Copiado ✓' : 'Falha ao copiar'); },
   newProj: async () => { const n = await uiModal({ msg: 'Nome do novo projeto:', input: true, def: '', buttons: [{ t: 'Cancelar', v: false, cancel: 1 }, { t: 'Criar', v: true, pri: 1 }] }); if (!n || !String(n).trim()) return; const p = novoProj(String(n).trim()); p.targetPlatform = P().targetPlatform; S.projetos[p.id] = p; S.ativo = p.id; persist(true); tab = 'story'; renderAll(); },
   delProj: async () => { if (Object.keys(S.projetos).length < 2) return toast('Mantenha ao menos um projeto'); if (!(await uiConfirm(`Excluir o rascunho "${P().nome}" deste aparelho? (A pasta no celular não é apagada.)`, 'Excluir'))) return; delete S.projetos[S.ativo]; S.ativo = Object.keys(S.projetos)[0]; persist(true); renderAll(); },
@@ -1254,6 +1336,7 @@ function bind() {
     const m = e.target.closest('[data-mode]'); if (m) { setMode(m.dataset.mode); return; }
     const b = e.target.closest('[data-cs-act]'); if (b && ACT[b.dataset.csAct]) { Promise.resolve(ACT[b.dataset.csAct](b)).catch(err => { console.warn(err); toast('Erro: ' + ((err && err.message) || err)); }); }
   });
+  document.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.cmd) UI_CMD[d.dataset.cmd] = d.open; }, true);
   document.addEventListener('input', e => {
     const el = e.target; if (!el.dataset || !el.dataset.cs) return;
     if (el.dataset.titulo !== undefined && !e.isComposing) filtrarTitulo(el);
@@ -1273,6 +1356,7 @@ function bind() {
     if (el.dataset && el.dataset.csOoc === 'intro') { oocIntro = el.value; renderTab(); }
     if (el.dataset && /^ooc\..*\.(raridade|ativa)$/.test(el.dataset.cs || '')) { if (el.dataset.bool !== undefined) setP(P(), el.dataset.cs, el.value === 'true'); else setP(P(), el.dataset.cs, el.value); mudou(); }
     if (el.dataset && el.dataset.csSel === 'proj') { S.ativo = el.value; persist(true); renderAll(); }
+    if (el.dataset && el.dataset.csCat !== undefined) { const o = P().ooc, n = el.dataset.csCat; o.cmdCatalogo = o.cmdCatalogo.filter(x => x !== n); if (el.checked && totalCmds(o) < LIM.comandos) o.cmdCatalogo.push(n); mudou(); }
     if (el.id === 'cs-imgin' && el.files.length) { addImagens(el.files).catch(err => toast('Erro: ' + err.message)); el.value = ''; }
     if (el.id === 'cs-mastin' && el.files[0]) { el.files[0].text().then(t => importar(JSON.parse(t))).catch(err => uiAlert('Arquivo inválido: ' + err.message)); el.value = ''; }
     if (el.dataset && /^(npcs\.\d+\.tipo|vis\.charId)$/.test(el.dataset.cs || '') ) { if (tab === 'cast') renderTab(); }
