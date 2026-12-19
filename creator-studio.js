@@ -1,7 +1,7 @@
 /* =====================================================================
-   Isekai Engine v4.19.0 — creator-studio.js
+   Isekai Engine v4.20.0 — creator-studio.js
    MODO CREATOR / ESTÚDIO: criação guiada de storylines para o Isekai Zero e OOC.
-   - Formulário, validação e gerador de texto; a única chamada de IA é a revisão opcional (textAI).
+   - Formulário, validação e gerador de texto; IA só quando você pede: revisão (4.17), importação OOC (4.18) e 🧭 Guia por campo (4.20), sempre com aprovação.
    - Duas plataformas por projeto (targetPlatform): Isekai Zero ou OOC.
    - Abas de criação + aba Projeto (pastas locais, importar/exportar).
    - Persistência: localStorage (rascunhos) + File System Access API (pastas no celular)
@@ -151,19 +151,19 @@ function tStory() {
   <p class="hint">Arquitetura de 3 camadas: o <b>Plot</b> diz O QUÊ, as <b>Guidelines</b> dizem COMO e o <b>AI Reminder</b> repete o PORQUÊ no fim do contexto. Quanto mais curto o texto, mais peso ele ganha.</p>
   <div class="card"><span class="tag">Peso baixo</span> <b>1 · Prompt Plot — O QUÊ</b>
   ${F('Mundo, conflito e situação inicial (use {{user}} para o protagonista)', 'plot', { id: 'cs-plot', rows: 7, big: 1, ph: 'Mundo, facção, conflito central. Ex.: Em Valdoria, {{user}} acorda sem memória enquanto…', meter: 'm-plot' })}
-  ${botoesCamada('plot')}</div>
+  ${botoesCamada('plot')}${guia('plot', '')}</div>
   <div class="card"><span class="tag">Peso médio-alto</span> <b>2 · Prompt Guidelines — O COMO</b>
   ${F('5 a 6 regras claras', 'guidelines', { id: 'cs-gl', rows: 8, big: 1, ph: '1. Player Agency is Sacred…', meter: 'm-gl' })}
   <div class="row"><button class="btn sm" data-cs-act="baseRules">✨ Inserir regras-base</button></div>
-  ${botoesCamada('guidelines')}
+  ${botoesCamada('guidelines')}${guia('gl', '')}
   <div class="row"><button class="btn sm" data-cs-act="copyMods">📋 Copiar módulos (cole no fim das Guidelines)</button></div></div>
   <div class="card"><span class="tag">Peso altíssimo</span> <b>3 · AI Reminder — O PORQUÊ</b>
   ${F('No máximo 2 frases', 'reminder', { id: 'cs-rm', rows: 3, ph: 'Ex.: Conduza uma tragédia sombria em que cada escolha de {{user}} cobra um preço. Nunca decida pelo jogador.', meter: 'm-rm' })}
-  ${botoesCamada('reminder')}</div>
+  ${botoesCamada('reminder')}${guia('rm', '')}</div>
   <div class="card"><b>4 · Opening / Prologue</b>
   ${F('Primeira mensagem (não escreva ações nem falas de {{user}})', 'opening', { id: 'cs-op', rows: 7, big: 1, ph: 'Cena de abertura…', meter: 'm-op' })}
   ${botoesCamada('opening')}
-  ${F('Ganchos de resposta iniciais (um por linha)', 'hooks', { rows: 4, ph: 'Examinar o estranho amuleto\nPerguntar onde estou\nSair em silêncio da sala' })}</div>
+  ${F('Ganchos de resposta iniciais (um por linha)', 'hooks', { rows: 4, ph: 'Examinar o estranho amuleto\nPerguntar onde estou\nSair em silêncio da sala' })}${guia('op', '')}</div>
   <div class="row"><button class="btn pri" data-cs-act="validate" style="width:100%">✅ Validar Checklist</button><button class="btn" data-cs-act="revIA" style="width:100%">✨ Revisar e Otimizar com IA (Guia Isekai Zero)</button></div>
   <p class="hint">A revisão usa a IA já configurada em ⚙️ Config e só altera o projeto se você aplicar.</p>
   <div id="cs-rev">${revHTML()}</div>
@@ -225,6 +225,7 @@ function tMods() {
     <label>Nome</label><input data-cs="modulos.${i}.nome" value="${esc(m.nome)}" autocomplete="off">
     <label>O que acontece</label><textarea data-cs="modulos.${i}.acontece" rows="4">${esc(m.acontece)}</textarea>
     <label>Gatilho (Trigger)</label><textarea data-cs="modulos.${i}.gatilho" rows="2" placeholder="Quando/por que este módulo entra em cena">${esc(m.gatilho)}</textarea>
+    ${guia('mod', 'modulos.' + i)}
     <div class="row"><button class="btn sm" data-cs-act="upMod" data-i="${i}">⬆️</button><button class="btn sm" data-cs-act="dnMod" data-i="${i}">⬇️</button><button class="btn sm" data-cs-act="delMod" data-i="${i}" style="border-color:var(--bad);color:var(--bad)">🗑️ Remover</button></div></div>`).join('') || '<p class="mut">Nenhum módulo ainda.</p>'}`;
 }
 
@@ -243,7 +244,7 @@ function fichaForm(pre, c) {
     <label>Raça</label><input data-cs="${pre}.ficha.raca" value="${esc(f.raca)}" autocomplete="off">
     <label>Inventário (um por linha: nome | quantidade | equipado s/n | descrição — use \\n para quebra de linha)</label><textarea data-cs="${pre}.ficha.inventario" rows="4" placeholder="Katana de Aço-Sombra | 1 | s | Ataque +2 (DEX)">${esc(f.inventario)}</textarea>
     <label>Habilidades (um por linha: nome | tipo | descrição)</label><textarea data-cs="${pre}.ficha.habilidades" rows="4" placeholder="Mente Desperta | Ativa / Passiva | Telepatia e imunidade mental">${esc(f.habilidades)}</textarea>
-    <label>Regras da ficha — campo "custom" (uma por linha)</label><textarea data-cs="${pre}.ficha.regras" rows="4" placeholder="Todo XP ganho é dobrado&#10;Sempre que o jogador digitar &quot;Janela de status&quot;, exiba a ficha completa">${esc(f.regras)}</textarea></details>`;
+    <label>Regras da ficha — campo "custom" (uma por linha)</label><textarea data-cs="${pre}.ficha.regras" rows="4" placeholder="Todo XP ganho é dobrado&#10;Sempre que o jogador digitar &quot;Janela de status&quot;, exiba a ficha completa">${esc(f.regras)}</textarea>${guia('ficha', pre)}</details>`;
 }
 function charForm(pre, c, isNpc, i) {
   return `<label>Nome</label><input data-cs="${pre}.nome" value="${esc(c.nome)}" autocomplete="off">
@@ -255,6 +256,7 @@ function charForm(pre, c, isNpc, i) {
   <label>Personalidade</label><textarea data-cs="${pre}.personalidade" rows="2">${esc(c.personalidade)}</textarea>
   <label>Contradição interna</label><textarea data-cs="${pre}.contradicao" rows="2" placeholder="Ex.: protege os fracos, mas despreza a própria fraqueza">${esc(c.contradicao)}</textarea>
   <label>Exemplos de fala (um por linha)</label><textarea data-cs="${pre}.falas" rows="3">${esc(c.falas)}</textarea>
+  ${guia('char', pre)}
   ${fichaForm(pre, c)}
   <div class="row"><button class="btn sm pri" data-cs-act="copyJson" data-p="${pre}">📋 Copiar Paste Schema JSON</button>${isNpc ? `<button class="btn sm" data-cs-act="delNpc" data-i="${i}" style="border-color:var(--bad);color:var(--bad)">🗑️ Remover</button>` : ''}</div>`;
 }
@@ -304,7 +306,8 @@ const OUT = {};   // id -> texto (para os botões Copiar)
 function tVis() {
   const p = P(), v = p.vis, all = [['player', '🧑 Jogador']].concat(p.npcs.map(n => [n.id, '🎭 ' + (n.nome || 'NPC sem nome')]));
   const sel = (path, opts, cur) => `<select data-cs="${path}">${opts.map(([a, b]) => `<option value="${a}" ${cur === a ? 'selected' : ''}>${b}</option>`).join('')}</select>`;
-  return `<p class="hint">🪙 Zero tokens: nada aqui chama IA. Copie o prompt, gere a arte/áudio na ferramenta externa e salve o arquivo na pasta do projeto.</p>
+  return `<p class="hint">🪙 Zero tokens: os prompts são gerados sem IA (só o 🧭 Guia chama a IA, quando você pede). Copie o prompt, gere a arte/áudio na ferramenta externa e salve o arquivo na pasta do projeto.</p>
+  <div class="card">${guia('vis', 'vis')}</div>
   <div class="card"><b>Personagem e estilo</b>
   <label>Personagem</label>${sel('vis.charId', all, v.charId)}
   <label>Estilo</label>${sel('vis.estilo', [['anime', 'Anime key visual'], ['semi', 'Semi-realista'], ['paint', 'Pintura de fantasia']], v.estilo)}
@@ -438,7 +441,7 @@ async function salvarPasta() {
   const d4 = await sub(root, '04_trilha_sonora'); await wr(d4, 'LEIA-ME.txt', 'Salve aqui as trilhas .mp3 / .ogg (loopáveis) geradas no Suno/Udio.');
   const d5 = await sub(root, '05_animacoes'); await wr(d5, 'LEIA-ME.txt', 'Salve aqui o video_cover.mp4 (loop SFW) gerado no Kling/PixVerse.');
   await scanAssets(root);
-  await wr(root, 'projeto_mestre.json', JSON.stringify({ app: 'isekai-engine-creator', versao: '4.19.0', projeto: p }, null, 2));
+  await wr(root, 'projeto_mestre.json', JSON.stringify({ app: 'isekai-engine-creator', versao: '4.20.0', projeto: p }, null, 2));
   persist(true);
   toast(`💾 Salvo em "${base.name}/${safeName(p.nome)}"`);
 }
@@ -495,7 +498,7 @@ function importar(j) {
   S.projetos[p.id] = p; S.ativo = p.id; persist(true); tab = 'story'; renderAll(); toast('Projeto carregado: ' + p.nome);
 }
 async function baixarMestre(msg) {
-  const p = P(), blob = new Blob([JSON.stringify({ app: 'isekai-engine-creator', versao: '4.19.0', projeto: p }, null, 2)], { type: 'application/json' });
+  const p = P(), blob = new Blob([JSON.stringify({ app: 'isekai-engine-creator', versao: '4.20.0', projeto: p }, null, 2)], { type: 'application/json' });
   const r = await deliverFile(blob, safeName(p.nome) + '_projeto_mestre.json');
   if (r !== 'cancelado') toast(msg || '⬇️ Projeto exportado');
 }
@@ -592,7 +595,7 @@ const btImport = () => `<div class="row" style="margin-top:0"><button class="btn
 
 /* ---- abas ---- */
 function oPerfil() {
-  return `${btImport()}<div class="card"><b>1 · Profile Settings</b>
+  return `${btImport()}<div class="card">${guia('operfil', '')}</div><div class="card"><b>1 · Profile Settings</b>
   ${C('Título da história (2 a 50; sem emojis nem símbolos)', 'ooc.titulo', { max: LIM.tit, titulo: 1 })}
   ${C('Introdução de 1 linha', 'ooc.linha', { max: LIM.linha, hint: 'Aparece para os jogadores; não é enviada à IA.' })}
   <p class="hint">A imagem de capa é obrigatória e você envia direto no site.</p></div>
@@ -612,9 +615,9 @@ function oBasico() {
   return `${btImport()}<div class="row"><button class="btn sm" data-cs-act="oocImport" style="width:100%">⬇️ Aproveitar o texto do Isekai Zero (só preenche vazios)</button></div>
   <div class="card"><b>2 · Basic Settings</b>
   ${Sel('Prompt Template', 'ooc.template', [['Default', 'Default'], ['Custom', 'Custom']])}
-  ${C('Story Details', 'ooc.detalhes', { rows: 12, max: LIM.prompt, soft: 1, ph: 'Mundo, personagens, aparência, personalidade, tom de voz… Pode usar {{user}}.', hint: 'Universo, personagens, cenário, missão e conflitos.' })}${btUser('ooc.detalhes')}</div>
+  ${C('Story Details', 'ooc.detalhes', { rows: 12, max: LIM.prompt, soft: 1, ph: 'Mundo, personagens, aparência, personalidade, tom de voz… Pode usar {{user}}.', hint: 'Universo, personagens, cenário, missão e conflitos.' })}${btUser('ooc.detalhes')}${guia('odet', '')}</div>
   <h3 class="lh">💬 Plot Examples (${o.exemplos.length}/${LIM.exemplos})</h3>
-  ${o.exemplos.map((x, i) => `<div class="card"><b>Exemplo ${i + 1}</b>${C('Fala do jogador', `ooc.exemplos.${i}.usuario`, { rows: 2 })}${C('Resposta da história', `ooc.exemplos.${i}.resposta`, { rows: 4 })}${btUser(`ooc.exemplos.${i}.resposta`)}${botoesLista('ooc.exemplos', i)}</div>`).join('')}
+  ${o.exemplos.map((x, i) => `<div class="card"><b>Exemplo ${i + 1}</b>${C('Fala do jogador', `ooc.exemplos.${i}.usuario`, { rows: 2 })}${C('Resposta da história', `ooc.exemplos.${i}.resposta`, { rows: 4 })}${btUser(`ooc.exemplos.${i}.resposta`)}${guia('oex', 'ooc.exemplos.' + i)}${botoesLista('ooc.exemplos', i)}</div>`).join('')}
   ${botaoAdd('Exemplo de diálogo', 'ooc.exemplos', 'exemplo', o.exemplos.length >= LIM.exemplos)}${rodapeOOC()}`;
 }
 function oIntros() {
@@ -626,7 +629,7 @@ function oIntros() {
     ${C('Opening Scene / situação inicial (opcional)', b + '.situacao', { rows: 3, max: LIM.cena, soft: 1 })}${btUser(b + '.situacao')}
     ${C('Play Guide (só o jogador vê; a IA não lê)', b + '.playGuide', { rows: 3 })}
     ${it.sugestoes.slice(0, LIM.sug).map((s, k) => C('Sugestão de resposta ' + (k + 1), `${b}.sugestoes.${k}`, { rows: 2, max: LIM.sugTxt, soft: 1 })).join('')}
-    ${botoesLista('ooc.intros', i, 1)}<div class="row"><button class="btn sm" data-cs-act="oocDup" data-i="${i}">📑 Duplicar (com Stats e Finais)</button></div></div>`; }).join('')}
+    ${guia('ointro', b)}${botoesLista('ooc.intros', i, 1)}<div class="row"><button class="btn sm" data-cs-act="oocDup" data-i="${i}">📑 Duplicar (com Stats e Finais)</button></div></div>`; }).join('')}
   ${botaoAdd('Novo cenário inicial', 'ooc.intros', 'intro')}${rodapeOOC()}`;
 }
 let oocIntro = null;
@@ -651,7 +654,7 @@ function oStats() {
       <div class="grid3">${N('Min Value (ou acima)', q + '.min', -LIM.num, LIM.num)}${N('Max Value (ou abaixo)', q + '.max', -LIM.num, LIM.num)}</div>
       ${C('Level prompt', q + '.levelPrompt', { max: LIM.nivelPrompt, rows: 3 })}${botoesLista(b + '.niveis', j, 1)}</div>`; }).join('')}
     ${botaoAdd('Faixa de nível', b + '.niveis', 'nivel', s.niveis.length >= LIM.niveis)}</details>
-    ${botoesLista(base, k, 1)}</div>`; }).join('')}
+    ${guia('ostat', b)}${botoesLista(base, k, 1)}</div>`; }).join('')}
   ${botaoAdd('Novo stat', base, 'stat', L.length >= LIM.stats)}${rodapeOOC()}`;
 }
 function oKeywords() {
@@ -663,7 +666,7 @@ function oKeywords() {
     ${C('Keyword', b + '.keyword')}${C('Body (informação lembrada)', b + '.body', { rows: 4 })}
     ${Sel('Intro scope', b + '.introScope', escopos)}
     ${Sel('Estado (neste rascunho)', b + '.ativa', [['true', 'Ativa'], ['false', 'Inativa (não exportar)']], 'data-bool')}
-    ${botoesLista('ooc.keywords', i, 1)}</div>`; }).join('');
+    ${guia('okw', b)}${botoesLista('ooc.keywords', i, 1)}</div>`; }).join('');
   return `<div class="card"><b>⚠️ Máximo de 3 notas ativas ao mesmo tempo</b><p class="hint">Quando várias disparam juntas, vale a ordem da lista. Deixe as mais importantes no topo.</p></div>
   ${cards || '<p class="mut">Nenhuma nota ainda (opcional).</p>'}${botaoAdd('Nova nota', 'ooc.keywords', 'nota')}${rodapeOOC()}`;
 }
@@ -680,7 +683,7 @@ function oComandos() {
   ${L.map((c, i) => { const b = 'ooc.comandos.' + i; return `<div class="card"><span class="tag">Comando próprio ${i + 1}</span>
     ${C('Nome (sem a barra e sem espaços)', b + '.nome', { max: LIM.cmdNome, ph: 'loja' })}
     ${C('Descrição', b + '.desc', { max: LIM.cmdDesc })}
-    ${C('Prompt Body (o que a IA recebe)', b + '.corpo', { max: LIM.cmdCorpo, rows: 6, soft: 1 })}${botoesLista('ooc.comandos', i, 1)}</div>`; }).join('')}
+    ${C('Prompt Body (o que a IA recebe)', b + '.corpo', { max: LIM.cmdCorpo, rows: 6, soft: 1 })}${guia('ocmd', b)}${botoesLista('ooc.comandos', i, 1)}</div>`; }).join('')}
   ${botaoAdd('Novo comando', 'ooc.comandos', 'comando', cheio)}${rodapeOOC()}`;
 }
 const UI_CMD = { meus: false, hub: false };
@@ -697,7 +700,7 @@ function oFinais() {
     ${C('Regras de stat (opcional, uma por linha, máx. 7)', b + '.regras', { rows: 2, ph: 'Afinidade >= 80', hint: 'Formato: nome do stat, sinal (= > >= < <= !=) e número.' })}
     ${C('Prompt (condições do final)', b + '.condicao', { rows: 4, max: LIM.condicao, soft: 1 })}
     ${C('Epilogue (opcional, serve de exemplo para a IA)', b + '.epilogo', { rows: 5, max: LIM.epilogo, soft: 1 })}${C('Ending hint (dica para o jogador)', b + '.dica', { max: LIM.dica })}
-    ${botoesLista(base, k, 1)}</div>`; }).join('')}
+    ${guia('ofinal', b)}${botoesLista(base, k, 1)}</div>`; }).join('')}
   ${botaoAdd('Novo final', base, 'final', L.length >= LIM.finais)}${rodapeOOC()}`;
 }
 
@@ -833,14 +836,14 @@ const mudou = () => { persist(); renderTab(true); };
 const ACT_OOC = {
   platform: b => { if (P().targetPlatform === b.dataset.v) return; P().targetPlatform = b.dataset.v; persist(true); if (tab !== 'proj') tab = ''; renderAll(); },
   oocAdd: b => { const x = novoItem[b.dataset.k](); getP(P(), b.dataset.p).push(x); if (b.dataset.k === 'intro') oocIntro = x.id; mudou(); },
-  oocMv: b => { const L = getP(P(), b.dataset.p), i = +b.dataset.i, j = i + +b.dataset.d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; mudou(); },
+  oocMv: b => { const L = getP(P(), b.dataset.p), i = +b.dataset.i, j = i + +b.dataset.d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; guiaLimpar(b.dataset.p); mudou(); },
   oocRm: async b => {
     const path = b.dataset.p, L = getP(P(), path), item = L[+b.dataset.i];
     if (path === 'ooc.intros' && L.length < 2) return toast('Mantenha ao menos 1 cenário');
     if (!(await uiConfirm(path === 'ooc.intros' ? 'Remover o cenário com seus Stats e Finais? Notas ligadas a ele ficam inativas.' : 'Remover este item?', 'Remover'))) return;
     const i = L.indexOf(item); if (i < 0) return; L.splice(i, 1);
     if (path === 'ooc.intros') P().ooc.keywords.forEach(n => { if (n.introScope === item.id) { n.introScope = 'all'; n.ativa = false; } });
-    mudou();
+    guiaLimpar(path); mudou();
   },
   oocDup: b => {
     const L = P().ooc.intros, c = JSON.parse(JSON.stringify(L[+b.dataset.i]));
@@ -1362,6 +1365,385 @@ function bind() {
     if (el.dataset && /^(npcs\.\d+\.tipo|vis\.charId)$/.test(el.dataset.cs || '') ) { if (tab === 'cast') renderTab(); }
   });
 }
+
+/* ---------------------------------------------------------------
+   V4.20 — 🧭 GUIA DE IA EM CADA CAMPO DO CREATOR
+   Conversa que PROPÕE, do jeito que os guias mandam (Guia Isekai Zero e limites do OOC).
+   Nada é gravado sem o criador marcar os campos e tocar em Aplicar (com Desfazer).
+   Cada painel é um "bloco": um conjunto de campos que a IA pode propor juntos (GK).
+   --------------------------------------------------------------- */
+{
+  const s = document.createElement('style'); s.id = 'cs-guia-css';
+  s.textContent = '.csg{margin-top:.7rem}.csg>details{border:1px solid var(--mut,#888);border-radius:.6rem;padding:.45rem .65rem;background:rgba(127,127,127,.07)}'
+    + '.csg summary{cursor:pointer;font-weight:600}.csg-t{width:100%;box-sizing:border-box;min-height:7rem;max-height:40vh;field-sizing:content;font-size:1rem;margin-top:.4rem}'
+    + '.csg-q{font-size:.8rem;opacity:.75;margin-top:.55rem;overflow-wrap:anywhere}'
+    + '.csg-resp{margin-top:.3rem;padding:.7rem .8rem;border:2px solid var(--ok,#4a4);border-radius:.6rem;font-size:1rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;background:rgba(127,127,127,.08)}'
+    + '.csg-prop{margin-top:.6rem;padding:.6rem;border:1px dashed var(--mut,#888);border-radius:.6rem}.csg-prop pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:.25rem 0;max-height:none}'
+    + '.csg-ant{opacity:.85}.csg .chk{display:flex;gap:.5rem;align-items:flex-start;margin:.5rem 0}.csg .chk>span{min-width:0;flex:1}';
+  if (!document.getElementById('cs-guia-css')) document.head.appendChild(s);
+}
+
+const GU = {};   // chave -> { key, kind, s, open, txt, msgs[{q,a}], prop, undo, run, semId }
+const fd = (k, path, nome, t, o) => Object.assign({ k, path, nome, t }, o || {});
+const introDe = s => { const m = /^ooc\.intros\.(\d+)/.exec(s || ''); return m ? P().ooc.intros[+m[1]] || null : null; };
+const GEN_RAP = [
+  ['✨ Preencher / melhorar pelo guia', 'Preencha o que está vazio e melhore o que já escrevi seguindo o guia, preservando minhas ideias, nomes e fatos. Se faltar informação importante, pergunte antes de inventar.'],
+  ['✅ Só conferir (sem mudar)', 'Confira estes campos contra o checklist do guia e diga, em poucas linhas, o que está certo e o que falta. Só proponha mudança se for um erro claro.']
+];
+
+const SYS_GUIA = [
+  'Você é o 🧭 Guia do Modo Creator do Isekai Engine. Ajuda o criador a preencher UM bloco de campos da storyline conversando e propondo textos prontos, do jeito que o guia da plataforma manda. Você SÓ propõe: nada é gravado até o criador marcar e aplicar.',
+  'COMO AGIR: (1) Se o criador deu uma ideia, transforme-a em campos prontos. (2) Se o campo já tem texto, preserve as ideias, nomes e fatos dele e melhore só a forma e o que o guia pede; nunca apague informação. (3) Se faltar algo essencial, faça no máximo 2 perguntas objetivas na "resposta" (pode propor o que for possível e perguntar o resto). (4) Se ele só pedir conferência, diga o que está certo e o que falta; proponha mudança apenas para erro claro.',
+  'REGRAS GERAIS: idioma do criador (português do Brasil), salvo campos marcados em inglês; não invente tramas, personagens ou fatos que ele não pediu (se pedir "crie" ou "sugira", crie algo coerente com o contexto); seja direto e concreto, sem linguagem vaga (em vez de "o rei é um pouco tirano": "o rei é paranoico, cruel e executa conselheiros que trazem más notícias"); use {{user}} para o protagonista; nos textos de narração NUNCA decida falas, pensamentos, sentimentos ou ações de {{user}}; personagens SEMPRE adultos (18+); respeite os limites de cada campo sem cortar frases ao meio.',
+  'FORMATO: responda SOMENTE JSON puro: {"resposta":"...","campos":{"chave":valor}}. "resposta": português, direta, até ~900 caracteres: o que você propôs e por quê (cite a regra do guia em poucas palavras) e as perguntas, se houver. "campos": só as chaves que devem MUDAR, com o valor final COMPLETO (nunca "...", "[mantém]" ou placeholders); números como número; listas de "uma por linha" como texto com \\n. Só conversa ou falta de informação: "campos":{}.'
+].join('\n');
+const SYS_GUIA_IZ = 'PLATAFORMA: ISEKAI ZERO. O sistema divide as instruções em 3 camadas: Prompt Plot (O QUÊ, peso baixo), Prompt Guidelines (O COMO, peso médio-alto) e AI Reminder (O PORQUÊ, 1-2 frases, peso altíssimo). Dicas oficiais: seja direto; comece com uma decisão, não com uma descrição; se o criador sabe o final, conte à IA (histórias com objetivo escrevem em direção a algo); formate com marcadores e títulos claros (blocos enormes de texto confundem a IA). Checklist final: {{user}} no lugar de "você"/"o jogador"; Plot com crise ou decisão imediata; 5 a 6 regras nas Guidelines; regra "Player Agency is Sacred" explícita; Reminder com no máximo 2 frases; módulos com gatilho; tom claro.';
+const SYS_GUIA_OOC = 'PLATAFORMA: OOC (editor de Story). O site só aceita histórias adequadas para menores de 18: nada de conteúdo sexual, violência gráfica, crime ensinado ou glorificado, drogas ou abuso; conflito e perigo continuam, contados sem gore; romance só leve e entre adultos. Se o pedido do criador exigir algo fora disso, suavize e avise na "resposta". Os limites de caracteres do site são rígidos. Gênero e público-alvo são listas fechadas. As dicas do Guia Isekai Zero valem aqui também: seja direto, comece com uma decisão, nunca decida por {{user}}, sem plot armor.';
+
+/* ---- blocos ---- */
+const GK = {
+  plot: {
+    titulo: 'Prompt Plot (O QUÊ)', dica: 'O QUÊ, peso baixo: papel de {{user}} em 1 frase, conflito já na 2ª frase e regras do mundo com limite.',
+    ph: 'Conte o mundo, quem é {{user}} e o conflito — ou peça para ajustar o que já escreveu.',
+    regras: ['CAMPO: Prompt Plot = O QUÊ (mundo, personagens, conflito e o papel do jogador). Camada de peso baixo (contexto); até ~700 tokens (~2800 caracteres). Use títulos e marcadores, nunca blocos enormes.',
+      'SITUAÇÃO INICIAL — (1) papel do jogador em uma frase simples com {{user}} (ex.: "{{user}} é um detetive psíquico em uma cidade noir."); (2) premissa e conflito imediato: já na 2ª frase coloque {{user}} em perigo ou diante de uma decisão, sem lição de história (ex.: "A cidade está sendo engolida por uma névoa que apaga memórias. {{user}} acorda em um beco sem lembranças, com um bilhete na mão: Não confie em ninguém.").',
+      'MUNDO, MAGIA E SISTEMA — regras do mundo só se houver magia ou sistema; diretas e com limite (ex.: "Magia custa vitalidade. Cada feitiço envelhece o usuário em 1 ano. Não há exceções.").',
+      'Se o criador já sabe o final, registre o destino. Tom, ritmo e comportamento da IA NÃO entram aqui (vão nas Guidelines) e o porquê vai no Reminder.'].join('\n'),
+    campos: () => [fd('plot', 'plot', 'Prompt Plot', 'text', { max: 3000, desc: 'texto completo do Plot' })],
+    av: fin => { const a = []; if (!USER_TAG.test(fin.plot)) a.push('O Plot proposto não usa {{user}}.'); if (tok(fin.plot) > 700) a.push(`Plot longo (~${tok(fin.plot)} tokens; ideal até 700).`); return a; }
+  },
+  gl: {
+    titulo: 'Prompt Guidelines (O COMO)', dica: 'O COMO, peso médio-alto: 5 a 6 regras fortes (tom, Player Agency is Sacred, ritmo, dinâmica, consequências, mecânica).',
+    ph: 'Diga o tom, o ritmo e como os personagens agem — ou peça para montar as 6 regras.',
+    regras: ['CAMPO: Prompt Guidelines = O COMO (tom, ritmo e regras de comportamento da IA). Peso médio-alto. O guia oficial manda ter 5 a 6 regras fortes e claras.',
+      'FORMATO (igual ao do app): regras numeradas "1. ", "2. "...; título da regra EM INGLÊS seguido de dois-pontos e quebra de linha, texto detalhado em PORTUGUÊS; use "→ " para sublinhas dentro de uma regra.',
+      '1. Narrative Perspective & Tone (sempre): diga como escrever de forma explícita: 2ª pessoa ("Você vê..."), tom (sombrio / cômico / romântico / melancólico...) e estilo das descrições (viscerais / poéticas / diretas).',
+      '2. Player Agency is Sacred (a mais importante): NUNCA controlar ações, pensamentos, diálogos, sentimentos ou decisões de {{user}}; apresentar escolhas, descrever consequências e reagir às decisões; o jogador define a própria personalidade; devolver a decisão a cada turno.',
+      '3. Pacing & Structure: diga se a história é episódica, slow burn ou jornada linear; ofereça ganchos (rumores, convites, eventos estranhos) em vez de forçar uma trama; siga o interesse do jogador; use os módulos quando o gatilho ocorrer.',
+      '4. Core Dynamics: comportamento concreto dos personagens-chave (ex.: "O vilão é paranoico, cruel e executa conselheiros que trazem más notícias"; "O interesse romântico é reservado, mas demonstra afeto em pequenos gestos"); NPCs têm objetivos próprios e agem mesmo fora de cena.',
+      '5. Agency and Consequences: as escolhas de {{user}} têm consequências permanentes; PROIBIDO plot armor (se falhar, sofre as consequências); confiança precisa ser conquistada e erros precisam ser reparados.',
+      '6. (opcional) Key Mechanic Guidelines: se houver status, magia ou crafting, o formato exato das mensagens de sistema (ex.: [SISTEMA: Habilidade X usada. Custo: Y. Efeito: Z.]).',
+      'Mantenha as regras que o criador já escreveu (mescle-as nas regras certas) e não passe de 6. Módulos de cena NÃO entram aqui (têm aba própria).'].join('\n'),
+    campos: () => [fd('guidelines', 'guidelines', 'Prompt Guidelines', 'text', { max: 5000, desc: 'as 5 a 6 regras numeradas, completas' })],
+    av: fin => { const a = [], rc = countRules(fin.guidelines); if (rc < 5 || rc > 6) a.push(`Ficou com ${rc} regra(s) (ideal 5 a 6).`); if (!/player\s+agency\s+is\s+sacred/i.test(fin.guidelines)) a.push('Falta a regra "Player Agency is Sacred".'); if (!/plot\s+armor/i.test(fin.guidelines)) a.push('Falta proibir "plot armor".'); return a; }
+  },
+  rm: {
+    titulo: 'AI Reminder (O PORQUÊ)', dica: 'A âncora, peso altíssimo: no máximo 2 frases curtas e críticas.',
+    ph: 'O que a IA NÃO pode esquecer nesta história? Ou peça uma sugestão.',
+    regras: ['CAMPO: AI Reminder = O PORQUÊ, a âncora (peso altíssimo). É anexado a cada mensagem. No MÁXIMO 2 frases curtas (limite rígido do app), só 1 ou 2 instruções críticas: lembretes demais deixam as respostas rígidas.',
+      'Exemplos eficazes: "A agência de {{user}} é sagrada. Nunca escreva por ele." / "O tom é sombrio e melancólico. Nunca use humor leve." / "Siga o Prompt Guideline estritamente."',
+      'Escolha o que mais importa para ESTA história (normalmente: agência do jogador + tom). Use o contexto (Plot e Guidelines) para decidir.'].join('\n'),
+    campos: () => [fd('reminder', 'reminder', 'AI Reminder', 'text', { desc: 'no máximo 2 frases',
+      san: v => { const t = duasFrases(v), orig = clean(v).replace(/\s*\n\s*/g, ' '); return { v: t, av: t !== orig ? ['cortei para 2 frases (limite do guia)'] : [] }; } })]
+  },
+  op: {
+    titulo: 'Opening e ganchos', dica: 'Comece com uma decisão, não com uma descrição; termine num gancho de ação; ganchos de resposta curtos.',
+    ph: 'Como a história começa? Ou peça para o guia escrever a abertura.',
+    regras: ['CAMPO: Opening / Prologue = primeira mensagem da história, mais os ganchos de resposta iniciais.',
+      'opening: comece com uma DECISÃO, não com uma descrição: a primeira cena deve ter uma escolha imediata; termine num gancho de ação; 2ª pessoa; NÃO escreva ações, falas, pensamentos nem sentimentos de {{user}}; concreto (sentidos e ação), sem despejo de exposição; coerente com o Plot e com o tom das Guidelines.',
+      'hooks: 3 a 5 respostas iniciais curtas, uma por linha, variadas (ação, diálogo, cautela), que {{user}} poderia escolher (ex.: "Examinar o estranho amuleto").'].join('\n'),
+    campos: () => [fd('opening', 'opening', 'Opening / Prologue', 'text', { max: 4000, desc: 'cena de abertura' }),
+      fd('hooks', 'hooks', 'Ganchos de resposta iniciais', 'lines', { max: 800, desc: '3 a 5, uma por linha' })],
+    av: fin => lines(fin.hooks).length < 2 ? ['Inclua ao menos 2 ganchos de resposta.'] : []
+  },
+  mod: {
+    titulo: 'Módulo de cena', dica: 'Cena curta com gatilho claro: core (trama), side (mundo) ou romance (vínculo). A IA oferece, não força.',
+    ph: 'Que cena você imagina e quando ela entra? Ou peça para o guia propor.',
+    regras: ['CAMPO: Módulo de cena = cena curta com gatilho que a IA insere conforme as ações do jogador. A IA oferece ganchos para o módulo, mas não o força.',
+      'tipo: core (jornada principal), side (worldbuilding e side quests, que não afetam a trama principal) ou romance (cenas específicas de cada interesse romântico/vínculo).',
+      'nome: curto, SEM numeração (o app coloca M1, M2...). acontece: descrição curta da cena (2 a 4 frases). gatilho: o que precisa acontecer para o módulo ser ativado, claro e verificável (ex.: "Início da história."; "Quando {{user}} chegar ao porto e falar com a capitã").',
+      'Exemplo: M1: O Encontro com o Funcionário — O que acontece: {{user}} vai a uma reunião com um funcionário público, que explica o programa. Gatilho: Início da história.'].join('\n'),
+    campos: s => [fd('tipo', s + '.tipo', 'Tipo', 'enum', { opts: MOD_TIPOS.map(x => x[0]), desc: 'core | side | romance' }),
+      fd('nome', s + '.nome', 'Nome do módulo', 'line', { max: 70, san: v => ({ v: v.replace(/^M\d+\s*:\s*/i, '') }) }),
+      fd('acontece', s + '.acontece', 'O que acontece', 'text', { max: 800 }),
+      fd('gatilho', s + '.gatilho', 'Gatilho (Trigger)', 'text', { max: 400 })],
+    av: fin => clean(fin.gatilho) ? [] : ['O módulo ficou sem gatilho.']
+  },
+  char: {
+    titulo: 'Personagem', dica: 'Direto e concreto, adulto (18+), com contradição interna e falas que mostram a voz.',
+    ph: 'Descreva a ideia do personagem — ou peça para completar o que falta.',
+    regras: ['CAMPO: ficha de personagem (jogador {{user}} ou NPC). Seja direto e concreto: em vez de "um pouco tirano", "paranoico, cruel e executa conselheiros que trazem más notícias". Personagem SEMPRE adulto (18+): idade 18 ou mais e aparência de adulto; a plataforma recusa personagens que pareçam menores.',
+      'papel: função na história em poucas palavras. personalidade: comportamentos observáveis, não adjetivos soltos. contradicao: um conflito interno que gera drama (ex.: protege os fracos, mas despreza a própria fraqueza). falas: 3 frases de exemplo, uma por linha, que mostram a voz. aparencia: descrição física concreta em português. visual_en: tags em INGLÊS separadas por vírgula, das mais importantes às menos (cabelo, olhos, rosto, corpo, roupa, traços marcantes); sem nomes de personagens ou marcas.',
+      'No jogador, o nome é sempre {{user}} (não é um campo seu); descreva só o que o criador definir, sem decidir nada pelo jogador.'].join('\n'),
+    campos: s => [].concat(s === 'player' ? [] : [fd('nome', s + '.nome', 'Nome', 'line', { max: 60 })], [
+      fd('idade', s + '.idade', 'Idade (18+)', 'line', { desc: 'número inteiro, 18 ou mais', san: v => { const n = parseInt(v, 10); return n >= 18 && n < 10000 ? { v: String(n) } : { drop: 'o guia só trabalha com personagens adultos (18+); ignorei a idade' }; } }),
+      fd('genero', s + '.genero', 'Gênero', 'enum', { opts: ['f', 'm', 'o'], desc: 'f = feminino, m = masculino, o = outro' }),
+      fd('papel', s + '.papel', 'Papel', 'line', { max: 80 }),
+      fd('aparencia', s + '.aparencia', 'Aparência (PT)', 'text', { max: 500 }),
+      fd('visual_en', s + '.visual_en', 'Visual EN', 'text', { max: 700, desc: 'em INGLÊS' }),
+      fd('personalidade', s + '.personalidade', 'Personalidade', 'text', { max: 600 }),
+      fd('contradicao', s + '.contradicao', 'Contradição interna', 'text', { max: 400 }),
+      fd('falas', s + '.falas', 'Exemplos de fala', 'lines', { max: 900, desc: '3 falas, uma por linha' })])
+  },
+  ficha: {
+    titulo: 'Ficha / Stat Schema', dica: 'Números coerentes com a classe (HP = 80+CON×4, MP = 30+(INT+WIS)×2) e linhas no formato do Paste Schema.',
+    ph: 'Que tipo de personagem é? Ou peça para montar a ficha, o inventário ou as habilidades.',
+    regras: ['CAMPO: ficha de RPG no formato Stat Schema do Isekai Zero (LVL, HP, MP, STR, DEX, CON, INT, WIS, CHA, ATK, AC).',
+      'Padrões do app: HP base = 80 + CON×4; MP base = 30 + (INT+WIS)×2; AC = 10 + modificador de DEX; ATK ≈ 10 + bônus. Atributos entre 8 e 20 na maioria dos casos (10 = mediano), coerentes com a classe e a raça; nível 1 começa equilibrado. Ao mudar CON, INT ou WIS, recalcule HP/MP pela fórmula.',
+      'inventario: uma linha por item: nome | quantidade | equipado s/n | descrição (use \\n para quebra de linha dentro da descrição). Ex.: Katana de Aço-Sombra | 1 | s | Ataque +2 (DEX)',
+      'habilidades: uma por linha: nome | tipo (Ativa ou Passiva) | descrição, com custo, alcance e limite claros.',
+      'regras: regras da ficha (campo custom), uma por linha, curtas (ex.: "Todo XP ganho é dobrado"; "Sempre que o jogador digitar Janela de status, exiba a ficha completa").'].join('\n'),
+    campos: s => { const f = s + '.ficha.', fmt = (n, tx) => v => { const L = lines(v), ruim = L.filter(l => l.split('|').length < n); return { v: L.join('\n'), av: ruim.length ? [`${ruim.length} linha(s) fora do formato "${tx}"`] : [] }; };
+      return [fd('nivel', f + 'nivel', 'Nível (LVL)', 'num', { lo: 1, hi: 99 }), fd('classe', f + 'classe', 'Classe', 'line', { max: 40 }), fd('raca', f + 'raca', 'Raça', 'line', { max: 40 }),
+        fd('hp', f + 'hp', 'HP base', 'num', { lo: 1, hi: 99999 }), fd('mp', f + 'mp', 'MP base', 'num', { lo: 0, hi: 99999 }), fd('atk', f + 'atk', 'ATK base', 'num', { lo: 0, hi: 999 }), fd('ac', f + 'ac', 'AC', 'num', { lo: 0, hi: 40 })]
+        .concat(ATR.map(([k, ab]) => fd('atr_' + k, f + 'atr.' + k, ab + ' base', 'num', { lo: 1, hi: 30 })),
+          [fd('inventario', f + 'inventario', 'Inventário', 'lines', { max: 2500, san: fmt(4, 'nome | quantidade | equipado s/n | descrição') }),
+            fd('habilidades', f + 'habilidades', 'Habilidades', 'lines', { max: 2500, san: fmt(3, 'nome | tipo | descrição') }),
+            fd('regras', f + 'regras', 'Regras da ficha (custom)', 'lines', { max: 1500 })]); }
+  },
+  vis: {
+    titulo: 'Visual e Áudio', dica: 'Tudo em inglês, curto e seguro para todos os públicos: cena, clima, gênero musical, instrumentos, movimento.',
+    ph: 'Qual o clima da história? Ou peça sugestões de cenário, trilha e movimento.',
+    regras: ['CAMPO: Estúdio Visual & Áudio (gera os prompts de imagem, música e vídeo loop do personagem escolhido). Tudo em INGLÊS, curto, em frases/tags separadas por vírgula; conteúdo seguro para todos os públicos (SFW); personagem adulto.',
+      'cena: cenário (ex.: ruined temple at dusk). clima: emoção da trilha (melancholic, mysterious). musica: gênero (orchestral fantasy ambient). instr: instrumentos (solo piano, soft strings, harp). bpm: andamento de 40 a 240. movimento: movimento sutil do loop (hair and cloak sway in the wind, drifting embers). estilo: anime | semi | paint. enquad: full | waist | bust.',
+      'Baseie-se no tom da história e no personagem em edição (veja o contexto).'].join('\n'),
+    campos: () => [fd('estilo', 'vis.estilo', 'Estilo', 'enum', { opts: ['anime', 'semi', 'paint'], desc: 'anime | semi | paint' }), fd('enquad', 'vis.enquad', 'Enquadramento', 'enum', { opts: ['full', 'waist', 'bust'], desc: 'full | waist | bust' }),
+      fd('cena', 'vis.cena', 'Cenário (EN)', 'line', { max: 160 }), fd('clima', 'vis.clima', 'Clima da trilha (EN)', 'line', { max: 120 }), fd('musica', 'vis.musica', 'Gênero musical (EN)', 'line', { max: 120 }),
+      fd('instr', 'vis.instr', 'Instrumentos (EN)', 'line', { max: 160 }), fd('bpm', 'vis.bpm', 'BPM', 'num', { lo: 40, hi: 240 }), fd('movimento', 'vis.movimento', 'Movimento do vídeo (EN)', 'line', { max: 220 })]
+  },
+  /* ---------- OOC ---------- */
+  operfil: {
+    titulo: 'Perfil e Publicação', dica: 'Título 2-50 sem símbolos, intro de 1 linha (50), descrição pública (2000) sem spoilers, gênero, público e até 10 hashtags.',
+    ph: 'Sobre o que é a história? Ou peça título, descrição e hashtags.',
+    regras: ['CAMPOS DE VITRINE da história no OOC (o jogador vê antes de começar). Nada daqui é enviado à IA da história.',
+      'titulo: 2 a 50 caracteres, SÓ letras, números e espaços (sem emojis nem símbolos). linha: introdução de UMA linha, até 50 caracteres, que dá vontade de jogar. descricao: até 2000 caracteres, pública, atraente, sem revelar os finais. genero e publico: listas fechadas do site. hashtags: até 10, sem o caractere #, separadas por espaço (ex.: fantasia isekai magia).',
+      'Comece pela decisão ou pelo conflito, não pela descrição do mundo; seja direto.'].join('\n'),
+    campos: () => [fd('titulo', 'ooc.titulo', 'Título', 'line', { max: LIM.tit, san: v => { const t = limparTitulo(v).replace(/ {2,}/g, ' ').trim(); return t.length < LIM.titMin ? { drop: 'título inválido; ignorei' } : { v: t, av: t !== clean(v) ? ['tirei emojis/símbolos (só letras, números e espaços)'] : [] }; } }),
+      fd('linha', 'ooc.linha', 'Introdução de 1 linha', 'line', { max: LIM.linha }), fd('descricao', 'ooc.descricao', 'Descrição detalhada (pública)', 'text', { max: LIM.desc }),
+      fd('genero', 'ooc.genero', 'Gênero', 'enum', { opts: OOC_GENEROS }), fd('publico', 'ooc.publico', 'Público-alvo', 'enum', { opts: OOC_PUBLICOS }),
+      fd('hashtags', 'ooc.hashtags', 'Hashtags', 'line', { desc: 'até 10, separadas por espaço, sem #', san: v => { const a = tagsDe(v); return { v: a.slice(0, LIM.hashtags).map(t => '#' + t).join(' '), av: a.length > LIM.hashtags ? [`ficaram só ${LIM.hashtags} hashtags`] : [] }; } })]
+  },
+  odet: {
+    titulo: 'Story Details', dica: 'Tudo o que a IA precisa saber (até 8000): papel e conflito, mundo, personagens e 5-6 regras de narração.',
+    ph: 'Conte o universo e os personagens — ou peça para estruturar o que já escreveu.',
+    regras: ['CAMPO: Story Details (até 8000 caracteres) = tudo o que a IA da história precisa saber: universo, personagens (aparência, personalidade, tom de voz), cenário, missão, conflitos E as regras de narração. No OOC não há Plot/Guidelines/Reminder separados: estruture num só texto, com títulos e marcadores (blocos enormes confundem a IA), seguindo o guia do Isekai Zero:',
+      '1) Papel e situação: {{user}} em uma frase + conflito ou decisão imediata já na 2ª frase. 2) Mundo e regras do mundo (se houver magia/sistema, diretas e com limite). 3) Personagens-chave com comportamento concreto (objetivos próprios, agem fora de cena). 4) Regras de narração, 5 a 6 e fortes: 2ª pessoa e tom explícito; Player Agency is Sacred (NUNCA falar, pensar, sentir ou decidir por {{user}}); ritmo e ganchos sem forçar a trama; consequências permanentes e sem plot armor; mecânicas com o formato exato das mensagens de sistema. 5) Se o criador sabe o final, conte o destino da história.',
+      'O que já está no Keyword Book, nos Stats ou nos Finais não precisa ser repetido em detalhe.'].join('\n'),
+    campos: () => [fd('detalhes', 'ooc.detalhes', 'Story Details', 'text', { max: LIM.prompt })],
+    av: fin => { const a = []; if (clean(fin.detalhes) && !USER_TAG.test(fin.detalhes)) a.push('O texto proposto não usa {{user}}.'); if (clean(fin.detalhes) && !/player\s+agency|agência/i.test(fin.detalhes)) a.push('Não vi a regra de agência do jogador (Player Agency is Sacred).'); return a; }
+  },
+  oex: {
+    titulo: 'Plot Example', dica: 'Troca curta (jogador → resposta) que mostra o tom e o formato; a resposta nunca age por {{user}}.',
+    ph: 'Que tipo de cena serve de exemplo? Ou peça para o guia escrever.',
+    regras: ['CAMPO: Plot Example = exemplo de diálogo que ensina a IA o tom e o formato da história (até 3 por história). usuario: o que {{user}} diz ou faz (curto). resposta: como a história responde: 2ª pessoa, tom da história, concreta, termina devolvendo a decisão ao jogador, NUNCA fala, pensa ou decide por {{user}}. Curto (poucas frases).'].join('\n'),
+    campos: s => [fd('usuario', s + '.usuario', 'Fala do jogador', 'text', { max: 600 }), fd('resposta', s + '.resposta', 'Resposta da história', 'text', { max: 1500 })]
+  },
+  ointro: {
+    titulo: 'Cenário inicial', dica: 'Prólogo (2000) que termina num gancho e não decide nada por {{user}}; 3 sugestões de resposta curtas (400).',
+    ph: 'Como este início começa? Ou peça o prólogo e as sugestões.',
+    regras: ['CAMPO: cenário inicial (Intro) do OOC. nome: até 25 caracteres, único entre os cenários. prologo: até 2000 caracteres, texto de abertura que COMEÇA com uma decisão e TERMINA num gancho de ação; 2ª pessoa; use *ações* entre asteriscos; nunca decide falas, pensamentos ou ações de {{user}}. situacao (Opening Scene, opcional): até 2000 caracteres, a situação inicial em que {{user}} se encontra. playGuide: dicas para o jogador (só ele vê; a IA não lê). sug1 a sug3: sugestões de resposta, até 400 caracteres cada, curtas e variadas (ação, diálogo, cautela), que {{user}} poderia escolher.'].join('\n'),
+    campos: s => { const me = getP(P(), s); return [
+      fd('nome', s + '.nome', 'Nome do cenário', 'line', { max: LIM.introNome, san: v => P().ooc.intros.some(x => x !== me && clean(x.nome).toLowerCase() === v.toLowerCase()) ? { drop: 'já existe um cenário com esse nome; ignorei' } : { v } }),
+      fd('prologo', s + '.prologo', 'Prólogo', 'text', { max: LIM.cena }), fd('situacao', s + '.situacao', 'Opening Scene', 'text', { max: LIM.cena }),
+      fd('playGuide', s + '.playGuide', 'Play Guide (só o jogador vê)', 'text', { max: 1500 })]
+      .concat([0, 1, 2].map(k => fd('sug' + (k + 1), `${s}.sugestoes.${k}`, 'Sugestão de resposta ' + (k + 1), 'text', { max: LIM.sugTxt }))); }
+  },
+  ostat: {
+    titulo: 'Stat', dica: 'Nome (20), min/max/default, unidade (6), descrição (1000) e até 4 faixas de nível (nome 20, prompt 200).',
+    ph: 'O que este stat mede? Ou peça a descrição e as faixas de nível.',
+    regras: ['CAMPO: Stat do OOC (barra que a IA acompanha). nome: até 20 caracteres. min, max e def (default): inteiros entre -99999 e 99999, min < max e def dentro do intervalo. unidade: até 6 caracteres (pts, %). icone e cor: o site exige os dois e a escolha é feita lá; sugira o NOME do ícone e da cor em poucas palavras. regra (Stat Description, até 1000 caracteres, OBRIGATÓRIA): diga QUANDO sobe e QUANDO desce, com valores (ex.: "Se {{user}} for atingido, diminui de 8 a 12").',
+      'niveis (até 4 faixas, opcional): lista de {"levelName":"até 20 caracteres","min":número,"max":número,"levelPrompt":"até 200 caracteres: como a IA deve agir nesta faixa"}; min e max dentro do intervalo do stat, sem sobrepor faixas. Devolva a lista COMPLETA de faixas desejada.'].join('\n'),
+    campos: s => [fd('nome', s + '.nome', 'Nome', 'line', { max: LIM.statNome }),
+      fd('min', s + '.min', 'Mínimo', 'num', { lo: -LIM.num, hi: LIM.num }), fd('max', s + '.max', 'Máximo', 'num', { lo: -LIM.num, hi: LIM.num }), fd('def', s + '.def', 'Default', 'num', { lo: -LIM.num, hi: LIM.num }),
+      fd('unidade', s + '.unidade', 'Unidade', 'line', { max: LIM.unit }), fd('icone', s + '.icone', 'Ícone (anotação)', 'line', { max: 40 }), fd('cor', s + '.cor', 'Cor (anotação)', 'line', { max: 30 }),
+      fd('regra', s + '.regra', 'Stat Description', 'text', { max: LIM.statDesc }), fd('niveis', s + '.niveis', 'Faixas de nível (Stat Levels)', 'niveis', { desc: 'lista de até 4 objetos' })],
+    pos: (vals, avs, cur, gerais) => {
+      if (!['min', 'max', 'def', 'niveis'].some(k => k in vals)) return;
+      const x = statDe(Object.assign({}, cur, vals));
+      ['min', 'max', 'def'].forEach(k => {
+        if (k in vals) { if (x[k] !== vals[k]) (avs[k] = avs[k] || []).push('ajustei para manter mín. < máx. e o default dentro do intervalo'); vals[k] = x[k]; }
+        else if (x[k] !== Number(cur[k])) { vals[k] = x[k]; avs[k] = ['ajustei para manter o intervalo coerente']; }
+      });
+      if ('niveis' in vals) { if (vals.niveis.length !== x.niveis.length) gerais.push(`Faixas de nível: ${vals.niveis.length} recebidas, ${x.niveis.length} válidas (nome e limites dentro do stat, máx. ${LIM.niveis}).`); vals.niveis = x.niveis; }
+    }
+  },
+  okw: {
+    titulo: 'Keyword Note', dica: 'Nota curta que a IA lembra quando a keyword aparece; só 3 notas ativas por vez.',
+    ph: 'Sobre quem ou o quê é esta nota? Ou peça para escrever.',
+    regras: ['CAMPO: nota do Keyword Book do OOC. keyword: a palavra ou nome que dispara a nota (curta, como aparece no texto). body: a informação que a IA lembra quando a keyword aparece: factual, direta e concreta (quem é, o que quer, o que sabe, como age), em até ~600 caracteres. Só 3 notas ativas funcionam ao mesmo tempo; então cada nota tem que valer a pena.'].join('\n'),
+    campos: s => [fd('keyword', s + '.keyword', 'Keyword', 'line', { max: 60 }), fd('body', s + '.body', 'Body', 'text', { desc: 'até ~600 caracteres' })]
+  },
+  ocmd: {
+    titulo: 'Slash Command', dica: 'Nome sem barra e sem espaços (20), descrição (60) e Prompt Body (800) com a instrução que a IA recebe.',
+    ph: 'O que o jogador deve poder pedir com este comando?',
+    regras: ['CAMPO: Slash Command próprio do OOC (atalho que o jogador chama com "/"). nome: até 20 caracteres, sem barra e sem espaços. desc: até 60 caracteres, o que o comando faz (o jogador vê). corpo (Prompt Body): até 800 caracteres, a instrução que a IA recebe quando o comando é usado: direta, com formato de saída; NUNCA fala, pensa ou decide por {{user}}.'].join('\n'),
+    campos: s => [fd('nome', s + '.nome', 'Nome', 'line', { san: v => { const n = nomeCmd(v).slice(0, LIM.cmdNome); return n ? { v: n } : { drop: 'nome inválido; ignorei' }; } }),
+      fd('desc', s + '.desc', 'Descrição', 'line', { max: LIM.cmdDesc }), fd('corpo', s + '.corpo', 'Prompt Body', 'text', { max: LIM.cmdCorpo })],
+    av: fin => { const o = P().ooc, n = nomeCmd(fin.nome).toLowerCase(); return n && o.cmdCatalogo.some(x => x.toLowerCase() === n) ? [`/${nomeCmd(fin.nome)} já está marcado no catálogo.`] : []; }
+  },
+  ofinal: {
+    titulo: 'Final', dica: 'Título (40), raridade dentro do limite, turnos ≥ 10, regras de stat válidas, prompt (1000), epílogo (2000), dica (40).',
+    ph: 'Que final é este e o que precisa acontecer para ele chegar?',
+    regras: ['CAMPO: Final (Ending) de um cenário do OOC. titulo: até 40 caracteres. raridade: N, R, SR ou SSR (N e R livres; SR e SSR têm limite conforme o total de finais, veja o campo). turnos_min: 10 ou mais (o site confere a cada 5 turnos e entrega só o primeiro final cujas condições forem cumpridas). regras: até 7 linhas de regra de stat no formato "Nome do stat >= 80" (sinais: = > >= < <= !=), SÓ com stats deste cenário (veja o contexto); opcional. condicao (Prompt): até 1000 caracteres, o que precisa ter acontecido na história para este final (situação narrativa concreta, sem decidir por {{user}}). epilogo (opcional): até 2000 caracteres, o texto do final em 2ª pessoa, que serve de exemplo para a IA. dica: até 40 caracteres, pista para o jogador sem entregar o final.'].join('\n'),
+    campos: s => {
+      const it = introDe(s), me = getP(P(), s), L = it ? it.endings : [], lim = limRaridade(L.length), stats = it ? it.stats : [];
+      return [fd('titulo', s + '.titulo', 'Título do final', 'line', { max: LIM.finalTit }),
+        fd('raridade', s + '.raridade', 'Raridade', 'enum', { opts: RARIDADES, desc: `com ${L.length} final(is): no máximo ${lim.SR} SR e ${lim.SSR} SSR neste cenário`, chk: r => (r in lim && r !== me.raridade && L.filter(f => f !== me && f.raridade === r).length >= lim[r]) ? `já existem ${lim[r]} final(is) ${r} (limite para ${L.length} finais)` : '' }),
+        fd('turnos_min', s + '.turnos_min', 'Turnos mínimos', 'num', { lo: LIM.turnos, hi: 9999 }),
+        fd('regras', s + '.regras', 'Regras de stat', 'lines', { desc: 'uma por linha, ex.: Afinidade >= 80', san: v => {
+          const ok = [], ruim = [];
+          lines(v).forEach(l => { const m = String(l).trim().match(/^(.+?)\s*(>=|<=|!=|≥|≤|≠|=|>|<)\s*(-?\d+)$/), st = m && stats.find(x => clean(x.nome).toLowerCase() === m[1].trim().toLowerCase());
+            if (st) ok.push(`${st.nome} ${({ '≥': '>=', '≤': '<=', '≠': '!=' })[m[2]] || m[2]} ${m[3]}`); else ruim.push(l); });
+          if (!ok.length) return { drop: 'nenhuma regra válida (use stats deste cenário); ignorei' };
+          return { v: ok.slice(0, LIM.regras).join('\n'), av: ruim.length ? [`tirei ${ruim.length} regra(s) inválida(s): ${ruim.join('; ')}`] : [] }; } }),
+        fd('condicao', s + '.condicao', 'Prompt (condições do final)', 'text', { max: LIM.condicao }), fd('epilogo', s + '.epilogo', 'Epílogo', 'text', { max: LIM.epilogo }), fd('dica', s + '.dica', 'Dica para o jogador', 'line', { max: LIM.dica })];
+    },
+    av: fin => clean(fin.condicao) ? [] : ['O final ficou sem Prompt (condições).']
+  }
+};
+
+/* ---- núcleo ---- */
+const fmtV = (t, v) => { if (t === 'niveis') return (v || []).map(n => `${n.levelName} (${n.min === '' ? '…' : n.min} a ${n.max === '' ? '…' : n.max}): ${n.levelPrompt}`).join('\n') || '(nenhuma)'; const s = String(v == null ? '' : v); return clean(s) ? s : '(vazio)'; };
+const niv = a => JSON.stringify((Array.isArray(a) ? a : []).map(n => [n.levelName, n.min, n.max, n.levelPrompt]));
+const nz = v => v === '' || v == null;
+const igual = (f, a, b) => f.t === 'num' ? (nz(a) && nz(b)) || (!nz(a) && !nz(b) && Number(a) === Number(b)) : f.t === 'niveis' ? niv(a) === niv(b) : clean(a) === clean(b);
+const specCampo = f => `- "${f.k}" → ${f.nome} (${({ text: 'texto', line: 'uma linha', lines: 'uma por linha', num: `número inteiro de ${f.lo} a ${f.hi}`, enum: 'um de: ' + (f.opts || []).join(' | '), niveis: 'lista de objetos' })[f.t]}${f.max && f.t !== 'num' ? `, máx. ${f.max} caracteres` : ''})${f.desc ? ': ' + f.desc : ''}`;
+
+function saneia(f, v) {
+  const av = []; let r;
+  if (f.t === 'num') {
+    const n = Number(v); if (v === '' || v == null || typeof v === 'boolean' || !Number.isFinite(n)) return { drop: 'valor não numérico; ignorei' };
+    r = Math.round(n); const lo = f.lo, hi = f.hi;
+    if (r < lo || r > hi) { r = Math.max(lo, Math.min(hi, r)); av.push(`ajustei para ${r} (limite ${lo} a ${hi})`); }
+  } else if (f.t === 'enum') {
+    const s = String(v == null ? '' : v).trim(), o = f.opts.find(x => x.toLowerCase() === s.toLowerCase());
+    if (!o) return { drop: `"${s}" não está na lista (${f.opts.join(', ')}); ignorei` };
+    const why = f.chk ? f.chk(o) : ''; if (why) return { drop: why + '; ignorei' };
+    r = o;
+  } else if (f.t === 'niveis') {
+    if (!Array.isArray(v)) return { drop: 'formato inválido; ignorei' }; r = v;
+  } else {
+    let t = Array.isArray(v) ? v.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join('\n') : (typeof v === 'string' ? v : (typeof v === 'number' ? String(v) : ''));
+    t = clean(t); if (!t) return null;
+    if (f.t === 'line') t = t.replace(/\s*\n\s*/g, ' ');
+    if (f.t === 'lines') t = t.split('\n').map(x => x.trim()).filter(Boolean).join('\n');
+    r = t;
+  }
+  if (f.san) { const x = f.san(r); if (x.drop) return x; r = x.v; (x.av || []).forEach(a => av.push(a)); }
+  if (typeof r === 'string' && f.max && r.length > f.max) { const n = r.length; r = f.t === 'line' ? r.slice(0, f.max).trim() : aparar(r, f.max); av.push(`cortei de ${n} para ${f.max} caracteres`); }
+  return { v: r, av };
+}
+
+function guiaMontar(st, j) {
+  const K = GK[st.kind], defs = K.campos(st.s), cur = {}, raw = (j && j.campos && typeof j.campos === 'object' && !Array.isArray(j.campos)) ? j.campos : {};
+  defs.forEach(f => { cur[f.k] = getP(P(), f.path); });
+  const vals = {}, avs = {}, gerais = [];
+  defs.forEach(f => {
+    if (!(f.k in raw)) return;
+    const r = saneia(f, raw[f.k]); if (!r) return;
+    if (r.drop) { gerais.push(`${f.nome}: ${r.drop}`); return; }
+    vals[f.k] = r.v; avs[f.k] = r.av || [];
+  });
+  if (K.pos) K.pos(vals, avs, cur, gerais);
+  const itens = [];
+  defs.forEach(f => { if (!(f.k in vals) || igual(f, cur[f.k], vals[f.k])) return; itens.push({ k: f.k, nome: f.nome, t: f.t, de: cur[f.k], para: vals[f.k], av: avs[f.k] || [] }); });
+  const fin = Object.assign({}, cur); itens.forEach(it => { fin[it.k] = it.para; });
+  const extra = itens.length && K.av ? K.av(fin, cur) : [];
+  return { proj: P().id, itens, gerais: gerais.concat(extra), sel: {} };
+}
+
+function ctxGuia(st, defs) {
+  const p = P(), omit = new Set(defs.map(f => f.path)), pega = (path, n) => omit.has(path) ? undefined : (aparar(getP(p, path) || '', n) || undefined);
+  const quem = c => c ? { nome: c.nome, idade: c.idade, papel: c.papel, aparencia: curto(c.aparencia, 160), personalidade: curto(c.personalidade, 160) } : undefined;
+  if (!ehOOC()) {
+    const c = { plataforma: 'Isekai Zero', projeto: p.nome, plot: pega('plot', 1600), guidelines: pega('guidelines', 1000), reminder: pega('reminder', 300), opening: pega('opening', 600),
+      protagonista: { papel: p.player.papel, classe: p.player.ficha.classe, raca: p.player.ficha.raca },
+      elenco: p.npcs.filter(n => clean(n.nome)).slice(0, 12).map(n => ({ nome: n.nome, papel: n.papel, personalidade: curto(n.personalidade, 100) })),
+      modulos: p.modulos.slice(0, 20).map(m => ({ tipo: m.tipo, nome: m.nome })) };
+    if (st.kind === 'ficha') c.personagem_em_edicao = quem(getP(p, st.s));
+    if (st.kind === 'vis') c.personagem_em_edicao = quem(charForVis());
+    return c;
+  }
+  const o = p.ooc, it = introDe(st.s) || o.intros[0];
+  return { plataforma: 'OOC', projeto: p.nome, titulo: pega('ooc.titulo', 80), linha: pega('ooc.linha', 80), genero: o.genero, publico: o.publico, descricao: pega('ooc.descricao', 700), detalhes: pega('ooc.detalhes', 2200),
+    cenarios: o.intros.map(nomeIntro), cenario_em_foco: { nome: nomeIntro(it, o.intros.indexOf(it)), prologo: aparar(it.prologo || '', 500) },
+    stats_do_cenario: it.stats.map(s => ({ nome: s.nome, min: s.min, max: s.max, def: s.def, regra: curto(s.regra, 120) })), finais_do_cenario: it.endings.map(f => ({ titulo: f.titulo, raridade: f.raridade })),
+    keywords: o.keywords.slice(0, 15).map(n => n.keyword), comandos: o.comandos.map(c => c.nome) };
+}
+const sysGuia = (st, defs) => SYS_GUIA + '\n' + (ehOOC() ? SYS_GUIA_OOC : SYS_GUIA_IZ) + '\n\nBLOCO EM EDIÇÃO: ' + GK[st.kind].titulo + '\n' + GK[st.kind].regras + '\n\nCAMPOS QUE VOCÊ PODE PROPOR (use exatamente estas chaves):\n' + defs.map(specCampo).join('\n');
+
+/* ---- estado e painel ---- */
+function gst(kind, s) {
+  s = s || '';
+  const o = s ? getP(P(), s) : null, id = (o && o.id) || s || '', key = P().id + '|' + kind + '|' + id;
+  const st = GU[key] || (GU[key] = { key, kind, s, open: false, txt: '', msgs: [], prop: null, undo: null, run: false, semId: !(o && o.id) });
+  st.s = s; return st;
+}
+function guia(kind, s) {
+  try { const st = gst(kind, s); return `<div class="csg" data-gk="${esc(st.key)}">${guiaInner(st)}</div>`; }
+  catch (e) { console.warn('guia', e); return ''; }
+}
+const guiaRaiz = st => Array.from($$('.csg')).find(e => e.dataset.gk === st.key) || null;
+function guiaRender(st) { const r = guiaRaiz(st); if (r) r.innerHTML = guiaInner(st); }
+function guiaRola(st) { const r = guiaRaiz(st), e = r && r.querySelector('.csg-resp'); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+function guiaLimpar(prefixo) { Object.keys(GU).forEach(k => { const st = GU[k]; if (st.semId && st.s && (st.s === prefixo || st.s.startsWith(prefixo + '.'))) delete GU[k]; }); }
+function guiaInner(st) {
+  const K = GK[st.kind], key = esc(st.key), rap = GEN_RAP.concat(K.extra || []), ult = st.msgs[st.msgs.length - 1], ant = st.msgs.slice(0, -1), bt = st.run ? 'disabled' : '';
+  return `<details data-gd="${key}" ${st.open ? 'open' : ''}><summary>🧭 Guia de IA · ${esc(K.titulo)}</summary>
+    <p class="hint">${esc(K.dica)}</p>
+    <div class="row">${rap.map((q, i) => `<button class="btn sm" data-cs-act="guiaRapido" data-gk="${key}" data-i="${i}" ${bt}>${esc(q[0])}</button>`).join('')}</div>
+    <textarea class="csg-t" rows="5" data-gu-txt="${key}" placeholder="${esc(K.ph)}">${esc(st.txt)}</textarea>
+    <div class="row"><button class="btn sm pri" style="width:100%" data-cs-act="guiaEnviar" data-gk="${key}" ${bt}>${st.run ? '⏳ O guia está pensando…' : '🧭 Perguntar ao guia'}</button></div>
+    ${ant.length ? `<details class="csg-ant"><summary>Conversa anterior (${ant.length})</summary>${ant.map(m => `<div class="csg-q">Você: ${esc(m.q)}</div><div class="csg-q" style="white-space:pre-wrap">Guia: ${esc(m.a)}</div>`).join('')}</details>` : ''}
+    ${ult ? `<div class="csg-q">Você: ${esc(curto(ult.q, 300))}</div><div class="csg-resp">${esc(ult.a)}</div>` : ''}
+    ${propHTML(st)}</details>`;
+}
+function propHTML(st) {
+  const key = esc(st.key), pr = st.prop;
+  if (!pr) return st.undo ? `<div class="csg-prop"><b>✅ Aplicado.</b> <button class="btn sm" data-cs-act="guiaDesfazer" data-gk="${key}">↩️ Desfazer</button></div>` : '';
+  const show = (t, v) => { const s = fmtV(t, v); return s.length > 1200 ? s.slice(0, 1200) + '… (o texto completo será aplicado)' : s; };
+  return `<div class="csg-prop"><b>📝 Proposta do guia</b>${pr.itens.length ? '<p class="hint">Marque o que quer aplicar. Nada muda antes de você tocar em Aplicar.</p>' : ''}
+    ${pr.gerais.map(a => `<div class="ck warn">⚠️ ${esc(a)}</div>`).join('')}
+    ${pr.itens.map(it => `<label class="chk lti"><input type="checkbox" data-gu-ck="${key}" data-k="${esc(it.k)}" ${pr.sel[it.k] === false ? '' : 'checked'}> <span><b>${esc(it.nome)}</b>${it.av.map(a => `<div class="ck warn">⚠️ ${esc(a)}</div>`).join('')}<pre class="pre">${esc(show(it.t, it.para))}</pre><details><summary>Ver como estava</summary><pre class="pre">${esc(show(it.t, it.de))}</pre></details></span></label>`).join('')}
+    <div class="row">${pr.itens.length ? `<button class="btn pri" data-cs-act="guiaAplicar" data-gk="${key}">✅ Aplicar marcados</button>` : ''}<button class="btn" data-cs-act="guiaDescartar" data-gk="${key}">✕ ${pr.itens.length ? 'Descartar' : 'Fechar'}</button></div></div>`;
+}
+
+/* ---- ações ---- */
+async function guiaEnviar(key, pedido, rotulo) {
+  const st = GU[key]; if (!st || st.run) return;
+  const K = GK[st.kind]; pedido = clean(pedido == null ? st.txt : pedido);
+  if (!pedido) return toast('Escreva o que você quer ou toque numa sugestão');
+  let defs; try { defs = K.campos(st.s); } catch (e) { return toast('Item não encontrado'); }
+  st.run = true; st.open = true; guiaRender(st);
+  try {
+    const user = JSON.stringify({ pedido, campos_atuais: Object.fromEntries(defs.map(f => [f.k, getP(P(), f.path)])), contexto: ctxGuia(st, defs),
+      conversa_anterior: st.msgs.slice(-6).map(m => ({ criador: aparar(m.q, 500), guia: aparar(m.a, 700) })) });
+    const j = await textAI(sysGuia(st, defs), user, { json: true, temp: 0.5 }) || {};
+    const resp = clean(typeof j.resposta === 'string' ? j.resposta : '').slice(0, 2500), prop = guiaMontar(st, j);
+    if (!resp && !prop.itens.length && !prop.gerais.length) uiAlert('O guia não respondeu. Tente de novo.');
+    else { st.msgs.push({ q: rotulo || pedido, a: resp || 'Preparei uma proposta abaixo.' }); st.prop = prop.itens.length || prop.gerais.length ? prop : null; st.undo = null; st.txt = ''; }
+  } catch (e) { uiAlert('Não foi possível falar com o guia: ' + ((e && e.message) || e)); }
+  finally { st.run = false; guiaRender(st); guiaRola(st); }
+}
+async function guiaAplicar(key) {
+  const st = GU[key]; if (!st || !st.prop) return;
+  const pr = st.prop, K = GK[st.kind];
+  if (pr.proj !== P().id) { st.prop = null; return guiaRender(st); }
+  let defs; try { defs = K.campos(st.s); } catch (e) { return toast('Item não encontrado'); }
+  const sel = pr.itens.filter(it => pr.sel[it.k] !== false).map(it => ({ it, f: defs.find(f => f.k === it.k) })).filter(x => x.f);
+  if (!sel.length) return toast('Marque ao menos um campo');
+  if (sel.some(({ it, f }) => !igual(f, getP(P(), f.path), it.de)) && !(await uiConfirm('Você editou estes campos depois da proposta. Aplicar substitui essas edições.', 'Aplicar'))) return;
+  const cl = v => JSON.parse(JSON.stringify(v == null ? '' : v)), undo = { proj: P().id, itens: [] };
+  sel.forEach(({ it, f }) => { undo.itens.push({ k: it.k, de: cl(getP(P(), f.path)) }); setP(P(), f.path, cl(it.para)); });
+  st.undo = undo; st.prop = null; persist(true); renderTab(true); toast(`${sel.length} campo(s) aplicado(s)`);
+}
+function guiaDesfazer(key) {
+  const st = GU[key]; if (!st || !st.undo || st.undo.proj !== P().id) return;
+  let defs; try { defs = GK[st.kind].campos(st.s); } catch (e) { return toast('Item não encontrado'); }
+  st.undo.itens.forEach(u => { const f = defs.find(x => x.k === u.k); if (f) setP(P(), f.path, JSON.parse(JSON.stringify(u.de))); });
+  st.undo = null; persist(true); renderTab(true); toast('Voltei ao texto anterior');
+}
+const ACT_GUIA = {
+  guiaEnviar: b => guiaEnviar(b.dataset.gk),
+  guiaRapido: b => { const st = GU[b.dataset.gk]; if (!st) return; const q = GEN_RAP.concat(GK[st.kind].extra || [])[+b.dataset.i]; if (q) return guiaEnviar(st.key, q[1], q[0]); },
+  guiaAplicar: b => guiaAplicar(b.dataset.gk),
+  guiaDescartar: b => { const st = GU[b.dataset.gk]; if (st) { st.prop = null; guiaRender(st); } },
+  guiaDesfazer: b => guiaDesfazer(b.dataset.gk)
+};
+Object.assign(ACT, ACT_GUIA);
+document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.guTxt !== undefined) { const st = GU[el.dataset.guTxt]; if (st) st.txt = el.value; } });
+document.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.guCk !== undefined) { const st = GU[el.dataset.guCk]; if (st && st.prop) st.prop.sel[el.dataset.k] = el.checked; } });
+document.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.gd !== undefined) { const st = GU[d.dataset.gd]; if (st) st.open = d.open; } }, true);
 
 /* ---------------------------------------------------------------
    8. BOOT
