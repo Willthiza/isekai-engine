@@ -1,4 +1,4 @@
-/* Isekai Engine v4.20.0 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
+/* Isekai Engine v4.21.0 — app.js (Modo Jogo). Motores de imagem: image-router.js · Modo Creator: creator-studio.js */
 'use strict';
 /* ================= UTIL ================= */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -406,7 +406,9 @@ function normTemp(t){
   return {v:n(t.v),hist:(Array.isArray(t.hist)?t.hist:[]).map(n).slice(-12),ult:Number.isFinite(u)?u:-99,pedido:['esquentar','esfriar'].indexOf(t.pedido)>=0?t.pedido:null,dir:d};
 }
 /* ---- V4.6: Bestiário e versão das fichas (só funções içadas: roda no carregamento inicial) ---- */
-function npcCat(n){const c=String(n&&n.cat||'').toLowerCase();if(['inimigo','aliado','neutro'].indexOf(c)>=0)return c;return /inimig|hostil|monstro|boss/i.test(String(n&&n.papel||''))?'inimigo':'neutro'}
+function ehElenco(n){return !!n&&n.cat!=='inimigo'&&n.cat!=='apoio'}
+function ehApoio(n){return !!n&&n.cat==='apoio'}
+function npcCat(n){const c=String(n&&n.cat||'').toLowerCase();if(['inimigo','aliado','neutro','apoio'].indexOf(c)>=0)return c;return /inimig|hostil|monstro|boss/i.test(String(n&&n.papel||''))?'inimigo':'neutro'}
 function normLoot(a){return (Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object'&&String(x.nome||'').trim()).slice(0,8).map(x=>({nome:String(x.nome).trim().slice(0,60),descricao:String(x.descricao||'').slice(0,160),pego:!!x.pego}))}
 function parseLoot(txt,velho){return normLoot(String(txt||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(/\s+[—–-]\s+/),nome=(p.shift()||'').trim(),old=(Array.isArray(velho)?velho:[]).find(o=>o&&String(o.nome||'').toLowerCase()===nome.toLowerCase());return {nome,descricao:p.join(' — '),pego:!!(old&&old.pego)}}))}
 function normHist(a){return (Array.isArray(a)?a:[]).filter(x=>x&&typeof x==='object'&&String(x.txt||'').trim()).slice(0,30).map(x=>({t:parseInt(x.t)||0,txt:String(x.txt).slice(0,140)}))}
@@ -785,7 +787,7 @@ function fichaNpcTxt(n){
 }
 function npcBlock(){
   const l=G.npcs.filter(n=>!n.travado||n.presente_na_cena),rpg=G.studio.mode!=='livre';
-  return l.length?l.map(n=>n.presente_na_cena?`- ${n.nome} (${n.papel}) [PRESENTE] | aparência: ${n.descricao_pt||n.visual_en||'—'} | personalidade: ${n.personalidade} | motivação/trauma: ${n.motivacao_ou_trauma} | emoção: ${n.estado_emocional} | afinidade ${n.afinidade}${n.falas?' | jeito de falar (imite a voz sem repetir as frases): '+n.falas.replace(/\n/g,' / ').slice(0,240):''}${rpg?'\n    FICHA: '+fichaNpcTxt(n):''}${inimigoTxt(n)}`:`- ${n.nome} (${n.papel}) [fora de cena] | ${clip(n.personalidade,100)} | afinidade ${n.afinidade}${n.cat==='inimigo'&&n.derrotado?' | DERROTADO':''}`).join('\n'):'(nenhum NPC disponível)';
+  return l.length?l.map(n=>n.cat==='apoio'?`- ${n.nome} (${n.papel}) [APOIO · civil sem ficha${n.presente_na_cena?' · PRESENTE':' · fora de cena'}] | ${clip(n.descricao_pt||n.personalidade,90)}${n.presente_na_cena&&n.falas?' | voz: '+n.falas.replace(/\n/g,' / ').slice(0,140):''}`:n.presente_na_cena?`- ${n.nome} (${n.papel}) [PRESENTE] | aparência: ${n.descricao_pt||n.visual_en||'—'} | personalidade: ${n.personalidade} | motivação/trauma: ${n.motivacao_ou_trauma} | emoção: ${n.estado_emocional} | afinidade ${n.afinidade}${n.falas?' | jeito de falar (imite a voz sem repetir as frases): '+n.falas.replace(/\n/g,' / ').slice(0,240):''}${rpg?'\n    FICHA: '+fichaNpcTxt(n):''}${inimigoTxt(n)}`:`- ${n.nome} (${n.papel}) [fora de cena] | ${clip(n.personalidade,100)} | afinidade ${n.afinidade}${n.cat==='inimigo'&&n.derrotado?' | DERROTADO':''}`).join('\n'):'(nenhum NPC disponível)';
 }
 function worldSys(){const s=G.studio;return `${OPERADORES}\n\nAMBIENTAÇÃO & LORE:\n${s.lore||'(livre)'}\n\nENREDO: ${s.plot||'—'}\nPREMISSA: ${s.premise||'—'}\n\n${cronicaContext()}\n\nDIÁRIO DE FATOS CRÍTICOS (memória ativa — nunca esqueça):\n${G.facts.length?G.facts.map(f=>'- '+f).join('\n'):'(vazio)'}\n\nPERFIL DE REALIDADE — ${REAL[s.reality]}\nMODO — ${MODES[s.mode]}\nAGÊNCIA — ${AGENCY[s.agency]}\n\nPERSONAGEM DO JOGADOR:\n${charBlock()}\n\nNPCs CONHECIDOS:\n${npcBlock()}${bestiarioContext()}${missoesContext()}${faccoesContext()}${livroContext()}\n\nLOCAL ATUAL: ${G.local||'(definir pela cena)'}${arcoContext()}${attrsContext()}${statusTriggersContext()}${regrasContext()}${tempContext()}${ngContext()}${unifContext()}`}
 const HIST_WIN=8;
@@ -1038,14 +1040,15 @@ async function callHeart(um,before){
   const sys=`Você é o CORAÇÃO: Diretor Emocional & Psicologia de NPCs de um RPG narrativo. Trabalhe em paralelo ao Cérebro lógico.
 TAREFAS:
 1) "presentes": nomes dos NPCs que estarão na cena após a ação.
-2) "novos_npcs": crie a ficha automática de qualquer NPC marcante que apareça ou interaja e ainda não esteja registrado (nome, papel, personalidade, motivacao_ou_trauma, estado_emocional, afinidade inteira de -100 a +100 em relação ao personagem do jogador, falas: 2 frases curtas que mostrem o jeito único de esse NPC falar; descricao_pt: aparência em português; visual_en: tags curtas em INGLÊS com idade aparente, cabelo, olhos, corpo, roupas e detalhes marcantes para ilustração anime; e uma ficha de RPG enxuta: nivel (1 a ${G.char.nivel+2}, coerente com o papel), classe, atributos_base (Point Buy de 27 pontos, cada atributo de 8 a 15), 2 a 4 habilidades e 1 a 2 itens equipados com modificadores modestos de -2 a +3). Todos os personagens são adultos.
+2) "novos_npcs": crie a ficha automática de qualquer NPC marcante que apareça ou interaja e ainda não esteja registrado (nome, papel, personalidade, motivacao_ou_trauma, estado_emocional, afinidade inteira de -100 a +100 em relação ao personagem do jogador, falas: 2 frases curtas que mostrem o jeito único de esse NPC falar; descricao_pt: aparência em português; visual_en: tags curtas em INGLÊS com idade aparente, cabelo, olhos, corpo, roupas e detalhes marcantes para ilustração anime; e uma ficha de RPG enxuta: nivel (1 a ${G.char.nivel+2}, coerente com o papel), classe, atributos_base (Point Buy de 27 pontos, cada atributo de 8 a 15), 2 a 4 habilidades e 1 a 2 itens equipados com modificadores modestos de -2 a +3). Todos os personagens são adultos. Apenas personagens do ELENCO (aliados, rivais, figuras da trama) entram aqui; civis e figurantes vão em "npcs_apoio".
+2b) "npcs_apoio": NPCs de APOIO NÃO COMBATENTES, SEM ficha de status (sem nivel, atributos, habilidades ou itens): civis e figurantes que dão vida à cena e a eventos — comerciantes, taverneiros, guardas de portão, aldeões, plateia, criados, viajantes. Crie 1 a 3 quando a cena ocorrer em lugar com gente comum (cidade, mercado, taverna, vila, festival) e ainda não houver um apoio adequado registrado; nunca duplique nomes já conhecidos. Campos: nome, papel, personalidade (1 frase), descricao_pt, visual_en (tags curtas em INGLÊS), falas (1 a 2 frases curtas). Adultos apenas. Se não houver, devolva lista vazia.
 3) "bussola": para cada NPC presente, uma Bússola Emocional profunda: sentimentos internos, conflitos morais, microexpressões visíveis e vínculo com o jogador. Isso é guia interno do narrador: NPCs não leem a mente do jogador, e pensamentos «...» do jogador só são percebidos por quem for alvo de telepatia (sem metagaming). Atualize "estado_emocional" e "afinidade".
 Se não houver NPCs, devolva listas vazias.
 
 ${worldSys()}
 
 Responda SOMENTE com JSON puro:
-{"presentes":["nome"],"novos_npcs":[{"nome":"","papel":"","personalidade":"","motivacao_ou_trauma":"","estado_emocional":"","afinidade":0,"descricao_pt":"","visual_en":"","falas":["",""],"nivel":1,"classe":"","atributos_base":{"forca":10,"agilidade":10,"vigor":10,"inteligencia":10,"foco":10,"carisma":10},"habilidades":[{"nome":"","tipo":"Ativa","custo_mp":0,"descricao":""}],"inventario":[{"nome":"","descricao":"","modificadores":{"forca":0},"habilidades":[]}]}],"bussola":[{"nome":"","sentimentos":"","conflitos":"","microexpressoes":"","vinculo":"","estado_emocional":"","afinidade":0}]}`;
+{"presentes":["nome"],"novos_npcs":[{"nome":"","papel":"","personalidade":"","motivacao_ou_trauma":"","estado_emocional":"","afinidade":0,"descricao_pt":"","visual_en":"","falas":["",""],"nivel":1,"classe":"","atributos_base":{"forca":10,"agilidade":10,"vigor":10,"inteligencia":10,"foco":10,"carisma":10},"habilidades":[{"nome":"","tipo":"Ativa","custo_mp":0,"descricao":""}],"inventario":[{"nome":"","descricao":"","modificadores":{"forca":0},"habilidades":[]}]}],"npcs_apoio":[{"nome":"","papel":"","personalidade":"","descricao_pt":"","visual_en":"","falas":[""]}],"bussola":[{"nome":"","sentimentos":"","conflitos":"","microexpressoes":"","vinculo":"","estado_emocional":"","afinidade":0}]}`;
   const user=`HISTÓRICO RECENTE:\n${histBlock(before,6)}\n\n${opsBlock(um.orig)}\n\nAÇÃO DO JOGADOR:\n${um.orig}`;
   if(C.heart==='groq'&&cleanKey(C.grKey)){
     try{return parseJsonLoose(await openaiChat('https://api.groq.com/openai/v1/chat/completions',C.grKey,C.grModel,sys,user,'Groq',null,true))}
@@ -1057,6 +1060,7 @@ function findNpc(nome){return G.npcs.find(n=>norm(n.nome)===norm(nome))||G.npcs.
 function addNpc(n){
   if(!n||!n.nome||findNpc(n.nome))return;
   const o=normalizeNpc(Object.assign({},n,{id:uid(),presente_na_cena:false,travado:false,manual:false,retrato:''}));
+  if(o.cat==='apoio'){o.hp=o.hp_max;o.mp=o.mp_max;G.npcs.push(o);return}   /* V4.21: apoio = sem ficha de status */
   if(n.atributos_base)aplicarFichaNpc(o,n,{manterTexto:true});   /* Point Buy, catálogo e limites de itens */
   else{const t=calcularStatusTotais(o);o.hp=t.hp_max;o.mp=t.mp_max}
   G.npcs.push(o);
@@ -1064,7 +1068,8 @@ function addNpc(n){
 function marcarPresentes(names){G.npcs.forEach(n=>{n.presente_na_cena=!n.travado&&names.some(x=>sameName(x,n.nome))})}
 function applyHeart(h){
   if(!h||typeof h!=='object')return [];
-  (Array.isArray(h.novos_npcs)?h.novos_npcs:[]).forEach(addNpc);
+  (Array.isArray(h.novos_npcs)?h.novos_npcs:[]).forEach(x=>addNpc(x&&x.cat==='apoio'?Object.assign({},x,{cat:'elenco_'}):x));
+  (Array.isArray(h.npcs_apoio)?h.npcs_apoio:[]).slice(0,3).forEach(x=>{if(x&&typeof x==='object'&&G.npcs.filter(ehApoio).length<60)addNpc({nome:x.nome,papel:x.papel||'Civil',personalidade:x.personalidade,descricao_pt:x.descricao_pt,visual_en:x.visual_en,falas:x.falas,cat:'apoio'})});
   const bus=Array.isArray(h.bussola)?h.bussola:[];
   bus.forEach(b=>{
     const n=b&&findNpc(b.nome);if(!n)return;
@@ -1148,13 +1153,14 @@ async function callNarrator(um,before,br,bus,juiz,codex,final,evento){
 }
 
 /* ================= GUIA & MENTOR ================= */
-function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.20.0, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
+function guideSys(){return `Você é o GUIA & MENTOR da Isekai Engine V4.21.0, uma IA orientadora dedicada e permanente. Você NÃO é o narrador de uma campanha: você ensina o app, ajuda a criar histórias e conduz mini-simulações de teste. Nada aqui afeta HP/MP/XP (este espaço não tem sistema de status).
 
 ${OPERADORES}
 
 O QUE O APP FAZ (use para tirar dúvidas):
 - 📚 Histórias: lista com este Guia fixo no topo (não pode ser excluído, só reiniciado) e as campanhas do jogador, que podem ser renomeadas, excluídas, exportadas em .json ou em 📖 Novel (.txt, com opção de polir como capítulo com IA). ➕ Nova história em branco cria uma nova. 📥 Importar de Outro App traz uma história de outra plataforma (texto colado, arquivo .txt/.md ou link público) e a IA estrutura uma campanha pronta.
 - ✨ Novidades 4.2: no 📖 Estúdio há Regras de narração, Lembrete da IA, Eventos com gatilho, Atributos personalizados (até 5, com faixas) e Sugestões de resposta em botões; NPCs têm Exemplos de fala; em 👥 Ficha → 🖼️ Galeria, toque numa imagem e em 🎯 Referência para o Diretor de Arte seguir o estilo, personagens e cenários.
+- 👥 Novidades 4.21 (NPCs): os NPCs agora se dividem em ELENCO (aba NPCs; é o que vai para o Modo Creator e para o Mundo Unificado) e APOIO/BESTIÁRIO (aba 🐺 Bestiário & Apoio: inimigos e civis). O Coração cria NPCs de apoio não combatentes, sem ficha de status, para cidades e eventos.
 - 🧭 Novidades 4.20 (Modo Creator): cada bloco do Modo Creator tem um 🧭 Guia de IA (Isekai Zero: Plot, Guidelines, Reminder, Opening e ganchos, módulos, personagem, ficha e Visual/Áudio; OOC: Perfil e Publicação, Story Details, exemplos, cenários, stats com faixas de nível, Keyword Book, comandos e finais). Você escreve a ideia ou toca em Preencher/melhorar ou Só conferir; o guia segue o Guia do Isekai Zero e os limites do OOC, e a proposta vem com caixa de marcar por campo, Aplicar e Desfazer. Nada é gravado sem você aplicar.
 - 🛠️ Novidades 4.19 (Modo Creator, OOC): aba Comandos (slash commands), faixas de nível com mínimo e máximo, regras de stat nos finais e os limites do site em todos os campos conferidos. Na aba Comandos você marca os slash commands do site ou cria os seus; e há ⬇️ Exportar .json (protagonista + NPCs) na Ficha e no Elenco do Creator.
 - 🛠️ Novidades 4.18 (Modo Creator, OOC): o botão "Importar campanha ativa para o OOC" monta perfil, Story Details, prólogo, stats, Keyword Book e finais, adaptados para conteúdo adequado a menores, e só grava após aprovação; limites atualizados; gênero e público em lista.
@@ -1961,7 +1967,7 @@ const CFG_EXPORT=['gModel','narr','heart','grModel','orModel','autoRev','audit',
 function exportObj(){
   save(true);
   const cfg={};CFG_EXPORT.forEach(k=>cfg[k]=C[k]);
-  return {app:'isekai-engine',versao:'4.20.0',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,cofre:cofreLer(),historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',grupo:(IDX.meta[id]||{}).grupo,pn:(IDX.meta[id]||{}).pn,jogo:gameOf(id)}))};
+  return {app:'isekai-engine',versao:'4.21.0',tipo:'completo',exportado:new Date().toISOString(),config:cfg,ativa:IDX.active,cofre:cofreLer(),historias:[GUIDE_ID,...IDX.order].map(id=>({id,titulo:(IDX.meta[id]||{}).title||'História',grupo:(IDX.meta[id]||{}).grupo,pn:(IDX.meta[id]||{}).pn,jogo:gameOf(id)}))};
 }
 function addStoryFrom(h,kind){
   const g=migrate(h.jogo,'story'),id=h.novoId||uid();
@@ -2133,7 +2139,7 @@ const A={
   },
   exportone:async b=>{
     const id=b.dataset.id,g=gameOf(id),t=(IDX.meta[id]||{}).title||'historia';
-    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.20.0',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
+    const r=await deliverFile(new Blob([JSON.stringify({app:'isekai-engine',versao:'4.21.0',tipo:'historia',exportado:new Date().toISOString(),historia:{id,titulo:t,jogo:g},imagens:await packImages([id])})],{type:'application/json'}),`isekai-${t.replace(/[^\w-]+/g,'-').slice(0,30)||'historia'}.json`);
     if(r!=='cancelado')toast('História '+r);
   },
   copyjson:async()=>{const ok=await copyText(JSON.stringify(exportObj()));toast(ok?'JSON copiado!':'Não foi possível copiar')},
@@ -2400,7 +2406,8 @@ function npcsHTML(){
   if(UI.draft&&UI.draft.type==='npc')return editorNpc();
   let h=`<div class="row"><button class="btn pri" data-act="npcNew" style="width:100%">➕ Adicionar Novo NPC</button><button class="btn" data-act="asc" data-tipo="npc" style="width:100%">✨ Criar NPC com o assistente</button></div>`;
   h+='<div class="row"><button class="btn sm" data-cs-act="izFile" style="width:100%">⬇️ Exportar .json (protagonista + NPCs)</button></div>';
-  h+=G.npcs.length?G.npcs.map(n=>`<div class="card"><div class="nh">${avatar(n.retrato,n.nome)}<div><b>${esc(n.nome)}</b> ${n.presente_na_cena?'<span class="tag">presente</span>':''}${n.travado?' <span class="tag lk">🔒 fora</span>':''}${n.rascunho?' <span class="tag lk">🟡 rascunho</span>':''}${n.cat==='inimigo'?' <span class="tag lk">🐺 inimigo</span>':''} <span class="tag">v${n.ver}</span><div class="mut">${esc(n.papel)}</div></div></div>${npcStatusBars(n)}<div class="aff"><i style="width:${(n.afinidade+100)/2}%"></i></div>Afinidade ${n.afinidade} · ${esc(n.estado_emocional)}<label class="chk"><input type="checkbox" data-pres="${esc(n.id)}" ${n.presente_na_cena?'checked':''}> Presente na cena</label>${det('npc-'+n.id,'Detalhes',`Personalidade: ${esc(n.personalidade)}<br>Motivação/Trauma: ${esc(n.motivacao_ou_trauma)}<br>Descrição: ${esc(n.descricao_pt||'—')}<br>Falas: ${esc(n.falas||'—')}<br><span class="mut">Visual (EN): ${esc(n.visual_en||'—')}</span><br>${npcResumo(n)}${fichaHistHTML(n,n.id)}`)}<div class="row">${n.rascunho?`<button class="btn sm pri" data-act="npcKeep" data-id="${esc(n.id)}">✅ Manter</button>`:''}<button class="btn sm" data-act="asc" data-tipo="npc" data-id="${esc(n.id)}">✨ Visual</button><button class="btn sm" data-act="npcEdit" data-id="${esc(n.id)}">✏️ Editar</button><button class="btn sm" data-act="npcDel" data-id="${esc(n.id)}">🗑️ Excluir</button><button class="btn sm" data-cs-act="izNpcCopy" data-id="${esc(n.id)}">📤 JSON Isekai Zero</button><button class="btn sm" data-cs-act="izNpcSend" data-id="${esc(n.id)}">🛠️ Enviar ao Creator</button></div></div>`).join(''):'<p class="mut">Nenhum NPC ainda. O Coração cria fichas durante o jogo, ou adicione manualmente.</p>';
+  const EL=G.npcs.filter(ehElenco);h+=`<p class="hint">👥 ${EL.length} no elenco · só o elenco vai para o Modo Creator. Inimigos e NPCs de apoio ficam em 🐺 Bestiário & Apoio.</p>`;
+  h+=EL.length?EL.map(n=>`<div class="card"><div class="nh">${avatar(n.retrato,n.nome)}<div><b>${esc(n.nome)}</b> ${n.presente_na_cena?'<span class="tag">presente</span>':''}${n.travado?' <span class="tag lk">🔒 fora</span>':''}${n.rascunho?' <span class="tag lk">🟡 rascunho</span>':''}${n.cat==='inimigo'?' <span class="tag lk">🐺 inimigo</span>':''} <span class="tag">v${n.ver}</span><div class="mut">${esc(n.papel)}</div></div></div>${npcStatusBars(n)}<div class="aff"><i style="width:${(n.afinidade+100)/2}%"></i></div>Afinidade ${n.afinidade} · ${esc(n.estado_emocional)}<label class="chk"><input type="checkbox" data-pres="${esc(n.id)}" ${n.presente_na_cena?'checked':''}> Presente na cena</label>${det('npc-'+n.id,'Detalhes',`Personalidade: ${esc(n.personalidade)}<br>Motivação/Trauma: ${esc(n.motivacao_ou_trauma)}<br>Descrição: ${esc(n.descricao_pt||'—')}<br>Falas: ${esc(n.falas||'—')}<br><span class="mut">Visual (EN): ${esc(n.visual_en||'—')}</span><br>${npcResumo(n)}${fichaHistHTML(n,n.id)}`)}<div class="row">${n.rascunho?`<button class="btn sm pri" data-act="npcKeep" data-id="${esc(n.id)}">✅ Manter</button>`:''}<button class="btn sm" data-act="asc" data-tipo="npc" data-id="${esc(n.id)}">✨ Visual</button><button class="btn sm" data-act="npcEdit" data-id="${esc(n.id)}">✏️ Editar</button><button class="btn sm" data-act="npcDel" data-id="${esc(n.id)}">🗑️ Excluir</button><button class="btn sm" data-cs-act="izNpcCopy" data-id="${esc(n.id)}">📤 JSON Isekai Zero</button><button class="btn sm" data-cs-act="izNpcSend" data-id="${esc(n.id)}">🛠️ Enviar ao Creator</button></div></div>`).join(''):'<p class="mut">Nenhum NPC de elenco ainda. O Coração cria fichas durante o jogo, ou adicione manualmente.</p>';
   return h;
 }
 function editorNpc(){
@@ -2408,9 +2415,9 @@ function editorNpc(){
   const d=UI.draft.data;
   return `<h3 class="lh">${UI.draft.novo?'Novo':'Editar'} NPC</h3>`+portrait('draft',d)+campo('Nome','nome',d.nome)+campo('Papel','papel',d.papel)+bestEditorHTML(d)+area('Personalidade','personalidade',d.personalidade)+area('Motivação ou trauma','motivacao_ou_trauma',d.motivacao_ou_trauma)+campo('Estado emocional','estado_emocional',d.estado_emocional)+area('Exemplos de fala (um por linha)','falas',d.falas)+guiaHTML('npc')
    +`<label>Afinidade: <b data-affv>${d.afinidade}</b></label><input type="range" min="-100" max="100" step="1" data-d="afinidade" value="${d.afinidade}"><label class="chk"><input type="checkbox" data-d="presente_na_cena" ${d.presente_na_cena?'checked':''}> Presente na cena</label><p class="hint">Desligar aqui trava o NPC fora de cena até você religar.</p>`
-   +bilingue('draft',d,'data-d')+npcFichaHTML(d)+rodapeEditor();
+   +bilingue('draft',d,'data-d')+(d.cat==='apoio'?'<p class="hint">🧑‍🤝‍🧑 NPC de apoio não tem ficha de status. Para dar ficha, mude a categoria para Neutro/Aliado e reabra.</p>':npcFichaHTML(d))+rodapeEditor();
 }
-const TABS=[['pers','🧍 Personagem'],['atr','📊 Atributos'],['hab','✨ Habilidades'],['inv','🎒 Itens'],['heq','🗡️ Hab. de Equipamentos'],['npc','👥 NPCs'],['best','🐺 Bestiário'],['gal','🖼️ Galeria'],['cod','📚 Códice'],['mem','🧠 Memória']];
+const TABS=[['pers','🧍 Personagem'],['atr','📊 Atributos'],['hab','✨ Habilidades'],['inv','🎒 Itens'],['heq','🗡️ Hab. de Equipamentos'],['npc','👥 NPCs'],['best','🐺 Bestiário & Apoio'],['gal','🖼️ Galeria'],['cod','📚 Códice'],['mem','🧠 Memória']];
 function renderChar(){
   const c=G.char,t=calcularStatusTotais(c),k=UI.tab;
   $('#ftabs').innerHTML=TABS.map(([id,l])=>`<button class="tb ${id===k?'on':''}" data-act="tab" data-tab="${id}">${l}</button>`).join('');
@@ -2435,7 +2442,7 @@ function renderChar(){
 function renderStudioChar(){
   const e=$('#studiochar');
   e.innerHTML=identidadeHTML()+det('st-atr','📊 Atributos & Orientação (Point Buy)',atributosHTML(),true)
-   +`<div class="row"><button class="btn sm" data-act="goTab" data-tab="hab">✨ Habilidades (${G.char.habilidades.length})</button><button class="btn sm" data-act="goTab" data-tab="inv">🎒 Itens (${G.char.inventario.length})</button><button class="btn sm" data-act="goTab" data-tab="npc">👥 NPCs (${G.npcs.length})</button></div>`;
+   +`<div class="row"><button class="btn sm" data-act="goTab" data-tab="hab">✨ Habilidades (${G.char.habilidades.length})</button><button class="btn sm" data-act="goTab" data-tab="inv">🎒 Itens (${G.char.inventario.length})</button><button class="btn sm" data-act="goTab" data-tab="npc">👥 NPCs (${G.npcs.filter(ehElenco).length})</button></div>`;
   hydrate(e);
 }
 function refreshChar(){
@@ -3434,7 +3441,7 @@ async function gerarFichas(br){
 }
 function bestEditorHTML(d){
   const lt=d.lootTxt!==undefined?d.lootTxt:(d.loot||[]).map(l=>l.nome+(l.descricao?' — '+l.descricao:'')).join('\n');
-  return det('np-bes','🐺 Categoria & Bestiário',`<label>Categoria</label><select data-d="cat">${[['inimigo','🐺 Inimigo'],['neutro','⚪ Neutro'],['aliado','🤝 Aliado']].map(([v,l])=>`<option value="${v}" ${d.cat===v?'selected':''}>${l}</option>`).join('')}</select>`+campo('Espécie (agrupa no Bestiário)','especie',d.especie)+area('Ataques','ataques',d.ataques)+area('Tática de combate','tatica',d.tatica)+area('Fraquezas','fraquezas',d.fraquezas)+area('Saque (um por linha: Nome — descrição)','lootTxt',lt)+guiaHTML('npcbest'),d.cat==='inimigo');
+  return det('np-bes','🐺 Categoria & Bestiário',`<label>Categoria</label><select data-d="cat">${[['inimigo','🐺 Inimigo'],['neutro','⚪ Neutro'],['aliado','🤝 Aliado'],['apoio','🧑‍🤝‍🧑 Apoio (civil, sem ficha)']].map(([v,l])=>`<option value="${v}" ${d.cat===v?'selected':''}>${l}</option>`).join('')}</select>`+campo('Espécie (agrupa no Bestiário)','especie',d.especie)+area('Ataques','ataques',d.ataques)+area('Tática de combate','tatica',d.tatica)+area('Fraquezas','fraquezas',d.fraquezas)+area('Saque (um por linha: Nome — descrição)','lootTxt',lt)+guiaHTML('npcbest'),d.cat==='inimigo');
 }
 function bestCard(n){
   const t=calcularStatusTotais(n),st=n.derrotado?'<span class="tag lk">💀 derrotado</span>':n.presente_na_cena?'<span class="tag">⚔️ em cena</span>':'<span class="tag lk">fora de cena</span>';
@@ -3456,10 +3463,18 @@ function bestiarioHTML(){
    +(G.studio.bestiary==='off'?'<p class="hint">As fichas automáticas estão desligadas (📖 Estúdio → Bestiário); inimigos já registrados continuam aqui.</p>':'')
    +`<p class="hint">🐺 ${E.length} inimigo(s) conhecido(s) · 💀 ${E.filter(n=>n.derrotado).length} derrotado(s). O saque só entra na mochila quando você toca em Pegar.</p><div class="row">${fl}</div>`;
   h+=[...g.values()].map(a=>(a.length>1?`<div class="bgrp">🐺 ${esc(a[0].especie||a[0].nome)} · ×${a.length} · ${a.filter(n=>n.derrotado).length} derrotado(s)</div>`:'')+a.map(bestCard).join('')).join('')||'<p class="mut">Nenhum inimigo registrado. Eles aparecem aqui quando surgirem na história.</p>';
+  const AP=G.npcs.filter(ehApoio);
+  h+=`<h3 class="lh">🧑‍🤝‍🧑 Apoio · civis (${AP.length})</h3><p class="hint">Figurantes sem ficha de status, criados pela IA para dar vida a cidades e eventos. Não vão para o Modo Creator.</p><div class="row"><button class="btn pri" data-act="apoioNew" style="width:100%">➕ Novo NPC de apoio</button></div>`
+   +(AP.map(apoioCard).join('')||'<p class="mut">Nenhum NPC de apoio ainda. A IA cria quando a cena pede gente comum.</p>');
   return h;
+}
+function apoioCard(n){
+  return `<div class="card"><div class="nh">${avatar(n.retrato,n.nome)}<div><b>${esc(n.nome)}</b> ${n.presente_na_cena?'<span class="tag">presente</span>':'<span class="tag lk">fora de cena</span>'} <span class="tag lk">apoio</span><div class="mut">${esc(n.papel)}</div></div></div>${esc(n.descricao_pt||n.personalidade||'—')}${n.falas?'<br><span class="mut">“'+esc(n.falas.split('\n')[0])+'”</span>':''}<div class="row"><button class="btn sm" data-act="npcEdit" data-id="${esc(n.id)}">✏️ Editar</button><button class="btn sm" data-act="apoioPromo" data-id="${esc(n.id)}">⬆️ Promover ao elenco</button><button class="btn sm" data-act="npcDel" data-id="${esc(n.id)}">🗑️ Excluir</button></div></div>`;
 }
 const A46={
   bestF:b=>{UI.bestF=b.dataset.f;renderChar()},
+  apoioNew:()=>abrirDraft({type:'npc',novo:true,data:normalizeNpc({id:uid(),nome:'Novo apoio',papel:'Civil',cat:'apoio',presente_na_cena:false})}),
+  apoioPromo:b=>{const n=G.npcs.find(x=>x.id===b.dataset.id);if(!n)return;n.cat='neutro';n.ver=(n.ver||1)+1;emSnaps(x=>upsert(x.npcs,n,'id'));save(true);refreshChar();toast(n.nome+' agora é do elenco (edite para criar a ficha)')},
   bestVer:()=>{openSheet('char');goTab('best')},
   bestNew:()=>abrirDraft({type:'npc',novo:true,data:normalizeNpc({id:uid(),nome:'Novo inimigo',papel:'Inimigo',cat:'inimigo',presente_na_cena:false})}),
   bestGen:async b=>{
@@ -3687,7 +3702,7 @@ function mestreDados(gid){
     if(String(s.lore||'').trim())put('lore','Ambientação do mundo',pn,cortar(s.lore,160),norm(s.lore).slice(0,80));
     (g.livro||[]).forEach(e=>put('lore',e.nome,pn,[e.resumo,e.estado].filter(Boolean).join(' · ')||'—',norm((e.estado||'')+(e.resumo||''))));
     String(s.codex||'').split('\n').forEach(l=>{const i=l.indexOf(':');if(i<1)return;const nm=trimNome(l.slice(0,i).split(',')[0]);put('lore',nm,pn,l.slice(i+1).trim(),norm(l.slice(i+1)))});
-    (g.npcs||[]).filter(n=>n.cat!=='inimigo').forEach(n=>{const b=n.afinidade<=-20?'hostil':n.afinidade>=20?'amistoso':'neutro';put('npc',n.nome,pn,`${n.papel||'—'} · afinidade ${n.afinidade}${n.estado_emocional?' · '+n.estado_emocional:''}`,norm(n.papel)+'|'+b)});
+    (g.npcs||[]).filter(ehElenco).forEach(n=>{const b=n.afinidade<=-20?'hostil':n.afinidade>=20?'amistoso':'neutro';put('npc',n.nome,pn,`${n.papel||'—'} · afinidade ${n.afinidade}${n.estado_emocional?' · '+n.estado_emocional:''}`,norm(n.papel)+'|'+b)});
     (g.facs||[]).forEach(f=>put('faccao',f.nome,pn,`${facRotulo(f.rep)} (${f.rep})`,facRotulo(f.rep)));
     (g.missoes||[]).forEach(q=>put('missao',q.nome,pn,`${MS_EST[q.estado][1]}${q.objetivo?' · '+cortar(q.objetivo,80):''}`,q.estado));
     const gr=new Map();(g.npcs||[]).filter(n=>n.cat==='inimigo').forEach(n=>{const k=baseEspecie(n.especie||n.nome),e=gr.get(k)||{nome:n.especie||n.nome,q:0,d:0};e.q++;if(n.derrotado)e.d++;gr.set(k,e)});
@@ -3709,7 +3724,7 @@ function mestreColuna(p){
   return `<div class="mcol card"><b>${String(p.pn).padStart(2,'0')} · ${esc(p.m.title)}</b><div class="mut">${esc(detalheLinha(p.id))}</div>`
    +`<div>🧍 ${esc(c.nome||'—')} · Nv ${c.nivel||1}</div><div>📍 ${esc(g.local||'—')}</div><div>📚 ${esc(caps||'—')}</div>`
    +`<div>🏁 ${esc(lista(g.unlockedEndings||[],e=>e.titulo))}</div><div>🏆 ${(g.achievements||[]).length} conquista(s)</div>`
-   +`<div>👥 ${esc(lista((g.npcs||[]).filter(n=>n.cat!=='inimigo'),n=>n.nome))}</div><div>🏳️ ${esc(lista(g.facs||[],f=>f.nome+' ('+facRotulo(f.rep)+')'))}</div>`
+   +`<div>👥 ${esc(lista((g.npcs||[]).filter(ehElenco),n=>n.nome))}</div><div>🏳️ ${esc(lista(g.facs||[],f=>f.nome+' ('+facRotulo(f.rep)+')'))}</div>`
    +`<div>🧭 ${(g.missoes||[]).filter(q=>q.estado==='andamento').length} em andamento</div><div>🐺 ${(g.npcs||[]).filter(n=>n.cat==='inimigo').length} inimigo(s)</div></div>`;
 }
 function renderMestre(){
@@ -3822,7 +3837,7 @@ async function iniciarNG(){
     G.facs.forEach(f=>{f.rep=0;f.notas='';f.upd=0});
     (G.livro||[]).forEach(e=>{if(e.origem!=='manual')e.estado=''});
     G.npcs.forEach(n=>{
-      if(n.cat==='inimigo')return;
+      if(n.cat==='inimigo'||n.cat==='apoio')return;
       n.afinidade=clamp(int(I.af[n.id]),-100,100);n.estado_emocional='';n.presente_na_cena=I.pres.includes(n.id);n.stats={};
       const t=calcularStatusTotais(n);n.hp=t.hp_max;n.mp=t.mp_max;
     });
@@ -3928,7 +3943,7 @@ async function uniCriar(){
   const lim=n=>{const x=normalizeNpc(Object.assign(clone(n),{id:uid(),manual:true,presente_na_cena:false,travado:false,afinidade:0,estado_emocional:'',derrotado:0,ver:1,hist:[],rascunho:false})),t=calcularStatusTotais(x);x.hp=t.hp_max;x.mp=t.mp_max;return x};
   const escolhido=nome=>{const it=U.itens.find(x=>x.tipo==='npc'&&sameName(x.nome,nome)),m=it&&/^p\d$/.test(it.dec)?+it.dec[1]:0;return m?gs.find(x=>x.pn===m):null};
   g.npcs=[];
-  gs.forEach(({g:o})=>(o.npcs||[]).filter(n=>n.cat!=='inimigo'&&!n.rascunho).forEach(n=>{
+  gs.forEach(({g:o})=>(o.npcs||[]).filter(n=>ehElenco(n)&&!n.rascunho).forEach(n=>{
     if(g.npcs.some(x=>sameName(x.nome,n.nome)))return;
     const e=escolhido(n.nome),fonte=e?(e.g.npcs||[]).find(x=>sameName(x.nome,n.nome))||n:n;
     g.npcs.push(lim(fonte));
@@ -4169,7 +4184,7 @@ async function excluirSalvo(id){
 }
 async function exportarSalvo(id){
   const p=cofreItem(id);if(!p)return;
-  const o={app:'isekai-engine',tipo:'personagem',versao:'4.20.0',personagem:clone(p.char)};
+  const o={app:'isekai-engine',tipo:'personagem',versao:'4.21.0',personagem:clone(p.char)};
   if(p.char.retrato){const b=await Img.get(p.char.retrato);if(b)o.retrato={mime:b.type||'image/jpeg',data:await blobToB64(b)}}
   const r=await deliverFile(new Blob([JSON.stringify(o)],{type:'application/json'}),`personagem-${(p.char.nome||'sem-nome').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,30)}.json`);
   if(r!=='cancelado')toast('Personagem '+r);

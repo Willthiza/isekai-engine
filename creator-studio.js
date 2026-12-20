@@ -1,5 +1,5 @@
 /* =====================================================================
-   Isekai Engine v4.20.0 — creator-studio.js
+   Isekai Engine v4.21.0 — creator-studio.js
    MODO CREATOR / ESTÚDIO: criação guiada de storylines para o Isekai Zero e OOC.
    - Formulário, validação e gerador de texto; IA só quando você pede: revisão (4.17), importação OOC (4.18) e 🧭 Guia por campo (4.20), sempre com aprovação.
    - Duas plataformas por projeto (targetPlatform): Isekai Zero ou OOC.
@@ -441,7 +441,7 @@ async function salvarPasta() {
   const d4 = await sub(root, '04_trilha_sonora'); await wr(d4, 'LEIA-ME.txt', 'Salve aqui as trilhas .mp3 / .ogg (loopáveis) geradas no Suno/Udio.');
   const d5 = await sub(root, '05_animacoes'); await wr(d5, 'LEIA-ME.txt', 'Salve aqui o video_cover.mp4 (loop SFW) gerado no Kling/PixVerse.');
   await scanAssets(root);
-  await wr(root, 'projeto_mestre.json', JSON.stringify({ app: 'isekai-engine-creator', versao: '4.20.0', projeto: p }, null, 2));
+  await wr(root, 'projeto_mestre.json', JSON.stringify({ app: 'isekai-engine-creator', versao: '4.21.0', projeto: p }, null, 2));
   persist(true);
   toast(`💾 Salvo em "${base.name}/${safeName(p.nome)}"`);
 }
@@ -498,7 +498,7 @@ function importar(j) {
   S.projetos[p.id] = p; S.ativo = p.id; persist(true); tab = 'story'; renderAll(); toast('Projeto carregado: ' + p.nome);
 }
 async function baixarMestre(msg) {
-  const p = P(), blob = new Blob([JSON.stringify({ app: 'isekai-engine-creator', versao: '4.20.0', projeto: p }, null, 2)], { type: 'application/json' });
+  const p = P(), blob = new Blob([JSON.stringify({ app: 'isekai-engine-creator', versao: '4.21.0', projeto: p }, null, 2)], { type: 'application/json' });
   const r = await deliverFile(blob, safeName(p.nome) + '_projeto_mestre.json');
   if (r !== 'cancelado') toast(msg || '⬇️ Projeto exportado');
 }
@@ -1007,7 +1007,8 @@ const duasFrases = t => {
 const TOM = { fantasia: 'fantasia livre e sobrenatural, com coerência interna', hibrido: 'isekai: mundo físico somado a magia e tecnologia com custo e limites', realismo: 'realismo estrito, com limites humanos reais e sem magia', historico: 'simulação histórica fiel, sem anacronismos' };
 const RE_ROMANCE = /romance|rom[aâ]ntic|namor|paix[aã]o|apaixon|beij|amor|afeto|afinidade|v[ií]nculo|casamento/i;
 const curto = (t, n) => { t = clean(t).replace(/\s*\n\s*/g, ' '); return t.length > n ? t.slice(0, n - 1).trim() + '…' : t; };
-const marcantes = () => (G.npcs || []).filter(n => n.cat !== 'inimigo' && !n.rascunho);
+const marcantes = () => (G.npcs || []).filter(n => n.cat !== 'inimigo' && n.cat !== 'apoio' && !n.rascunho);
+const elencoJogo = () => (G.npcs || []).filter(n => n.cat !== 'inimigo' && n.cat !== 'apoio');
 
 function montarGuidelines(s, sub) {
   const npcs = marcantes().slice(0, 8).map(n => '→ ' + n.nome + (n.papel ? ' (' + curto(n.papel, 60) + ')' : '') + ': ' + [curto(n.personalidade, 160), n.motivacao_ou_trauma && 'Motivação/contradição: ' + curto(n.motivacao_ou_trauma, 160)].filter(Boolean).join(' '));
@@ -1308,7 +1309,7 @@ const ACT = {
   toUser: b => converterUser(b.dataset.v),
   copyLayer: async b => { const t = clean(P()[b.dataset.v]); if (!t) return toast('Campo vazio'); toast((await copyText(t)) ? 'Copiado ✓' : 'Falha ao copiar'); },
   copyMods: async () => { if (!P().modulos.length) return toast('Nenhum módulo ainda'); toast((await copyText(textoModulos(P().modulos))) ? 'Módulos copiados ✓' : 'Falha ao copiar'); },
-  importCampanha: async () => { if (!emCampanha()) return; await enviarChar(G.char); for (const n of G.npcs) await enviarNpc(n); },
+  importCampanha: async () => { if (!emCampanha()) return; await enviarChar(G.char); for (const n of elencoJogo()) await enviarNpc(n); },
   addNpc: b => { P().npcs.push(novoChar(b.dataset.t)); persist(); renderTab(); },
   delNpc: async b => { if (await uiConfirm('Remover este personagem?', 'Remover')) { P().npcs.splice(+b.dataset.i, 1); persist(); renderTab(); } },
   calc: b => { const c = getP(P(), b.dataset.p), f = c.ficha; f.hp = 80 + (+f.atr.con || 0) * 4; f.mp = 30 + ((+f.atr.int || 0) + (+f.atr.wis || 0)) * 2; persist(); renderTab(); },
@@ -1316,7 +1317,7 @@ const ACT = {
   copyCast: async () => { const ok = await copyText(JSON.stringify(P().npcs.map(charFull), null, 2)); toast(ok ? 'Elenco copiado' : 'Falha ao copiar'); },
   cmdKit: () => { const o = P().ooc; CMD_KIT.forEach(n => { if (!o.cmdCatalogo.includes(n) && totalCmds(o) < LIM.comandos) o.cmdCatalogo.push(n); }); UI_CMD.meus = true; mudou(); },
   castFile: () => baixarElenco(P().player, P().npcs, P().nome),
-  izFile: () => { if (!emCampanha()) return; baixarElenco(gameCharToCS(G.char, 'player'), G.npcs.map(gameNpcToCS), G.char.nome); },
+  izFile: () => { if (!emCampanha()) return; baixarElenco(gameCharToCS(G.char, 'player'), elencoJogo().map(gameNpcToCS), G.char.nome); },
   copy: async b => { const ok = await copyText(OUT[b.dataset.v] || ''); toast(ok ? 'Copiado ✓' : 'Falha ao copiar'); },
   newProj: async () => { const n = await uiModal({ msg: 'Nome do novo projeto:', input: true, def: '', buttons: [{ t: 'Cancelar', v: false, cancel: 1 }, { t: 'Criar', v: true, pri: 1 }] }); if (!n || !String(n).trim()) return; const p = novoProj(String(n).trim()); p.targetPlatform = P().targetPlatform; S.projetos[p.id] = p; S.ativo = p.id; persist(true); tab = 'story'; renderAll(); },
   delProj: async () => { if (Object.keys(S.projetos).length < 2) return toast('Mantenha ao menos um projeto'); if (!(await uiConfirm(`Excluir o rascunho "${P().nome}" deste aparelho? (A pasta no celular não é apagada.)`, 'Excluir'))) return; delete S.projetos[S.ativo]; S.ativo = Object.keys(S.projetos)[0]; persist(true); renderAll(); },
